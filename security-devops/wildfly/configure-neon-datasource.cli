@@ -1,0 +1,26 @@
+# Script CLI WildFly 31+ pour configurer le driver PostgreSQL et la Datasource Neon (java:jboss/datasources/ImmoGestDS)
+# Utilise les variables d'environnement NEON_CORE_DB_URL, NEON_CORE_DB_USER, NEON_CORE_DB_PASSWORD
+
+batch
+
+# 1. Enregistrement du driver PostgreSQL
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-name=postgresql,driver-module-name=org.postgresql,driver-xa-datasource-class-name=org.postgresql.xa.PGXADataSource)
+
+# 2. Création de la Datasource JTA pointant sur Neon (connexion poolée)
+data-source add \
+    --name=ImmoGestDS \
+    --jndi-name=java:jboss/datasources/ImmoGestDS \
+    --driver-name=postgresql \
+    --connection-url=${env.NEON_CORE_DB_URL} \
+    --user-name=${env.NEON_CORE_DB_USER} \
+    --password=${env.NEON_CORE_DB_PASSWORD} \
+    --jta=true \
+    --use-ccm=true \
+    --min-pool-size=2 \
+    --max-pool-size=10 \
+    --validate-on-match=true \
+    --background-validation=true \
+    --valid-connection-checker-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLValidConnectionChecker \
+    --exception-sorter-class-name=org.jboss.jca.adapters.jdbc.extensions.postgres.PostgreSQLExceptionSorter
+
+run-batch

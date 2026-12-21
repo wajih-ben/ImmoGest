@@ -63,14 +63,19 @@ Toute l'analyse fonctionnelle, technique et organisationnelle est disponible dan
 
 ---
 
-## Démarrage rapide *(à compléter au fur et à mesure de l'implémentation)*
+## Démarrage rapide *(après `git clone`)*
 
-1. Copier le fichier d'environnement modèle :
-   ```bash
-   cp .env.example .env
+1. Lancer le script de setup (installe JDK 21 si besoin, prépare les dossiers locaux et vérifie le build Maven via `mvnw.cmd`) :
+   ```powershell
+   .\scripts\setup.ps1
    ```
-2. Renseigner les variables d'accès dans `.env` (Keycloak, Neon PostgreSQL, MongoDB Atlas, Resend).
-3. Lancer l'ensemble de la plateforme :
+2. Placer le fichier `.env.local` fourni par l'équipe à la racine (modèle dans [`.env.example`](.env.example)).
+3. Compiler / lancer le cœur Jakarta EE sur WildFly 31+ :
+   ```powershell
+   .\scripts\clean-build.ps1
+   .\scripts\start-wildfly.ps1
+   ```
+4. *(Infrastructure complète)* Lancer l'ensemble de la plateforme :
    ```bash
    docker compose up -d
    ```

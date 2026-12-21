@@ -17,3 +17,32 @@ jboss/server/minimal/work/**/*
 # deployed package files #
 
 *.DEPLOYED
+
+# Environnement et secrets (S-16)
+.env
+.env.local
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+
+# IDE (Eclipse / IntelliJ / VS Code)
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.vscode/
+
+# WildFly
+wildfly-*/
+.neon
+node_modules/
+
+# Node (Neon config CLI)
+node_modules/
+
+# Stockage local des uploads (F-04 / S-15)
+data/
