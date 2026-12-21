@@ -63,6 +63,9 @@ description: >-
 * `BROKER_USER` / `BROKER_PASSWORD`
 * `UPLOAD_STORAGE_DIR` (`./data/uploads` — hors racine web)
 
+### OpenAI (Bonus IA optionnel)
+* `OPENAI_API_KEY` (uniquement pour les fonctions bonus non bloquantes)
+
 ---
 
 ## 3. Bases de données, Tables & Relations (0 conflit)
