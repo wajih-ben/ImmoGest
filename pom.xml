@@ -15,7 +15,7 @@
     <modules>
         <module>core-business</module>
         <module>web-interface</module>
-        <!-- Les modules microservices-integration seront ajoutés ici par E3 -->
+        <module>microservices-integration</module>
     </modules>
 
     <properties>
