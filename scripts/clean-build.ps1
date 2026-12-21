@@ -5,22 +5,29 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$mvnCmd = if (Get-Command mvn -ErrorAction SilentlyContinue) { "mvn" } else { ".\mvnw.cmd" }
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+Push-Location $ProjectRoot
 
-if ($CleanOnly) {
-    Write-Host "=== Nettoyage simple (mvn clean) ===" -ForegroundColor Cyan
-    & $mvnCmd clean
-} elseif ($WithTests) {
-    Write-Host "=== Clean + Compilation + Tests + Rapport JaCoCo ===" -ForegroundColor Yellow
-    & $mvnCmd clean verify
-} else {
-    Write-Host "=== Clean + Compilation + Packaging (sans tests) ===" -ForegroundColor Yellow
-    & $mvnCmd clean package -DskipTests
-}
+try {
+    $mvnCmd = if (Get-Command mvn -ErrorAction SilentlyContinue) { "mvn" } else { ".\mvnw.cmd" }
 
-if ($LASTEXITCODE -eq 0) {
-    Write-Host "=== Operation terminee avec succes ===" -ForegroundColor Green
-} else {
-    Write-Host "=== Erreur lors de l'execution Maven ===" -ForegroundColor Red
-    exit $LASTEXITCODE
+    if ($CleanOnly) {
+        Write-Host "=== Nettoyage simple (mvn clean) ===" -ForegroundColor Cyan
+        & $mvnCmd clean
+    } elseif ($WithTests) {
+        Write-Host "=== Clean + Compilation + Tests + Rapport JaCoCo ===" -ForegroundColor Yellow
+        & $mvnCmd clean verify
+    } else {
+        Write-Host "=== Clean + Compilation + Packaging (sans tests) ===" -ForegroundColor Yellow
+        & $mvnCmd clean package -DskipTests
+    }
+
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "=== Operation terminee avec succes ===" -ForegroundColor Green
+    } else {
+        Write-Host "=== Erreur lors de l'execution Maven ===" -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+} finally {
+    Pop-Location
 }
