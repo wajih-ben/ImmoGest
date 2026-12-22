@@ -46,3 +46,6 @@ node_modules/
 
 # Stockage local des uploads (F-04 / S-15)
 data/
+
+# Checklist personnelle E1
+core-business/TACHES-E1.md

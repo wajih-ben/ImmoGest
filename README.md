@@ -65,7 +65,7 @@ Toute l'analyse fonctionnelle, technique et organisationnelle est disponible dan
 
 ## Démarrage rapide *(après `git clone`)*
 
-1. Lancer le script de setup (installe JDK 21 si besoin, prépare les dossiers locaux et vérifie le build Maven via `mvnw.cmd`) :
+1. Lancer le script de setup (utilise le JDK et Maven déjà installés sur le PC, prépare les dossiers locaux et vérifie le build) :
    ```powershell
    .\scripts\setup.ps1
    ```

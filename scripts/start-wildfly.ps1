@@ -2,11 +2,18 @@
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $ProjectRoot
+. "$PSScriptRoot\resolve-tools.ps1"
 
 try {
-    $mvnCmd = if (Get-Command mvn -ErrorAction SilentlyContinue) { "mvn" } else { ".\mvnw.cmd" }
+    $tools = Initialize-ImmoGestTools -RepoRoot $ProjectRoot
+    if (-not $tools.SelectedJdk) {
+        Write-Host "Aucun JDK detecte. Lancez .\scripts\setup.ps1" -ForegroundColor Red
+        exit 1
+    }
 
-    # Chargement automatique des variables depuis .env.local s'il existe
+    $mvnCmd = $tools.MavenCommand
+    $releaseArg = "-Dmaven.compiler.release=$($tools.CompilerRelease)"
+
     if (Test-Path ".env.local") {
         Write-Host "=== Chargement de .env.local ===" -ForegroundColor Cyan
         Get-Content ".env.local" | ForEach-Object {
@@ -21,7 +28,7 @@ try {
     }
 
     Write-Host "=== Compilation de core-business et web-interface ===" -ForegroundColor Cyan
-    & $mvnCmd -pl web-interface -am clean package -DskipTests
+    & $mvnCmd -pl web-interface -am clean package -DskipTests $releaseArg
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Echec de la compilation Maven." -ForegroundColor Red
         exit $LASTEXITCODE
