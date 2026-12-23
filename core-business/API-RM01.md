@@ -1,0 +1,7 @@
+# RM-01 — Expiration et réattribution des offres
+
+L'attribution initiale dans `PropertyAssignmentService` enregistre une échéance de **72 h** dans `candidature.date_limite_signature`. `OfferExpirationTimer` analyse toutes les cinq minutes les offres `RETENUE` expirées, y compris celles restées en base après un redémarrage. Il traite jusqu'à 100 offres par passage et continue après l'échec isolé d'une offre.
+
+`OfferExpirationService.expire(id, now)` utilise une transaction JTA `REQUIRES_NEW`. Il verrouille d'abord le `bien` en `PESSIMISTIC_WRITE`, puis relit la candidature et sa date limite. Si l'offre est encore active et échue, elle devient `EXPIREE`. Le premier candidat en `LISTE_ATTENTE` encore éligible est promu `RETENUE` avec une nouvelle échéance de **48 h** ; sinon le bien redevient `DISPONIBLE`. Un nouvel appel pour la même offre ne répète pas la promotion. Les états durables sont uniquement les colonnes SQL existantes.
+
+L'horloge utilisée est celle du serveur WildFly (`LocalDateTime`) ; les nœuds doivent partager le même fuseau horaire et une horloge synchronisée. Le balayage donne une précision d'environ cinq minutes. Le contrat JMS d'E3 et l'annonce au candidat/propriétaire restent à raccorder : ce code ne publie encore aucun événement. La signature du bail devra verrouiller le `bien` avant de changer l'offre pour éviter une course avec l'expiration. Aucun test d'écriture n'a été effectué sur Neon de production.
