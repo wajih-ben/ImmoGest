@@ -68,34 +68,7 @@ public class VisitSchedulingService {
             throw new EntityNotFoundException("Candidate not found");
         }
 
-        Long overlaps = entityManager.createQuery("""
-                SELECT COUNT(v) FROM Visite v
-                WHERE v.statut IN ('PLANIFIEE', 'CONFIRMEE')
-                  AND (v.agent.id = :agentId OR v.bien.id = :bienId)
-                  AND v.dateDebut < :end AND v.dateFin > :start
-                """, Long.class)
-                .setParameter("agentId", agent.getId())
-                .setParameter("bienId", bien.getId())
-                .setParameter("start", request.dateDebut())
-                .setParameter("end", request.dateFin())
-                .getSingleResult();
-        if (overlaps > 0) {
-            throw new IllegalStateException("Agent or property already has a visit at this time");
-        }
-
-        LocalDateTime dayStart = request.dateDebut().toLocalDate().atStartOfDay();
-        Long dailyCount = entityManager.createQuery("""
-                SELECT COUNT(v) FROM Visite v
-                WHERE v.agent.id = :agentId AND v.statut IN ('PLANIFIEE', 'CONFIRMEE', 'TERMINEE')
-                  AND v.dateDebut >= :dayStart AND v.dateDebut < :nextDay
-                """, Long.class)
-                .setParameter("agentId", agent.getId())
-                .setParameter("dayStart", dayStart)
-                .setParameter("nextDay", dayStart.plusDays(1))
-                .getSingleResult();
-        if (dailyCount >= 10) {
-            throw new IllegalStateException("Agent already has 10 visits on this day");
-        }
+        assertSlotAvailable(agent, bien, request.dateDebut(), request.dateFin(), null);
 
         Visite visit = new Visite();
         visit.setBien(bien);
@@ -108,6 +81,42 @@ public class VisitSchedulingService {
         entityManager.flush();
         return new VisitDto(visit.getId(), bien.getId(), agent.getId(), candidate.getId(),
                 visit.getDateDebut(), visit.getDateFin(), visit.getStatut());
+    }
+
+    private void assertSlotAvailable(Utilisateur agent, Bien bien, LocalDateTime start, LocalDateTime end,
+                                     Long excludedVisitId) {
+        var overlapsQuery = entityManager.createQuery("""
+                SELECT COUNT(v) FROM Visite v
+                WHERE v.statut IN ('PLANIFIEE', 'CONFIRMEE')
+                  AND (v.agent.id = :agentId OR v.bien.id = :bienId)
+                  AND v.dateDebut < :end AND v.dateFin > :start
+                """ + (excludedVisitId == null ? "" : " AND v.id <> :excludedVisitId"), Long.class)
+                .setParameter("agentId", agent.getId())
+                .setParameter("bienId", bien.getId())
+                .setParameter("start", start)
+                .setParameter("end", end);
+        if (excludedVisitId != null) {
+            overlapsQuery.setParameter("excludedVisitId", excludedVisitId);
+        }
+        if (overlapsQuery.getSingleResult() > 0) {
+            throw new IllegalStateException("Agent or property already has a visit at this time");
+        }
+
+        LocalDateTime dayStart = start.toLocalDate().atStartOfDay();
+        var dailyQuery = entityManager.createQuery("""
+                SELECT COUNT(v) FROM Visite v
+                WHERE v.agent.id = :agentId AND v.statut IN ('PLANIFIEE', 'CONFIRMEE', 'TERMINEE')
+                  AND v.dateDebut >= :dayStart AND v.dateDebut < :nextDay
+                """ + (excludedVisitId == null ? "" : " AND v.id <> :excludedVisitId"), Long.class)
+                .setParameter("agentId", agent.getId())
+                .setParameter("dayStart", dayStart)
+                .setParameter("nextDay", dayStart.plusDays(1));
+        if (excludedVisitId != null) {
+            dailyQuery.setParameter("excludedVisitId", excludedVisitId);
+        }
+        if (dailyQuery.getSingleResult() >= 10) {
+            throw new IllegalStateException("Agent already has 10 visits on this day");
+        }
     }
 
     public List<VisitDto> dailySchedule(LocalDate day) {
@@ -160,6 +169,28 @@ public class VisitSchedulingService {
         }
         visit.setStatut("ANNULEE");
         entityManager.flush();
+    }
+
+    public VisitDto reschedule(long visitId, LocalDateTime start, LocalDateTime end) {
+        if (start == null || end == null || !end.isAfter(start)
+                || !start.toLocalDate().equals(end.toLocalDate())) {
+            throw new IllegalArgumentException("Visit requires a same-day time range");
+        }
+        Visite visit = ownedVisitForUpdate(visitId);
+        if (!List.of("PLANIFIEE", "CONFIRMEE").contains(visit.getStatut())) {
+            throw new IllegalStateException("Visit cannot be rescheduled in its current status");
+        }
+        Bien bien = visit.getBien();
+        if (!"DISPONIBLE".equals(bien.getStatut())) {
+            throw new IllegalStateException("Property is not available for visits");
+        }
+        assertSlotAvailable(visit.getAgent(), bien, start, end, visit.getId());
+        visit.setDateDebut(start);
+        visit.setDateFin(end);
+        visit.setRappelEnvoye(false);
+        entityManager.flush();
+        return new VisitDto(visit.getId(), bien.getId(), visit.getAgent().getId(),
+                visit.getCandidat().getId(), start, end, visit.getStatut());
     }
 
     public void complete(long visitId, String report) {

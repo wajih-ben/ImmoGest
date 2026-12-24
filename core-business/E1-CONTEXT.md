@@ -19,7 +19,7 @@ Ce fichier résume l'avancement technique E1 pour reprendre le travail sans reli
 | F-03 | Historique local des débuts de baux et états des lieux, trié et autorisé par portefeuille ; agrégation E3 encore absente | `API-F03.md` |
 | F-04 | Upload PDF/JPEG/PNG de 10 Mo max, liste des métadonnées `document_bien`, nettoyage à l'annulation JTA | `API-F04.md` |
 | F-05 | Recherche Criteria paginée, DTO et `GET /api/v1/biens` | `API-F05.md` |
-| F-06 / F-08 / RM-06 | Création, annulation et compte rendu des visites avec verrous agent puis bien, conflit horaire et plafond de 10 visites/jour incluant les visites terminées ; plannings agent et bien | `API-F06-F08.md` |
+| F-06 / F-08 / RM-06 | Création, déplacement, annulation et compte rendu des visites avec verrous agent puis bien, conflit horaire et plafond de 10 visites/jour incluant les visites terminées ; plannings agent et bien | `API-F06-F08.md` |
 | F-07 / F-12 / RM-02 | Brouillon `@Stateful` persisté, garant, règle de solvabilité à 33 %, blocage des impayés | `API-F07-RM02.md` |
 | F-09 / RM-07 | Attribution initiale sous verrou du bien, version optimiste, réservation 72 h et rangs de liste d'attente | `API-F09-RM07.md` |
 | RM-01 | Balayage EJB des offres expirées et réattribution du suivant sous 48 h, état conservé en base | `API-RM01.md` |
@@ -37,7 +37,7 @@ L'utilisateur a confirmé que `bail.indice_revision` est un plafond en pourcenta
 
 ## Vérification actuelle
 
-- `mvn -pl core-business -am verify '-Dmaven.compiler.release=17' -q` : **71 tests, 0 échec, 0 ignoré**, avec les variables `NEON_CORE_DB_*` chargées depuis `.env.local`. Les tests Neon sont uniquement en lecture. Rapport JaCoCo : **73,1 % de lignes** couvertes.
+- `mvn -pl core-business -am clean verify '-Dmaven.compiler.release=17' -q` : **74 tests, 0 échec, 2 ignorés** dans cet environnement (tests Neon en lecture seule ignorés sans variables `NEON_CORE_DB_*`). Rapport JaCoCo : **73,06 % d'instructions** couvertes.
 - `mvn -pl web-interface -am package '-Dmaven.compiler.release=17' '-DskipTests' -q` : WAR empaqueté après ces ajouts.
 - Le POM vise Java 21. Le Maven local utilise JDK 17 ; le paramètre `-Dmaven.compiler.release=17` sert uniquement à vérifier dans cet environnement. Revalider avec Java 21 avant livraison.
 

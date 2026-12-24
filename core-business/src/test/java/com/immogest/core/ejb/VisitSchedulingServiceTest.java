@@ -166,4 +166,54 @@ class VisitSchedulingServiceTest {
         assertThrows(IllegalStateException.class, () -> service.complete(12L, "Notes"));
         verify(visit, never()).setCompteRendu(anyString());
     }
+
+    @Test
+    void rescheduleExcludesCurrentVisitAndResetsReminder() {
+        Visite visit = ownedPlannedVisit();
+        when(countQuery.getSingleResult()).thenReturn(0L, 9L);
+        LocalDateTime start = LocalDateTime.of(2030, 5, 13, 9, 0);
+        LocalDateTime end = start.plusHours(1);
+
+        assertEquals(start, service.reschedule(12L, start, end).dateDebut());
+
+        verify(countQuery, org.mockito.Mockito.times(2)).setParameter("excludedVisitId", 12L);
+        verify(visit).setDateDebut(start);
+        verify(visit).setDateFin(end);
+        verify(visit).setRappelEnvoye(false);
+        verify(entityManager).flush();
+    }
+
+    @Test
+    void rescheduleRejectsOccupiedSlot() {
+        Visite visit = ownedPlannedVisit();
+        when(countQuery.getSingleResult()).thenReturn(1L);
+
+        assertThrows(IllegalStateException.class,
+                () -> service.reschedule(12L, request.dateDebut(), request.dateFin()));
+
+        verify(visit, never()).setDateDebut(any());
+    }
+
+    @Test
+    void rescheduleRejectsEleventhVisitOnNewDay() {
+        Visite visit = ownedPlannedVisit();
+        when(countQuery.getSingleResult()).thenReturn(0L, 10L);
+
+        assertThrows(IllegalStateException.class,
+                () -> service.reschedule(12L, request.dateDebut(), request.dateFin()));
+
+        verify(visit, never()).setDateDebut(any());
+    }
+
+    private Visite ownedPlannedVisit() {
+        Visite visit = mock(Visite.class);
+        when(countQuery.getResultList()).thenReturn(List.of(7L));
+        when(entityManager.find(Visite.class, 12L)).thenReturn(visit);
+        when(visit.getId()).thenReturn(12L);
+        when(visit.getAgent()).thenReturn(agent);
+        when(visit.getBien()).thenReturn(bien);
+        when(visit.getCandidat()).thenReturn(candidate);
+        when(visit.getStatut()).thenReturn("PLANIFIEE");
+        return visit;
+    }
 }
