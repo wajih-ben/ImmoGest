@@ -54,10 +54,11 @@ description: >-
 * `RESEND_API_KEY`
 * `RESEND_FROM_EMAIL`
 
-### Keycloak (Authentification & Rôles)
-* `KEYCLOAK_REALM` (`immogest`)
-* `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD`
-* `KEYCLOAK_CLIENT_ID` (`immogest-app`) / `KEYCLOAK_CLIENT_SECRET`
+### Clerk (Authentification & Rôles JWT — remplace Keycloak)
+* `CLERK_PUBLISHABLE_KEY`
+* `CLERK_SECRET_KEY`
+* `CLERK_ISSUER_URL` (`https://<instance>.clerk.accounts.dev`)
+* `CLERK_JWKS_URL` (`https://<instance>.clerk.accounts.dev/.well-known/jwks.json`)
 
 ### Broker JMS / RabbitMQ & Stockage fichiers
 * `BROKER_USER` / `BROKER_PASSWORD`
@@ -118,8 +119,9 @@ description: >-
 
 ## 4. Contrats d'intégration (Sécurité, REST, JMS, SOAP)
 
-### Rôles Keycloak exacts (realm `immogest`)
+### Rôles Clerk exacts (claim `role` dans le JWT)
 `ADMIN`, `GESTIONNAIRE`, `AGENT_VISITE`, `TECHNICIEN`, `PROPRIETAIRE`, `COMPTABLE`, `LOCATAIRE`.
+* `utilisateur.keycloak_id` (ou `clerk_id` côté code) stocke l'ID utilisateur externe (`sub` du JWT Clerk, ex. `user_2...`).
 * **Interdit** d'exposer des entités JPA en REST/WebSocket : **DTO obligatoires**.
 * Préfixe API REST : `/api/v1/...` + `ExceptionMapper` centralisé + OpenAPI/Swagger.
 * En-tête de corrélation propagé par l'API Gateway : `X-Correlation-Id`.

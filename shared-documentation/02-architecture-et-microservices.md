@@ -72,7 +72,7 @@ En accord avec le fonctionnement de l'équipe, nous utilisons dès le démarrage
 | **PostgreSQL 16** | **Neon** (Postgres managé) | 1 base de données dédiée par service (Cœur, `maintenance-service`, `incident-service`, `rent-service`). |
 | **MongoDB 7** | **MongoDB Atlas** (hébergé) | Utilisé par `notification-service`. |
 | **Envoi d'e-mails** | **Resend** | Configuré via API/SMTP pour les notifications e-mail (`F-26`) ; profil **MailHog** conservable en secours hors-ligne. |
-| **Authentification** | **Keycloak 24+** (`S-01`, realm `immogest`) | Conforme au cahier des charges (`S-01` à `S-18`), avec possibilité d'activer la connexion Google dans Keycloak. |
+| **Authentification** | **Clerk** (OIDC / JWT + Google Login) | Remplace Keycloak (`S-01`) pour simplifier la gestion des comptes/OAuth ; à faire valider par l'enseignant (et conserver les 7 rôles RBAC dans le JWT). |
 | **IA (Bonus)** | **OpenAI** | Ajouté après la mise en place du socle principal, sans bloquer les règles `RM-01` à `RM-08`. |
 
 > **Note importante (semaine 1)** : Le cahier des charges précisant que toute déviation par rapport à la stack 100 % conteneurisée locale doit être validée par l'enseignant en semaine 1, il faudra lui confirmer l'usage de **Neon**, **MongoDB Atlas** et **Resend**, et vérifier que `docker compose up -d` démarre toute la plateforme immédiatement avec le `.env` configuré.
