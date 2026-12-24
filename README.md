@@ -24,6 +24,7 @@ Toute l'analyse fonctionnelle, technique et organisationnelle est disponible dan
 | [Technologies & Lexique](shared-documentation/03-technologies-et-lexique.md) | Explication détaillée de chaque technologie utilisée (Servlet, JSP/JSTL, JPA, EJB, WebSocket, JMS, JAX-RS, JAX-WS…) |
 | [Sécurité & Tests](shared-documentation/04-securite-et-tests.md) | Exigences de sécurité (`S-01` à `S-18`), Keycloak, protections web, audit et tests (JUnit 5, Testcontainers, JaCoCo >= 60 %) |
 | [DevOps & Livrables](shared-documentation/05-devops-et-livrables.md) | Git/GitHub (`D-01` à `D-14`), CI/CD, Docker Compose, Prometheus/Grafana, livrables et soutenance |
+| [Contrat officiel E1 ↔ E3](shared-documentation/contrats/CONTRAT-E1-E3.md) | Enveloppe JMS, catalogue des événements, endpoints synchrones et règles d'idempotence |
 | [Cahier des charges officiel (PDF)](shared-documentation/Projet_08_ImmoGest.pdf) | Sujet complet du projet |
 | [Planification, UML & Schémas des bases (PDF)](shared-documentation/ImmoGest%20%E2%80%94%20Plan%20complet%20par%20membre%2C%20UML%20et%20sch%C3%A9mas%20des%20bases.pdf) | Plan de travail détaillé par membre, diagrammes UML et schémas des bases |
 

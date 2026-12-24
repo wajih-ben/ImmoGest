@@ -148,3 +148,6 @@ description: >-
 
 ### Service SOAP (`RM-03`)
 * Simulateur externe `garantie-soap-service` (JAX-WS, WSDL livré), appelé par `rent-service` avec **Resilience4j** (Circuit Breaker + Retry). En cas d'indisponibilité -> `EN_ATTENTE_GARANTIE`.
+
+### Contrat officiel E1 ↔ E3
+* Voir [shared-documentation/contrats/CONTRAT-E1-E3.md](../../shared-documentation/contrats/CONTRAT-E1-E3.md) pour le format exact de l'enveloppe JMS, le catalogue des `eventType`, les endpoints synchrones (`POST /api/v1/rents/schedules`, `GET /api/v1/maintenance/diagnostics/biens/{bienId}/eligibility`, historique paginé par `bienId`) et les règles d'idempotence / fail-closed.
