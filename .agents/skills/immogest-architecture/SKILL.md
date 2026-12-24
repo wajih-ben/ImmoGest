@@ -121,7 +121,22 @@ description: >-
 
 ### Rôles Clerk exacts (claim `role` dans le JWT)
 `ADMIN`, `GESTIONNAIRE`, `AGENT_VISITE`, `TECHNICIEN`, `PROPRIETAIRE`, `COMPTABLE`, `LOCATAIRE`.
-* `utilisateur.keycloak_id` (ou `clerk_id` côté code) stocke l'ID utilisateur externe (`sub` du JWT Clerk, ex. `user_2...`).
+* Le template `__session` Clerk injecte `"role": "{{user.public_metadata.role}}"` dans le JWT.
+* `utilisateur.keycloak_id` stocke l'ID utilisateur Clerk (`sub` du JWT, ex. `user_3...`).
+* **Compte Admin initial** : `nahliamine95@gmail.com` (rôle `ADMIN` configuré dans Clerk `public_metadata`).
+
+### Workflow Inscription & Gestion des Rôles (`F-33`)
+1. **Auto-inscription (utilisateurs simples)** : tout nouvel inscrit (Google ou Email/Mot de passe) sans `public_metadata.role` reçoit automatiquement le rôle **`LOCATAIRE`** par défaut (en base `utilisateur` à la première connexion + côté sécurité).
+2. **Attribution / changement de rôle par l'`ADMIN` (`F-33`)** : depuis l'interface Administration d'ImmoGest, l'`ADMIN` gère les utilisateurs (création, activation/désactivation, affectation à une agence) et attribue/modifie leurs rôles (`GESTIONNAIRE`, `AGENT_VISITE`, `TECHNICIEN`, `PROPRIETAIRE`, `COMPTABLE`, `ADMIN`, `LOCATAIRE`).
+3. **Synchronisation double** : toute modification de rôle par l'`ADMIN` met à jour simultanément :
+   * la table `utilisateur` dans Neon (`immogest_core`), et
+   * Clerk via `PATCH https://api.clerk.com/v1/users/{id}/metadata` (avec `CLERK_SECRET_KEY`).
+
+### Répartition par étudiant pour l'Auth & Gestion Admin (`F-33`)
+* **E4 (Step 1 — Sécurité & Service Admin)** : Validation du JWT Clerk (JWKS/`CLERK_ISSUER_URL`), extraction `sub` + `role` (`LOCATAIRE` par défaut), client API Clerk (`PATCH /v1/users/{id}/metadata`), logique métier `F-33` / `F-34` (`RM-08`) / `F-35`.
+* **E2 (Step 2 — Interface Web)** : Intégration **ClerkJS** (`CLERK_PUBLISHABLE_KEY`) dans le layout JSP (connexion/déconnexion/token) + Servlets/JSP de la console Administration (`F-33`) réservés au rôle `ADMIN`.
+* **E1 (Step 3 — Cœur métier)** : Application des annotations `@RolesAllowed` et contrôle de propriété sur les EJB (en s'appuyant sur `Utilisateur` déjà en place).
+* **E3 (Step 4 — Microservices)** : Validation du même JWT Clerk sur `api-gateway` et les 4 microservices (déjà préconfiguré via `${CLERK_ISSUER_URL}` dans `application.yml`) et contrôle RBAC sur les endpoints REST.
 * **Interdit** d'exposer des entités JPA en REST/WebSocket : **DTO obligatoires**.
 * Préfixe API REST : `/api/v1/...` + `ExceptionMapper` centralisé + OpenAPI/Swagger.
 * En-tête de corrélation propagé par l'API Gateway : `X-Correlation-Id`.
