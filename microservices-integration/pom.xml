@@ -24,6 +24,7 @@
         <module>rent-service</module>
         <module>notification-service</module>
         <module>garantie-soap-service</module>
+        <module>tests</module>
     </modules>
 
     <properties>
