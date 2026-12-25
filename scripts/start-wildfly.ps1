@@ -1,4 +1,4 @@
-# Charge .env.local (si present), verifie les connexions cloud, compile et demarre WildFly 31+
+# Charge .env (si present), verifie les connexions cloud, compile et demarre WildFly 31+
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $ProjectRoot
@@ -30,9 +30,9 @@ try {
     $mvnCmd = $tools.MavenCommand
     $releaseArg = "-Dmaven.compiler.release=$($tools.CompilerRelease)"
 
-    if (Test-Path ".env.local") {
-        Write-Host "=== Chargement de .env.local ===" -ForegroundColor Cyan
-        Get-Content ".env.local" | ForEach-Object {
+    if (Test-Path ".env") {
+        Write-Host "=== Chargement de .env ===" -ForegroundColor Cyan
+        Get-Content ".env" | ForEach-Object {
             $line = $_.Trim()
             if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
                 $parts = $line -split "=", 2
@@ -42,7 +42,7 @@ try {
             }
         }
     } else {
-        Write-Host "ATTENTION : .env.local introuvable." -ForegroundColor Yellow
+        Write-Host "ATTENTION : .env introuvable." -ForegroundColor Yellow
     }
 
     Write-Host "`n=== Verification des services externes ===" -ForegroundColor Cyan

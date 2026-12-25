@@ -10,7 +10,7 @@
 # Options (menu et one-shot) :
 #   -SkipBuild       ne pas recompiler E3 (reutilise target/classes)
 #   -NoE1 / -NoE3 / -NoDiscovery / -NoGateway / -NoUi   (forcent le one-shot)
-#   -GatewayPort 8091, -UiPort 5500, -EnvFile .env.local
+#   -GatewayPort 8091, -UiPort 5500, -EnvFile .env
 #   -E3TimeoutSeconds 90, -E1TimeoutSeconds 300
 #
 # Les logs et le suivi des PID sont dans data/run-all/ (ignore par git).
@@ -27,7 +27,7 @@ param(
     [switch]$NoUi,
     [int]$GatewayPort = 8091,
     [int]$UiPort = 5500,
-    [string]$EnvFile = ".env.local",
+    [string]$EnvFile = ".env",
     [int]$E3TimeoutSeconds = 90,
     [int]$E1TimeoutSeconds = 300
 )
