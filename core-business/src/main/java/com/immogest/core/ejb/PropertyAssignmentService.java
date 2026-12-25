@@ -3,6 +3,7 @@ package com.immogest.core.ejb;
 import com.immogest.core.dto.AssignmentDto;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidature;
+import com.immogest.core.jms.BusinessEventPublisher;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
@@ -13,12 +14,15 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
+import jakarta.json.Json;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /** F-09 initial assignment, serialized by the property row for RM-07. */
 @Stateless
@@ -30,6 +34,9 @@ public class PropertyAssignmentService {
 
     @EJB
     private ManagerAccess managerAccess;
+
+    @EJB
+    private BusinessEventPublisher publisher;
 
     public PropertyAssignmentService() {
     }
@@ -95,6 +102,16 @@ public class PropertyAssignmentService {
             other.setRangAttente(rank++);
         }
         entityManager.flush();
+        if (publisher != null) {
+            String eventId = UUID.nameUUIDFromBytes(("OffreAttribuee:" + candidatureId)
+                    .getBytes(StandardCharsets.UTF_8)).toString();
+            publisher.publish("OffreAttribuee", eventId, candidatureId, Json.createObjectBuilder()
+                    .add("candidatureId", candidatureId)
+                    .add("bienId", bienId)
+                    .add("candidatId", selected.getCandidat().getId())
+                    .add("dateLimiteSignature", selected.getDateLimiteSignature().toString())
+                    .build());
+        }
         return new AssignmentDto(bienId, candidatureId, selected.getCandidat().getId(),
                 selected.getDateLimiteSignature(), others.size());
     }

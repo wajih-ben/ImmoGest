@@ -34,6 +34,9 @@ public class VisitSchedulingService {
     @Resource
     private SessionContext sessionContext;
 
+    @jakarta.ejb.EJB
+    private VisitReminderService reminders;
+
     public VisitSchedulingService() {
     }
 
@@ -79,6 +82,7 @@ public class VisitSchedulingService {
         visit.setStatut("PLANIFIEE");
         entityManager.persist(visit);
         entityManager.flush();
+        remindIfTomorrow(visit);
         return new VisitDto(visit.getId(), bien.getId(), agent.getId(), candidate.getId(),
                 visit.getDateDebut(), visit.getDateFin(), visit.getStatut());
     }
@@ -189,6 +193,7 @@ public class VisitSchedulingService {
         visit.setDateFin(end);
         visit.setRappelEnvoye(false);
         entityManager.flush();
+        remindIfTomorrow(visit);
         return new VisitDto(visit.getId(), bien.getId(), visit.getAgent().getId(),
                 visit.getCandidat().getId(), start, end, visit.getStatut());
     }
@@ -231,6 +236,12 @@ public class VisitSchedulingService {
             throw new EntityNotFoundException("Visit not found for agent");
         }
         return visit;
+    }
+
+    private void remindIfTomorrow(Visite visit) {
+        if (visit.getDateDebut().toLocalDate().equals(LocalDate.now().plusDays(1))) {
+            reminders.remind(visit.getId(), visit.getDateDebut().toLocalDate());
+        }
     }
 
     private Utilisateur currentAgent() {

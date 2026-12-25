@@ -3,17 +3,23 @@ package com.immogest.core.ejb;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Bail;
 import com.immogest.core.entity.Candidature;
+import com.immogest.core.jms.BusinessEventPublisher;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import jakarta.json.Json;
+import jakarta.json.JsonObjectBuilder;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /** RM-01: expires a single offer and promotes the next eligible candidate. */
 @Stateless
@@ -21,6 +27,9 @@ import java.util.List;
 public class OfferExpirationService {
     @PersistenceContext(unitName = "immogestPU")
     private EntityManager entityManager;
+
+    @EJB
+    private BusinessEventPublisher publisher;
 
     public OfferExpirationService() {
     }
@@ -95,6 +104,30 @@ public class OfferExpirationService {
             }
         }
         entityManager.flush();
+        if (publisher != null) {
+            String expiredEventId = UUID.nameUUIDFromBytes(("OffreExpiree:" + candidatureId)
+                    .getBytes(StandardCharsets.UTF_8)).toString();
+            JsonObjectBuilder expiredPayload = Json.createObjectBuilder()
+                    .add("candidatureId", candidatureId)
+                    .add("bienId", bien.getId())
+                    .add("candidatIdExpirant", expired.getCandidat().getId());
+            if (next == null) {
+                expiredPayload.addNull("prochainCandidatId");
+            } else {
+                expiredPayload.add("prochainCandidatId", next.getCandidat().getId());
+            }
+            publisher.publish("OffreExpiree", expiredEventId, candidatureId, expiredPayload.build());
+            if (next != null) {
+                String assignedEventId = UUID.nameUUIDFromBytes(("OffreAttribuee:" + next.getId())
+                        .getBytes(StandardCharsets.UTF_8)).toString();
+                publisher.publish("OffreAttribuee", assignedEventId, next.getId(), Json.createObjectBuilder()
+                        .add("candidatureId", next.getId())
+                        .add("bienId", bien.getId())
+                        .add("candidatId", next.getCandidat().getId())
+                        .add("dateLimiteSignature", next.getDateLimiteSignature().toString())
+                        .build());
+            }
+        }
         return true;
     }
 }

@@ -1,6 +1,7 @@
 package com.immogest.core.ejb;
 
 import com.immogest.core.dto.BienCreateRequest;
+import com.immogest.core.dto.BienDetailsDto;
 import com.immogest.core.dto.BienUpdateRequest;
 import com.immogest.core.entity.Adresse;
 import com.immogest.core.entity.Appartement;
@@ -14,14 +15,17 @@ import com.immogest.core.entity.TypeBien;
 import com.immogest.core.entity.Utilisateur;
 import com.immogest.core.repository.BienRepository;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.annotation.Resource;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 
 import java.math.BigDecimal;
 import java.util.Locale;
@@ -41,6 +45,9 @@ public class BienManagementService {
     @EJB
     private ManagerAccess managerAccess;
 
+    @Resource
+    private TransactionSynchronizationRegistry transactions;
+
     public BienManagementService() {
     }
 
@@ -51,12 +58,15 @@ public class BienManagementService {
     }
 
     public Long create(BienCreateRequest request) {
-        Objects.requireNonNull(request, "request");
-        if (request.reference() == null || request.reference().isBlank()) {
+        if (request == null) {
+            throw new IllegalArgumentException("Property details are required");
+        }
+        if (request.reference() == null || request.reference().isBlank()
+                || request.reference().trim().length() > 50) {
             throw new IllegalArgumentException("Property reference is required");
         }
-        validateDetails(request.rue(), request.ville(), request.surface(),
-                request.nbPieces(), request.loyerBase(), request.charges());
+        validateDetails(request.rue(), request.ville(), request.quartier(), request.codePostal(),
+                request.surface(), request.nbPieces(), request.loyerBase(), request.charges());
         if (request.proprietaireId() == null) {
             throw new IllegalArgumentException("Owner is required");
         }
@@ -66,6 +76,14 @@ public class BienManagementService {
 
         Utilisateur manager = managerAccess.current();
         Proprietaire owner = required(Proprietaire.class, request.proprietaireId());
+        entityManager.lock(owner, LockModeType.PESSIMISTIC_WRITE);
+        if (!repository.ownerHasAnyProperty(request.proprietaireId())
+                && !OwnerCreationClaim.matches(transactions, request.proprietaireId(), manager.getId())) {
+            throw new SecurityException("An owner's first property must be created atomically with the owner");
+        }
+        if (repository.ownerHasPropertyOutsidePortfolio(request.proprietaireId(), manager.getId())) {
+            throw new SecurityException("Owner belongs to another manager portfolio");
+        }
         Bien bien = newSubtype(request);
         bien.setReference(request.reference().trim());
         bien.setProprietaire(owner);
@@ -76,7 +94,8 @@ public class BienManagementService {
         bien.setLoyerBase(request.loyerBase());
         bien.setCharges(request.charges());
         if (request.mandatId() != null) {
-            MandatGestion mandate = required(MandatGestion.class, request.mandatId());
+            MandatGestion mandate = required(MandatGestion.class, request.mandatId(),
+                    LockModeType.PESSIMISTIC_READ);
             if (!Objects.equals(mandate.getProprietaire().getId(), owner.getId())) {
                 throw new IllegalArgumentException("Mandate belongs to another owner");
             }
@@ -93,10 +112,47 @@ public class BienManagementService {
         return bien.getId();
     }
 
+    public BienDetailsDto get(long id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("Invalid property ID");
+        }
+        Bien bien = repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Property not found"));
+        managerAccess.requireDirectPortfolio(bien);
+        String type;
+        if (bien instanceof Appartement) {
+            type = "APPARTEMENT";
+        } else if (bien instanceof Maison) {
+            type = "MAISON";
+        } else if (bien instanceof LocalCommercial) {
+            type = "LOCAL";
+        } else {
+            throw new IllegalStateException("Unknown property subtype");
+        }
+        return new BienDetailsDto(bien.getId(), bien.getReference(), type,
+                bien.getProprietaire().getId(),
+                bien.getMandat() == null ? null : bien.getMandat().getId(),
+                bien.getTypeBien() == null ? null : bien.getTypeBien().getId(),
+                bien.getResidence() == null ? null : bien.getResidence().getId(),
+                bien.getAdresse().getRue(), bien.getAdresse().getVille(),
+                bien.getAdresse().getQuartier(), bien.getAdresse().getCodePostal(),
+                bien.getSurface(), bien.getNbPieces(), bien.getLoyerBase(),
+                bien.getCharges(), bien.getStatut(), bien.getVersion(),
+                bien instanceof Appartement apartment ? apartment.getEtage() : null,
+                bien instanceof Appartement apartment ? apartment.getAscenseur() : null,
+                bien instanceof Appartement apartment ? apartment.getBalcon() : null,
+                bien instanceof Maison house ? house.getSurfaceJardin() : null,
+                bien instanceof Maison house ? house.getGarage() : null,
+                bien instanceof LocalCommercial commercial ? commercial.getActiviteAutorisee() : null,
+                bien instanceof LocalCommercial commercial ? commercial.getVitrine() : null);
+    }
+
     public void update(long id, BienUpdateRequest request) {
-        Objects.requireNonNull(request, "request");
-        validateDetails(request.rue(), request.ville(), request.surface(),
-                request.nbPieces(), request.loyerBase(), request.charges());
+        if (request == null) {
+            throw new IllegalArgumentException("Property details are required");
+        }
+        validateDetails(request.rue(), request.ville(), request.quartier(), request.codePostal(),
+                request.surface(), request.nbPieces(), request.loyerBase(), request.charges());
         Bien bien = ownedAvailableBien(id, request.expectedVersion());
         bien.setAdresse(address(request.rue(), request.ville(), request.quartier(), request.codePostal()));
         bien.setSurface(request.surface());
@@ -130,6 +186,14 @@ public class BienManagementService {
         return value;
     }
 
+    private <T> T required(Class<T> type, Long id, LockModeType lockMode) {
+        T value = entityManager.find(type, id, lockMode);
+        if (value == null) {
+            throw new EntityNotFoundException(type.getSimpleName() + " not found");
+        }
+        return value;
+    }
+
     private Bien newSubtype(BienCreateRequest request) {
         if (request.type() == null) {
             throw new IllegalArgumentException("Property type is required");
@@ -143,8 +207,8 @@ public class BienManagementService {
                 yield value;
             }
             case "MAISON" -> {
-                if (request.surfaceJardin() != null && request.surfaceJardin().signum() < 0) {
-                    throw new IllegalArgumentException("Garden area must not be negative");
+                if (request.surfaceJardin() != null && !validDecimal(request.surfaceJardin(), 8, false)) {
+                    throw new IllegalArgumentException("Invalid garden area");
                 }
                 Maison value = new Maison();
                 value.setSurfaceJardin(request.surfaceJardin());
@@ -152,6 +216,10 @@ public class BienManagementService {
                 yield value;
             }
             case "LOCAL" -> {
+                if (request.activiteAutorisee() != null
+                        && request.activiteAutorisee().trim().length() > 150) {
+                    throw new IllegalArgumentException("Authorized activity is too long");
+                }
                 LocalCommercial value = new LocalCommercial();
                 value.setActiviteAutorisee(request.activiteAutorisee());
                 value.setVitrine(Boolean.TRUE.equals(request.vitrine()));
@@ -170,14 +238,24 @@ public class BienManagementService {
         return address;
     }
 
-    private void validateDetails(String rue, String ville, BigDecimal surface,
+    private void validateDetails(String rue, String ville, String quartier, String codePostal,
+                                 BigDecimal surface,
                                  Integer rooms, BigDecimal rent, BigDecimal charges) {
-        if (rue == null || rue.isBlank() || ville == null || ville.isBlank()) {
+        if (rue == null || rue.isBlank() || rue.trim().length() > 255
+                || ville == null || ville.isBlank() || ville.trim().length() > 100
+                || quartier != null && quartier.trim().length() > 100
+                || codePostal != null && codePostal.trim().length() > 20) {
             throw new IllegalArgumentException("Address is required");
         }
-        if (surface == null || surface.signum() <= 0 || rooms == null || rooms <= 0
-                || rent == null || rent.signum() <= 0 || charges == null || charges.signum() < 0) {
+        if (!validDecimal(surface, 8, true) || rooms == null || rooms <= 0
+                || !validDecimal(rent, 10, true) || !validDecimal(charges, 10, false)) {
             throw new IllegalArgumentException("Invalid area, room count or amount");
         }
+    }
+
+    private boolean validDecimal(BigDecimal value, int integerDigits, boolean strictlyPositive) {
+        return value != null && (strictlyPositive ? value.signum() > 0 : value.signum() >= 0)
+                && value.scale() <= 2
+                && value.precision() - value.scale() <= integerDigits;
     }
 }

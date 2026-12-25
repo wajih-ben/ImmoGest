@@ -26,4 +26,10 @@ public record BienCreateRequest(
         String activiteAutorisee,
         Boolean vitrine
 ) {
+    public BienCreateRequest withOwnerAndMandate(Long ownerId, Long managementMandateId) {
+        return new BienCreateRequest(reference, type, ownerId, managementMandateId,
+                typeBienId, residenceId, rue, ville, quartier, codePostal,
+                surface, nbPieces, loyerBase, charges, etage, ascenseur, balcon,
+                surfaceJardin, garage, activiteAutorisee, vitrine);
+    }
 }

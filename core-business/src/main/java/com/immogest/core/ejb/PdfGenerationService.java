@@ -76,14 +76,14 @@ public class PdfGenerationService {
             throw new IllegalStateException("Lease PDF already exists");
         }
         List<String> text = List.of(
-                "BAIL DE LOCATION",
-                "Reference: " + lease.getReference(),
+                "SYNTHÈSE DU BAIL DE LOCATION",
+                "Référence : " + lease.getReference(),
                 "Bien: " + lease.getBien().getReference(),
                 "Locataire: " + lease.getLocataire().getPrenom() + " " + lease.getLocataire().getNom(),
-                "Debut: " + lease.getDateDebut() + " - Fin: " + lease.getDateFin(),
+                "Début : " + lease.getDateDebut() + " - Fin : " + lease.getDateFin(),
                 "Loyer mensuel: " + lease.getLoyerMensuel() + " MAD",
                 "Charges mensuelles: " + lease.getChargesMensuelles() + " MAD",
-                "Depot de garantie: " + lease.getDepotGarantie() + " MAD");
+                "Dépôt de garantie : " + lease.getDepotGarantie() + " MAD");
         byte[] pdf = renderer.render(text);
         StoredDocument saved = storage.save(new ByteArrayInputStream(pdf),
                 "bail-" + leaseId + ".pdf", "application/pdf");
@@ -120,7 +120,7 @@ public class PdfGenerationService {
                         """, LigneEtatLieux.class)
                 .setParameter("id", inspectionId).getResultList();
         List<String> text = new ArrayList<>();
-        text.add("ETAT DES LIEUX - " + inspection.getTypeEdl());
+        text.add("ÉTAT DES LIEUX - " + inspection.getTypeEdl());
         text.add("Bail: " + lease.getReference());
         text.add("Date: " + inspection.getDateEdl());
         if (inspection.getObservations() != null) {

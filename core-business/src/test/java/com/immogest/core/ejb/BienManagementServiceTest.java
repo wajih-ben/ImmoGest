@@ -32,9 +32,11 @@ class BienManagementServiceTest {
         ManagerAccess access = mock(ManagerAccess.class);
         Utilisateur manager = mock(Utilisateur.class);
         when(access.current()).thenReturn(manager);
+        when(manager.getId()).thenReturn(1L);
         Proprietaire owner = mock(Proprietaire.class);
         when(entityManager.find(Proprietaire.class, 10L)).thenReturn(owner);
         when(repository.findByReference("APT-1")).thenReturn(Optional.empty());
+        when(repository.ownerHasAnyProperty(10L)).thenReturn(true);
 
         BienManagementService service = new BienManagementService(entityManager, repository, access);
         service.create(new BienCreateRequest(

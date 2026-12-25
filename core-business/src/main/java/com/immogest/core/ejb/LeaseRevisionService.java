@@ -2,6 +2,7 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.dto.RentRevisionDto;
 import com.immogest.core.entity.Bail;
+import com.immogest.core.jms.BusinessEventPublisher;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
@@ -12,12 +13,15 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.PersistenceContext;
+import jakarta.json.Json;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.UUID;
 
 /** RM-06: one rent revision per rolling year, capped by the agreed percentage. */
 @Stateless
@@ -29,6 +33,9 @@ public class LeaseRevisionService {
 
     @EJB
     private ManagerAccess managerAccess;
+
+    @EJB
+    private BusinessEventPublisher publisher;
 
     private Clock clock = Clock.systemDefaultZone();
 
@@ -81,6 +88,15 @@ public class LeaseRevisionService {
         lease.setLoyerMensuel(newRent);
         lease.setDerniereRevision(revisionDate);
         entityManager.flush();
+        if (publisher != null) {
+            String eventId = UUID.nameUUIDFromBytes(("LoyerRevise:" + leaseId + ":" + revisionDate)
+                    .getBytes(StandardCharsets.UTF_8)).toString();
+            publisher.publish("LoyerRevise", eventId, leaseId, Json.createObjectBuilder()
+                    .add("bailId", leaseId)
+                    .add("nouveauLoyer", newRent)
+                    .add("dateEffet", revisionDate.toString())
+                    .build());
+        }
         return new RentRevisionDto(leaseId, previous, newRent, percentage,
                 revisionDate, lease.getVersion());
     }

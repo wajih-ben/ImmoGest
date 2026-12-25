@@ -1,6 +1,6 @@
 # Contexte de travail E1 — ImmoGest
 
-Ce fichier résume l'avancement technique E1 pour reprendre le travail sans relire tout l'historique. La checklist détaillée est dans `TACHES-E1.md` (fichier local ignoré par Git) ; les contrats suivis par Git sont les fichiers `API-*.md` de ce dossier.
+Ce fichier résume l'avancement technique E1 pour reprendre le travail sans relire tout l'historique. La checklist détaillée est dans `TACHES-E1.md` (fichier local ignoré par Git) ; les contrats suivis par Git sont les fichiers `API-*.md` de ce dossier. Le catalogue des routes HTTP et des DTO pour E2 est dans [`E2-API-GUIDE.md`](E2-API-GUIDE.md).
 
 ## Périmètre et décision sur les bases
 
@@ -14,38 +14,46 @@ Ce fichier résume l'avancement technique E1 pour reprendre le travail sans reli
 | Bloc | État actuel | Contrat |
 | :--- | :--- | :--- |
 | Socle JPA | 17 entités E1 et `Adresse`, mapping validé contre `immogest_core` | `SCHEMA-MAPPING.md` |
-| F-01 | Création, modification et archivage des biens avec contrôle du gestionnaire et du portefeuille direct | `API-F01.md` |
-| F-02 | Création atomique d'un nouveau propriétaire et de son premier mandat | `API-F02.md` |
-| F-03 | Historique local des débuts de baux et états des lieux, trié et autorisé par portefeuille ; agrégation E3 encore absente | `API-F03.md` |
+| F-01 | Création, lecture, modification et archivage des biens avec contrôle du gestionnaire et du portefeuille direct ; commandes JAX-RS | `API-F01.md` |
+| F-02 | Création atomique d'un propriétaire, de son premier mandat et de son premier bien ; liste paginée des propriétaires, ajout et liste des mandats, lecture et modification si tous les biens sont dans le portefeuille direct | `API-F02.md` |
+| F-03 | Historique local et agrégation des interventions, incidents et loyers E3, avec `GET /api/v1/biens/{bienId}/historique` ; déploiement E3 à valider | `API-F03.md` |
 | F-04 | Upload PDF/JPEG/PNG de 10 Mo max, liste des métadonnées `document_bien`, nettoyage à l'annulation JTA | `API-F04.md` |
 | F-05 | Recherche Criteria paginée, DTO et `GET /api/v1/biens` | `API-F05.md` |
-| F-06 / F-08 / RM-06 | Création, déplacement, annulation et compte rendu des visites avec verrous agent puis bien, conflit horaire et plafond de 10 visites/jour incluant les visites terminées ; plannings agent et bien | `API-F06-F08.md` |
-| F-07 / F-12 / RM-02 | Brouillon `@Stateful` persisté, garant, règle de solvabilité à 33 %, blocage des impayés | `API-F07-RM02.md` |
-| F-09 / RM-07 | Attribution initiale sous verrou du bien, version optimiste, réservation 72 h et rangs de liste d'attente | `API-F09-RM07.md` |
-| RM-01 | Balayage EJB des offres expirées et réattribution du suivant sous 48 h, état conservé en base | `API-RM01.md` |
-| F-11 | Création d'un bail `EN_ATTENTE_SIGNATURE` à partir d'une offre encore valide ; fermeture du brouillon si l'offre expire | `API-F11.md` |
-| RM-06 loyer | Plafond de révision en pourcentage fixé dans le bail ; révision au plus une fois par période glissante d'un an | `API-RM06-RENT.md` |
+| F-06 / F-08 / RM-06 | Création, replanification, annulation et compte rendu des visites avec verrous agent puis bien, conflit horaire et plafond de 10 visites/jour incluant les visites terminées ; plannings agent et bien | `API-F06-F08.md` |
+| F-07 / F-12 / RM-02 | Brouillon `@Stateful` persisté, garant, règle de solvabilité à 33 %, blocage des impayés et forçage motivé par un gestionnaire | `API-F07-RM02.md` |
+| F-09 / RM-07 | Attribution initiale sous verrou du bien, version optimiste, réservation 72 h, rangs de liste d'attente et événement `OffreAttribuee` | `API-F09-RM07.md` |
+| RM-01 | Balayage EJB des offres expirées, réattribution du suivant sous 48 h et événements `OffreExpiree` / `OffreAttribuee` | `API-RM01.md` |
+| F-11 | Brouillon `EN_ATTENTE_SIGNATURE` ; activation bloquée tant que la preuve vérifiée de signature du locataire n'est pas raccordée, puis flux de contrôle diagnostic et échéancier idempotent | `API-F11.md` |
+| F-11 fin de bail | Clôture d'un bail actif sous verrou, libération du bien et événement `BailTermine` ; consommation E3 à raccorder | `API-F11.md` |
+| RM-06 loyer | Plafond de révision en pourcentage fixé dans le bail ; révision au plus une fois par période glissante d'un an et événement `LoyerRevise` | `API-RM06-RENT.md` |
 | F-13 | Création, lecture et modification d'états des lieux entrée/sortie avec lignes par pièce ; contrôle du portefeuille et de `bail.version` | `API-F13.md` |
-| F-14 | PDF privés de synthèse pour bail actif et état des lieux, avec nettoyage du fichier en cas d'annulation JTA | `API-F14.md` |
+| F-14 | PDF privés de synthèse avec Noto Sans embarquée et nettoyage du fichier en cas d'annulation JTA ; texte juridique et composition arabe à finaliser | `API-F14.md` |
 | F-04 / F-14 | Téléchargement privé des documents et PDF avec contrôle du portefeuille et confinement du chemin de stockage | `API-DOWNLOAD.md` |
+| F-10 | Balayage horaire J-1 et rappel immédiat à la création ou replanification pour le lendemain, avec drapeau persistant | `API-F10.md` |
+| E1-11 | Cache `@Singleton @Startup` des types de bien, DTO immuables et rafraîchissement périodique | `API-REFERENTIEL.md` |
+| E1-11 indicateurs | Comptages synchrones et asynchrones du portefeuille du gestionnaire, avec `GET /api/v1/indicateurs` | `API-INDICATEURS.md` |
+| E1-12 | API `/api/v1`, référentiel des types, lecture des baux avec `version`, mappers JSON et annotations MicroProfile OpenAPI ; déploiement à valider | `API-REST.md` |
+| RM-06 impayés | MDB durable qui applique `RecouvrementOuvert` ; levée du blocage refusée jusqu'à disponibilité d'une vérification autoritaire de l'état courant | `API-RM06-IMPAYES.md` |
 
 Tous ces blocs restent partiels au sens de la livraison complète : les contrats de chaque fichier précisent les dépendances E2/E3/E4 et les cas non encore implémentés. Les services E1 exposent des DTO ; aucune entité JPA ne doit être renvoyée au navigateur.
 
 ## Contrat à trancher
 
-L'utilisateur a confirmé que `bail.indice_revision` est un plafond en pourcentage fixé par un gestionnaire autorisé. Le calcul E1 est documenté dans `API-RM06-RENT.md`. Le format des événements JMS et le contrat de l'échéancier `rent-service` ne sont pas encore convenus avec E3 ; les points précis à trancher sont dans `E1-E3-CONTRACTS-TO-AGREE.md` (proposition, non validée).
+L'utilisateur a confirmé que `bail.indice_revision` est un plafond en pourcentage fixé par un gestionnaire autorisé. Le calcul E1 est documenté dans `API-RM06-RENT.md`. Le format des événements JMS et le contrat de l'échéancier `rent-service` sont fixés dans `shared-documentation/contrats/CONTRAT-E1-E3.md` ; le document `E1-E3-CONTRACTS-TO-AGREE.md` reste une ancienne proposition. Le topic JMS WildFly doit encore être relié au topic RabbitMQ utilisé par E3.
 
 ## Vérification actuelle
 
-- `mvn -pl core-business -am clean verify '-Dmaven.compiler.release=17' -q` : **74 tests, 0 échec, 2 ignorés** dans cet environnement (tests Neon en lecture seule ignorés sans variables `NEON_CORE_DB_*`). Rapport JaCoCo : **73,06 % d'instructions** couvertes.
-- `mvn -pl web-interface -am package '-Dmaven.compiler.release=17' '-DskipTests' -q` : WAR empaqueté après ces ajouts.
+- La vérification de la présente série de changements est une compilation / empaquetage Maven avec `-Dmaven.test.skip=true`, conformément à la demande de l'utilisateur. Les intégrations HTTP et JMS ne sont pas validées au déploiement.
+- Une exécution **antérieure** de `mvn -pl core-business -am clean verify '-Dmaven.compiler.release=17' -q` avait donné **74 tests, 0 échec, 2 ignorés** et **73,06 % d'instructions** couvertes. Ces chiffres ne couvrent pas les ajouts récents et ne doivent pas être présentés comme résultat actuel.
 - Le POM vise Java 21. Le Maven local utilise JDK 17 ; le paramètre `-Dmaven.compiler.release=17` sert uniquement à vérifier dans cet environnement. Revalider avec Java 21 avant livraison.
 
 ## Suite prioritaire pour E1
 
-1. Convenir avec E3 du format et de l'acheminement des événements, de la reprise sans outbox/inbox SQL, des endpoints loyers et de l'agrégation F-03. Raccorder ensuite attribution/expiration, forçage RM-02, signature/révision de bail, impayés, rappels F-10 et diagnostics RM-04.
-2. Convenir avec E4 de la délégation de portefeuille, des droits de modification d'un propriétaire/mandat partagé entre gestionnaires et de l'audit RM-08. F-02 ne permet actuellement que la création.
-3. Finaliser le modèle juridique et les polices Unicode des PDF F-14, puis les modifications de créneau de visite si le contrat produit les exige.
-4. Tester les écritures et la concurrence sur une **base de test isolée**, démarrer WildFly avec la datasource, revalider avec Java 21 et finaliser les PR/CI. Ne pas utiliser Neon de production pour ces essais.
+1. Faire configurer et valider par E4/E3 la liaison du topic JMS WildFly à RabbitMQ, sa DLQ et l'ordre des événements par locataire. Configurer les trois URL JNDI E3, puis valider les appels avec JWT Clerk. Les méthodes E1 et leurs contrats sont prêts, pas le parcours déployé.
+2. Faire définir par E4 la délégation de portefeuille, les droits sur les propriétaires/mandats partagés et le contexte d'audit RM-08, notamment `journal_audit.adresse_ip` obligatoire. F-02 permet déjà la lecture et la modification dans un portefeuille direct exclusif.
+3. Faire approuver le modèle juridique des PDF F-14, définir la preuve de signature du locataire avec E2/E4 et ajouter une police/composition arabe si cette langue est requise. La replanification des visites est déjà codée.
+4. Une fois les intégrations disponibles et les tests autorisés, valider les écritures et la concurrence sur une **base de test isolée**, démarrer WildFly avec la datasource, revalider avec Java 21 et finaliser les PR/CI. Ne pas utiliser Neon de production pour ces essais.
+
+La matrice des dépendances et des preuves manquantes est dans `E1-DELIVERY-GAPS.md`. Le fichier temporaire `preview-e1.temp.html` présente les routes et des données fictives ; son mode direct nécessite un WildFly déployé.
 
 Le prochain intervenant doit lire `.agents/skills/immogest-architecture/SKILL.md` avant d'écrire du code et consulter le contrat `API-*.md` du bloc concerné.

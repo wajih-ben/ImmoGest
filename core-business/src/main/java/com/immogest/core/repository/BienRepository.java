@@ -45,6 +45,23 @@ public class BienRepository {
         entityManager.persist(bien);
     }
 
+    public boolean ownerHasPropertyOutsidePortfolio(long ownerId, Long managerId) {
+        return entityManager.createQuery("""
+                        SELECT COUNT(b) FROM Bien b
+                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id <> :managerId
+                        """, Long.class)
+                .setParameter("ownerId", ownerId)
+                .setParameter("managerId", managerId)
+                .getSingleResult() > 0;
+    }
+
+    public boolean ownerHasAnyProperty(long ownerId) {
+        return entityManager.createQuery(
+                        "SELECT COUNT(b) FROM Bien b WHERE b.proprietaire.id = :ownerId", Long.class)
+                .setParameter("ownerId", ownerId)
+                .getSingleResult() > 0;
+    }
+
     public BienPage search(BienSearchFilter filter) {
         CriteriaBuilder builder = entityManager.getCriteriaBuilder();
 

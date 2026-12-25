@@ -2,26 +2,48 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.dto.OwnerMandateCreateRequest;
 import com.immogest.core.dto.OwnerMandateCreatedDto;
+import com.immogest.core.dto.OwnerMandateDetailsDto;
+import com.immogest.core.dto.MandateTermsRequest;
+import com.immogest.core.dto.OwnerPageDto;
+import com.immogest.core.dto.OwnerSummaryDto;
+import com.immogest.core.dto.OwnerPortfolioCreateRequest;
+import com.immogest.core.dto.OwnerPortfolioCreatedDto;
 import com.immogest.core.entity.MandatGestion;
 import com.immogest.core.entity.Proprietaire;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.annotation.Resource;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.TransactionSynchronizationRegistry;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Locale;
+import java.util.List;
 import java.util.Objects;
 
-/** F-02 creation flow; existing-owner edits require a separate portfolio authorization contract. */
+/** F-02 creation and conservative direct-portfolio owner maintenance. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class OwnerMandateService {
     @PersistenceContext(unitName = "immogestPU")
     private EntityManager entityManager;
+
+    @EJB
+    private ManagerAccess managerAccess;
+
+    @EJB
+    private BienManagementService properties;
+
+    @Resource
+    private TransactionSynchronizationRegistry transactions;
 
     public OwnerMandateService() {
     }
@@ -30,8 +52,11 @@ public class OwnerMandateService {
         this.entityManager = entityManager;
     }
 
-    public OwnerMandateCreatedDto createOwnerWithMandate(OwnerMandateCreateRequest request) {
-        Objects.requireNonNull(request, "request");
+    /** Internal half of the atomic first-property workflow. */
+    OwnerMandateCreatedDto createOwnerWithMandate(OwnerMandateCreateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Owner and mandate details are required");
+        }
         validate(request);
 
         Proprietaire owner = new Proprietaire();
@@ -55,24 +80,191 @@ public class OwnerMandateService {
         return new OwnerMandateCreatedDto(owner.getId(), mandate.getId());
     }
 
+    public OwnerPortfolioCreatedDto createOwnerWithFirstProperty(OwnerPortfolioCreateRequest request) {
+        if (request == null || request.owner() == null || request.firstProperty() == null
+                || request.firstProperty().proprietaireId() != null
+                || request.firstProperty().mandatId() != null) {
+            throw new IllegalArgumentException("Owner and first property details are required");
+        }
+        long managerId = managerAccess.current().getId();
+        OwnerMandateCreatedDto created = createOwnerWithMandate(request.owner());
+        OwnerCreationClaim.record(transactions, created.proprietaireId(), managerId);
+        Long bienId = properties.create(request.firstProperty().withOwnerAndMandate(
+                created.proprietaireId(), created.mandatId()));
+        return new OwnerPortfolioCreatedDto(created.proprietaireId(), created.mandatId(), bienId);
+    }
+
+    public OwnerPageDto listOwners(int page, int pageSize) {
+        if (page < 0 || pageSize < 1 || pageSize > 100 || page > Integer.MAX_VALUE / pageSize) {
+            throw new IllegalArgumentException("Invalid owner page or size");
+        }
+        long managerId = managerAccess.current().getId();
+        String scope = """
+                FROM Proprietaire p
+                WHERE EXISTS (SELECT b.id FROM Bien b
+                              WHERE b.proprietaire = p AND b.gestionnaire.id = :managerId)
+                  AND NOT EXISTS (SELECT other.id FROM Bien other
+                                  WHERE other.proprietaire = p
+                                    AND other.gestionnaire.id <> :managerId)
+                """;
+        List<OwnerSummaryDto> items = entityManager.createQuery(
+                        "SELECT p " + scope + " ORDER BY p.nom, p.prenom, p.id", Proprietaire.class)
+                .setParameter("managerId", managerId)
+                .setFirstResult(page * pageSize)
+                .setMaxResults(pageSize)
+                .getResultList().stream()
+                .map(owner -> new OwnerSummaryDto(owner.getId(), owner.getNom(),
+                        owner.getPrenom(), owner.getEmail()))
+                .toList();
+        long total = entityManager.createQuery("SELECT COUNT(p) " + scope, Long.class)
+                .setParameter("managerId", managerId)
+                .getSingleResult();
+        return new OwnerPageDto(items, total, page, pageSize);
+    }
+
+    public OwnerMandateDetailsDto get(long ownerId, long mandateId) {
+        validateIds(ownerId, mandateId);
+        Proprietaire owner = entityManager.find(Proprietaire.class, ownerId);
+        MandatGestion mandate = entityManager.find(MandatGestion.class, mandateId);
+        requirePair(owner, mandate);
+        requireExclusivePortfolio(ownerId);
+        return details(owner, mandate);
+    }
+
+    public List<OwnerMandateDetailsDto> list(long ownerId) {
+        validateOwnerId(ownerId);
+        Proprietaire owner = entityManager.find(Proprietaire.class, ownerId);
+        if (owner == null) {
+            throw new EntityNotFoundException("Owner not found");
+        }
+        requireExclusivePortfolio(ownerId);
+        return entityManager.createQuery("""
+                        SELECT m FROM MandatGestion m WHERE m.proprietaire.id = :ownerId
+                        ORDER BY m.dateDebut DESC, m.id DESC
+                        """, MandatGestion.class)
+                .setParameter("ownerId", ownerId)
+                .getResultList().stream().map(mandate -> details(owner, mandate)).toList();
+    }
+
+    public OwnerMandateDetailsDto createMandate(long ownerId, MandateTermsRequest request) {
+        validateOwnerId(ownerId);
+        if (request == null) {
+            throw new IllegalArgumentException("Mandate terms are required");
+        }
+        validateMandate(request.reference(), request.tauxHonoraires(),
+                request.dateDebut(), request.dateFin());
+        Proprietaire owner = entityManager.find(Proprietaire.class, ownerId,
+                LockModeType.PESSIMISTIC_WRITE);
+        if (owner == null) {
+            throw new EntityNotFoundException("Owner not found");
+        }
+        requireExclusivePortfolio(ownerId);
+        MandatGestion mandate = new MandatGestion();
+        mandate.setProprietaire(owner);
+        mandate.setReference(request.reference().trim());
+        mandate.setTauxHonoraires(request.tauxHonoraires());
+        mandate.setDateDebut(request.dateDebut());
+        mandate.setDateFin(request.dateFin());
+        entityManager.persist(mandate);
+        entityManager.flush();
+        return details(owner, mandate);
+    }
+
+    public OwnerMandateDetailsDto update(long ownerId, long mandateId,
+                                         OwnerMandateCreateRequest request) {
+        validateIds(ownerId, mandateId);
+        if (request == null) {
+            throw new IllegalArgumentException("Owner and mandate details are required");
+        }
+        validate(request);
+        // F-01 takes a read lock on these rows before linking a new property.
+        Proprietaire owner = entityManager.find(Proprietaire.class, ownerId,
+                LockModeType.PESSIMISTIC_WRITE);
+        MandatGestion mandate = entityManager.find(MandatGestion.class, mandateId,
+                LockModeType.PESSIMISTIC_WRITE);
+        requirePair(owner, mandate);
+        requireExclusivePortfolio(ownerId);
+        owner.setNom(request.nom().trim());
+        owner.setPrenom(request.prenom().trim());
+        owner.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
+        owner.setTelephone(trimOrNull(request.telephone()));
+        owner.setIban(trimOrNull(request.iban()));
+        owner.setAdresse(trimOrNull(request.adresse()));
+        mandate.setReference(request.mandatReference().trim());
+        mandate.setTauxHonoraires(request.tauxHonoraires());
+        mandate.setDateDebut(request.dateDebut());
+        mandate.setDateFin(request.dateFin());
+        entityManager.flush();
+        return details(owner, mandate);
+    }
+
+    private void validateIds(long ownerId, long mandateId) {
+        validateOwnerId(ownerId);
+        if (mandateId <= 0) {
+            throw new IllegalArgumentException("Invalid owner or mandate ID");
+        }
+    }
+
+    private void validateOwnerId(long ownerId) {
+        if (ownerId <= 0) {
+            throw new IllegalArgumentException("Invalid owner ID");
+        }
+    }
+
+    private void requirePair(Proprietaire owner, MandatGestion mandate) {
+        if (owner == null || mandate == null || !Objects.equals(
+                mandate.getProprietaire().getId(), owner.getId())) {
+            throw new EntityNotFoundException("Owner mandate not found");
+        }
+    }
+
+    private void requireExclusivePortfolio(long ownerId) {
+        long managerId = managerAccess.current().getId();
+        long total = entityManager.createQuery(
+                        "SELECT COUNT(b) FROM Bien b WHERE b.proprietaire.id = :ownerId", Long.class)
+                .setParameter("ownerId", ownerId).getSingleResult();
+        long direct = entityManager.createQuery("""
+                        SELECT COUNT(b) FROM Bien b
+                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id = :managerId
+                        """, Long.class)
+                .setParameter("ownerId", ownerId)
+                .setParameter("managerId", managerId)
+                .getSingleResult();
+        if (total == 0 || direct != total) {
+            throw new SecurityException("Owner is not exclusive to the manager portfolio");
+        }
+    }
+
+    private OwnerMandateDetailsDto details(Proprietaire owner, MandatGestion mandate) {
+        return new OwnerMandateDetailsDto(owner.getId(), mandate.getId(),
+                owner.getNom(), owner.getPrenom(), owner.getEmail(), owner.getTelephone(),
+                owner.getIban(), owner.getAdresse(), mandate.getReference(),
+                mandate.getTauxHonoraires(), mandate.getDateDebut(), mandate.getDateFin(),
+                mandate.getStatut());
+    }
+
     private void validate(OwnerMandateCreateRequest request) {
         required(request.nom(), 100, "Owner last name");
         required(request.prenom(), 100, "Owner first name");
         required(request.email(), 150, "Owner email");
-        required(request.mandatReference(), 50, "Mandate reference");
         optional(request.telephone(), 30, "Phone");
         optional(request.iban(), 64, "IBAN");
         optional(request.adresse(), 255, "Address");
         if (!request.email().matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
             throw new IllegalArgumentException("Invalid owner email");
         }
-        BigDecimal rate = request.tauxHonoraires();
+        validateMandate(request.mandatReference(), request.tauxHonoraires(),
+                request.dateDebut(), request.dateFin());
+    }
+
+    private void validateMandate(String reference, BigDecimal rate,
+                                 LocalDate start, LocalDate end) {
+        required(reference, 50, "Mandate reference");
         if (rate == null || rate.signum() < 0 || rate.compareTo(new BigDecimal("100")) > 0
                 || rate.stripTrailingZeros().scale() > 2) {
             throw new IllegalArgumentException("Invalid management fee percentage");
         }
-        if (request.dateDebut() == null || request.dateFin() == null
-                || request.dateFin().isBefore(request.dateDebut())) {
+        if (start == null || end == null || end.isBefore(start)) {
             throw new IllegalArgumentException("Invalid mandate dates");
         }
     }
