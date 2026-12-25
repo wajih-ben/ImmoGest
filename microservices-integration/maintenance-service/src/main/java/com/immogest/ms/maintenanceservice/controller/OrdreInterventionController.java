@@ -5,6 +5,7 @@ import com.immogest.ms.maintenanceservice.service.OrdreInterventionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -90,5 +91,16 @@ public class OrdreInterventionController {
         @Valid @RequestBody ClotureInterventionRequest request
     ) {
         return service.cloturer(id, request);
+    }
+
+    @GetMapping("/interventions/biens/{bienId}/historique-couts")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'PROPRIETAIRE', 'COMPTABLE', 'TECHNICIEN')")
+    @Operation(summary = "Consulter l'historique des interventions et le coût total d'un bien (F-18)")
+    public HistoriqueCoutsBienDto getHistoriqueEtCouts(
+        @PathVariable Long bienId,
+        @RequestParam(required = false) LocalDate dateDebut,
+        @RequestParam(required = false) LocalDate dateFin
+    ) {
+        return service.getHistoriqueEtCouts(bienId, dateDebut, dateFin);
     }
 }

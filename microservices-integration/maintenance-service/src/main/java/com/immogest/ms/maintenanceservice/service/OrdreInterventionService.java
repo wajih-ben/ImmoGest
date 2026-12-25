@@ -11,7 +11,9 @@ import com.immogest.ms.maintenanceservice.repository.DevisRepository;
 import com.immogest.ms.maintenanceservice.repository.OrdreInterventionRepository;
 import com.immogest.ms.maintenanceservice.repository.PrestataireRepository;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -182,6 +184,30 @@ public class OrdreInterventionService {
         ordre.setDateCloture(LocalDateTime.now());
         ordre.setStatut("TERMINE");
         return OrdreInterventionDto.from(ordreRepository.save(ordre));
+    }
+
+    @Transactional(readOnly = true)
+    public HistoriqueCoutsBienDto getHistoriqueEtCouts(Long bienId, LocalDate dateDebut, LocalDate dateFin) {
+        if (dateDebut != null && dateFin != null && dateFin.isBefore(dateDebut)) {
+            throw new BusinessException("La date de fin doit être postérieure ou égale à la date de début.");
+        }
+        List<OrdreIntervention> ordres;
+        if (dateDebut != null || dateFin != null) {
+            LocalDateTime start = (dateDebut != null ? dateDebut : LocalDate.of(2000, 1, 1)).atStartOfDay();
+            LocalDateTime end = (dateFin != null ? dateFin : LocalDate.of(2100, 12, 31)).atTime(LocalTime.MAX);
+            ordres = ordreRepository.findByBienIdAndDateCreationBetweenOrderByDateCreationDesc(bienId, start, end);
+        } else {
+            ordres = ordreRepository.findByBienIdOrderByDateCreationDesc(bienId);
+        }
+
+        long terminees = ordres.stream().filter(o -> "TERMINE".equals(o.getStatut())).count();
+        BigDecimal coutTotal = ordres.stream()
+            .filter(o -> "TERMINE".equals(o.getStatut()) && o.getCoutFinal() != null)
+            .map(OrdreIntervention::getCoutFinal)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<OrdreInterventionDto> dtos = ordres.stream().map(OrdreInterventionDto::from).toList();
+        return new HistoriqueCoutsBienDto(bienId, ordres.size(), terminees, coutTotal, dtos);
     }
 
     private OrdreIntervention findOrdre(Long id) {

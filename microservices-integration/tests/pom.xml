@@ -19,6 +19,11 @@
             <artifactId>maintenance-service</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.immogest</groupId>
+            <artifactId>incident-service</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
