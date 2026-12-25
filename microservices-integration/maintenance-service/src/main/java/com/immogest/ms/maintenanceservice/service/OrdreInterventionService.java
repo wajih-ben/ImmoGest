@@ -4,6 +4,7 @@ import com.immogest.ms.maintenanceservice.dto.*;
 import com.immogest.ms.maintenanceservice.entity.Devis;
 import com.immogest.ms.maintenanceservice.entity.OrdreIntervention;
 import com.immogest.ms.maintenanceservice.entity.Prestataire;
+import com.immogest.ms.maintenanceservice.event.MaintenanceEventPublisher;
 import com.immogest.ms.maintenanceservice.exception.BusinessException;
 import com.immogest.ms.maintenanceservice.exception.ResourceNotFoundException;
 import com.immogest.ms.maintenanceservice.repository.DevisRepository;
@@ -27,15 +28,18 @@ public class OrdreInterventionService {
     private final OrdreInterventionRepository ordreRepository;
     private final DevisRepository devisRepository;
     private final PrestataireRepository prestataireRepository;
+    private final MaintenanceEventPublisher eventPublisher;
 
     public OrdreInterventionService(
         OrdreInterventionRepository ordreRepository,
         DevisRepository devisRepository,
-        PrestataireRepository prestataireRepository
+        PrestataireRepository prestataireRepository,
+        MaintenanceEventPublisher eventPublisher
     ) {
         this.ordreRepository = ordreRepository;
         this.devisRepository = devisRepository;
         this.prestataireRepository = prestataireRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public OrdreInterventionDto createOrdre(OrdreInterventionRequest request) {
@@ -88,12 +92,17 @@ public class OrdreInterventionService {
         devis.setValideProprietaire(false);
         devis.setStatut("SOUMIS");
 
-        ordre.setStatut(request.montant().compareTo(SEUIL_DEVIS_ELEVE) > 0
-            ? "ATTENTE_ACCORD_PROPRIO"
-            : "ATTENTE_DEVIS");
+        boolean isEleve = request.montant().compareTo(SEUIL_DEVIS_ELEVE) > 0;
+        ordre.setStatut(isEleve ? "ATTENTE_ACCORD_PROPRIO" : "ATTENTE_DEVIS");
         ordreRepository.save(ordre);
 
-        return DevisDto.from(devisRepository.save(devis));
+        Devis saved = devisRepository.save(devis);
+        if (isEleve && eventPublisher != null) {
+            eventPublisher.publishDevisEleveSoumis(
+                saved.getId(), ordre.getId(), ordre.getBienId(), saved.getMontant()
+            );
+        }
+        return DevisDto.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -115,6 +124,19 @@ public class OrdreInterventionService {
             throw new BusinessException("L'intervention est déjà terminée.");
         }
 
+        List<Devis> tousDevis = devisRepository.findByOrdreInterventionIdOrderByDateDevisDesc(ordre.getId());
+        if (devis.getMontant().compareTo(SEUIL_DEVIS_ELEVE) > 0) {
+            if (!parProprietaire) {
+                throw new BusinessException("RM-04 : Un devis supérieur à 5000 MAD exige l'accord du propriétaire.");
+            }
+            boolean hasConcurrent = tousDevis.stream()
+                .anyMatch(d -> Boolean.TRUE.equals(d.getEstConcurrent())
+                    || (!d.getId().equals(devisId) && !d.getPrestataire().getId().equals(devis.getPrestataire().getId())));
+            if (!hasConcurrent) {
+                throw new BusinessException("RM-04 : Un devis supérieur à 5000 MAD exige au moins un devis concurrent avant validation.");
+            }
+        }
+
         devis.setStatut("ACCEPTE");
         if (parProprietaire) {
             devis.setValideProprietaire(true);
@@ -122,8 +144,7 @@ public class OrdreInterventionService {
         Devis saved = devisRepository.save(devis);
 
         // Refuser les autres devis encore SOUMIS sur le même ordre
-        List<Devis> autres = devisRepository.findByOrdreInterventionIdOrderByDateDevisDesc(ordre.getId());
-        for (Devis autre : autres) {
+        for (Devis autre : tousDevis) {
             if (!autre.getId().equals(devisId) && "SOUMIS".equals(autre.getStatut())) {
                 autre.setStatut("REFUSE");
                 devisRepository.save(autre);
