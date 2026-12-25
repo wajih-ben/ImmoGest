@@ -12,7 +12,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
- * Publie AppelLoyerEmis sur immogest.events.topic (F-22, CONTRAT-E1-E3.md).
+ * Publie les evenements metier loyers/paiements/impayes sur immogest.events.topic (F-22, F-23, RM-03).
  */
 @Component
 public class AmqpRentEventPublisher implements RentEventPublisher {
@@ -42,25 +42,85 @@ public class AmqpRentEventPublisher implements RentEventPublisher {
         payload.put("mois", mois);
         payload.put("annee", annee);
         payload.put("montantTotal", montantTotal);
+        send("AppelLoyerEmis", String.valueOf(appelLoyerId), payload);
+    }
 
+    @Override
+    public void publishPaiementRecu(
+        Long paiementId,
+        Long appelLoyerId,
+        Long bailId,
+        BigDecimal montant,
+        String statutAppel,
+        String refQuittancePdf
+    ) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("paiementId", paiementId);
+        payload.put("appelLoyerId", appelLoyerId);
+        payload.put("bailId", bailId);
+        payload.put("montant", montant);
+        payload.put("statutAppel", statutAppel);
+        if (refQuittancePdf != null) {
+            payload.put("refQuittancePdf", refQuittancePdf);
+        }
+        send("PaiementRecu", String.valueOf(paiementId), payload);
+    }
+
+    @Override
+    public void publishLoyerImpayeDetecte(
+        Long dossierImpayeId,
+        Long appelLoyerId,
+        Long bailId,
+        String statutGarantie,
+        boolean procedureRecouvrement
+    ) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("dossierImpayeId", dossierImpayeId);
+        payload.put("appelLoyerId", appelLoyerId);
+        payload.put("bailId", bailId);
+        payload.put("statutGarantie", statutGarantie);
+        payload.put("procedureRecouvrement", procedureRecouvrement);
+        send("LoyerImpayeDetecte", String.valueOf(dossierImpayeId), payload);
+    }
+
+    @Override
+    public void publishReversementEffectue(
+        Long reversementId,
+        Long proprietaireId,
+        Long bienId,
+        Integer mois,
+        Integer annee,
+        BigDecimal montantNet
+    ) {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("reversementId", reversementId);
+        payload.put("proprietaireId", proprietaireId);
+        payload.put("bienId", bienId);
+        payload.put("mois", mois);
+        payload.put("annee", annee);
+        payload.put("montantNet", montantNet);
+        send("ReversementEffectue", String.valueOf(reversementId), payload);
+    }
+
+    private void send(String eventType, String aggregateId, Map<String, Object> payload) {
         Map<String, Object> envelope = Map.of(
             "eventId", UUID.randomUUID().toString(),
-            "eventType", "AppelLoyerEmis",
+            "eventType", eventType,
             "schemaVersion", 1,
             "occurredAt", Instant.now().toString(),
             "correlationId", UUID.randomUUID().toString(),
-            "aggregateId", String.valueOf(appelLoyerId),
+            "aggregateId", aggregateId,
             "payload", payload
         );
 
         if (rabbitTemplate == null) {
-            LOG.info("Broker AMQP non configure localement - evenement AppelLoyerEmis simule : {}", envelope);
+            LOG.info("Broker AMQP non configure localement - evenement {} simule : {}", eventType, envelope);
             return;
         }
         try {
-            rabbitTemplate.convertAndSend(EVENTS_TOPIC, "AppelLoyerEmis", envelope);
+            rabbitTemplate.convertAndSend(EVENTS_TOPIC, eventType, envelope);
         } catch (Exception ex) {
-            LOG.warn("Impossible de publier AppelLoyerEmis sur {} : {}", EVENTS_TOPIC, ex.getMessage());
+            LOG.warn("Impossible de publier {} sur {} : {}", eventType, EVENTS_TOPIC, ex.getMessage());
         }
     }
 }

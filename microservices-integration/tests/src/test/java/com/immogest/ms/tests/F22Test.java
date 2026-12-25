@@ -22,6 +22,9 @@ import com.immogest.ms.rentservice.exception.BusinessException;
 import com.immogest.ms.rentservice.repository.AppelLoyerRepository;
 import com.immogest.ms.rentservice.service.AppelLoyerService;
 import com.immogest.ms.rentservice.service.AppelLoyerService.EmittedAppelResult;
+import com.immogest.ms.rentservice.service.ImpayeService;
+import com.immogest.ms.rentservice.service.PaiementService;
+import com.immogest.ms.rentservice.service.ReversementService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -191,6 +194,15 @@ class F22Test {
 
         @MockBean
         private AppelLoyerService appelLoyerService;
+
+        @MockBean
+        private PaiementService paiementService;
+
+        @MockBean
+        private ImpayeService impayeService;
+
+        @MockBean
+        private ReversementService reversementService;
 
         @Test
         @DisplayName("GET /loyers sans jeton JWT -> Refuse (401 Unauthorized)")
