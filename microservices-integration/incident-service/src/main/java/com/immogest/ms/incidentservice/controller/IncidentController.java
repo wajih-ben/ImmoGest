@@ -1,11 +1,11 @@
 package com.immogest.ms.incidentservice.controller;
 
-import com.immogest.ms.incidentservice.dto.IncidentDeclareRequest;
-import com.immogest.ms.incidentservice.dto.IncidentDto;
+import com.immogest.ms.incidentservice.dto.*;
 import com.immogest.ms.incidentservice.service.IncidentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -51,5 +51,56 @@ public class IncidentController {
     @Operation(summary = "Consulter un incident par ID")
     public IncidentDto getById(@PathVariable Long id) {
         return service.getById(id);
+    }
+
+    @PatchMapping("/{id}/qualifier")
+    @PreAuthorize("hasAnyRole('GESTIONNAIRE', 'ADMIN')")
+    @Operation(summary = "Qualifier un incident (DECLARE -> QUALIFIE)")
+    public IncidentDto qualifier(
+        @PathVariable Long id,
+        @RequestBody(required = false) QualificationIncidentRequest request,
+        Authentication auth
+    ) {
+        return service.qualifier(id, request, auth != null ? auth.getName() : null);
+    }
+
+    @PatchMapping("/{id}/affecter")
+    @PreAuthorize("hasAnyRole('GESTIONNAIRE', 'ADMIN')")
+    @Operation(summary = "Affecter un technicien (QUALIFIE -> AFFECTE)")
+    public IncidentDto affecter(
+        @PathVariable Long id,
+        @Valid @RequestBody AffectationIncidentRequest request,
+        Authentication auth
+    ) {
+        return service.affecter(id, request, auth != null ? auth.getName() : null);
+    }
+
+    @PatchMapping("/{id}/resoudre")
+    @PreAuthorize("hasAnyRole('TECHNICIEN', 'GESTIONNAIRE', 'ADMIN')")
+    @Operation(summary = "Marquer un incident comme résolu (AFFECTE -> RESOLU)")
+    public IncidentDto resoudre(
+        @PathVariable Long id,
+        @RequestBody(required = false) TransitionIncidentRequest request,
+        Authentication auth
+    ) {
+        return service.resoudre(id, request, auth != null ? auth.getName() : null);
+    }
+
+    @PatchMapping("/{id}/cloturer")
+    @PreAuthorize("hasAnyRole('GESTIONNAIRE', 'ADMIN', 'LOCATAIRE')")
+    @Operation(summary = "Clôturer un incident (RESOLU -> CLOTURE)")
+    public IncidentDto cloturer(
+        @PathVariable Long id,
+        @RequestBody(required = false) TransitionIncidentRequest request,
+        Authentication auth
+    ) {
+        return service.cloturer(id, request, auth != null ? auth.getName() : null);
+    }
+
+    @GetMapping("/{id}/historique")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE', 'LOCATAIRE')")
+    @Operation(summary = "Consulter l'historique des transitions d'un incident")
+    public List<HistoriqueIncidentDto> getHistorique(@PathVariable Long id) {
+        return service.getHistorique(id);
     }
 }

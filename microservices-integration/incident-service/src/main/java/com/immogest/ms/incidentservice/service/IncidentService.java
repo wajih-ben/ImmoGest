@@ -1,12 +1,14 @@
 package com.immogest.ms.incidentservice.service;
 
-import com.immogest.ms.incidentservice.dto.IncidentDeclareRequest;
-import com.immogest.ms.incidentservice.dto.IncidentDto;
+import com.immogest.ms.incidentservice.dto.*;
 import com.immogest.ms.incidentservice.entity.HistoriqueIncident;
 import com.immogest.ms.incidentservice.entity.Incident;
+import com.immogest.ms.incidentservice.exception.BusinessException;
 import com.immogest.ms.incidentservice.exception.ResourceNotFoundException;
 import com.immogest.ms.incidentservice.repository.HistoriqueIncidentRepository;
 import com.immogest.ms.incidentservice.repository.IncidentRepository;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -77,8 +79,84 @@ public class IncidentService {
 
     @Transactional(readOnly = true)
     public IncidentDto getById(Long id) {
-        Incident incident = incidentRepository.findById(id)
+        return IncidentDto.from(findIncident(id));
+    }
+
+    public IncidentDto qualifier(Long id, QualificationIncidentRequest request, String auteurId) {
+        Incident incident = findIncident(id);
+        requireStatut(incident, "DECLARE", "QUALIFIE");
+        if (request != null && request.gravite() != null && !request.gravite().isBlank()) {
+            incident.setGravite(request.gravite().trim().toUpperCase());
+        }
+        String comm = request != null ? request.commentaire() : null;
+        return transition(incident, "QUALIFIE", auteurId, comm != null ? comm : "Incident qualifié");
+    }
+
+    public IncidentDto affecter(Long id, AffectationIncidentRequest request, String auteurId) {
+        if (request == null || request.technicienId() == null) {
+            throw new BusinessException("Un technicien doit être affecté à l'incident.");
+        }
+        Incident incident = findIncident(id);
+        requireStatut(incident, "QUALIFIE", "AFFECTE");
+        incident.setTechnicienId(request.technicienId());
+        return transition(
+            incident,
+            "AFFECTE",
+            auteurId,
+            request.commentaire() != null ? request.commentaire() : "Affecté au technicien #" + request.technicienId()
+        );
+    }
+
+    public IncidentDto resoudre(Long id, TransitionIncidentRequest request, String auteurId) {
+        Incident incident = findIncident(id);
+        requireStatut(incident, "AFFECTE", "RESOLU");
+        String comm = request != null ? request.commentaire() : null;
+        return transition(incident, "RESOLU", auteurId, comm != null ? comm : "Incident résolu");
+    }
+
+    public IncidentDto cloturer(Long id, TransitionIncidentRequest request, String auteurId) {
+        Incident incident = findIncident(id);
+        requireStatut(incident, "RESOLU", "CLOTURE");
+        incident.setDateCloture(LocalDateTime.now());
+        String comm = request != null ? request.commentaire() : null;
+        return transition(incident, "CLOTURE", auteurId, comm != null ? comm : "Incident clôturé");
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistoriqueIncidentDto> getHistorique(Long id) {
+        findIncident(id);
+        return historiqueRepository.findByIncidentIdOrderByDateChangementAsc(id)
+            .stream()
+            .map(HistoriqueIncidentDto::from)
+            .toList();
+    }
+
+    private Incident findIncident(Long id) {
+        return incidentRepository.findById(id)
             .orElseThrow(() -> new ResourceNotFoundException("Incident introuvable : " + id));
-        return IncidentDto.from(incident);
+    }
+
+    private void requireStatut(Incident incident, String expected, String target) {
+        if (!expected.equals(incident.getStatut())) {
+            throw new BusinessException(
+                "Transition invalide : impossible de passer de " + incident.getStatut() + " à " + target
+            );
+        }
+    }
+
+    private IncidentDto transition(Incident incident, String nouveauStatut, String auteurId, String commentaire) {
+        String ancien = incident.getStatut();
+        incident.setStatut(nouveauStatut);
+        Incident saved = incidentRepository.save(incident);
+
+        HistoriqueIncident hist = new HistoriqueIncident();
+        hist.setIncident(saved);
+        hist.setAncienStatut(ancien);
+        hist.setNouveauStatut(nouveauStatut);
+        hist.setAuteurId(auteurId == null || auteurId.isBlank() ? "system" : auteurId);
+        hist.setCommentaire(commentaire);
+        historiqueRepository.save(hist);
+
+        return IncidentDto.from(saved);
     }
 }
