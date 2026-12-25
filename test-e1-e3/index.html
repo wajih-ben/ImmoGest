@@ -517,7 +517,7 @@
       const chip = (k, v, cls) => `<span class="badge ${cls}"><span class="opacity-60 font-semibold">${escapeHtml(k)}</span><span class="mono">${escapeHtml(v)}</span></span>`;
       const chips = [];
       chips.push(chip('sub', String(payload.sub || '—'), 'h-idle'));
-      chips.push(chip('role', role ? String(role) : 'absent → LOCATAIRE (défaut E3)', role ? 'h-ok' : 'h-pend'));
+      chips.push(chip('role', role ? String(role) : 'absent → accès refusé E3', role ? 'h-ok' : 'h-pend'));
       if (exp) chips.push(chip('exp', exp.toLocaleString('fr-FR') + (expired ? ' · expiré' : ''), expired ? 'h-fail' : 'h-idle'));
       else chips.push(chip('exp', 'absent (E3 exige un exp)', 'h-pend'));
       if (payload.iss) chips.push(chip('iss', String(payload.iss), 'h-idle'));
@@ -525,7 +525,7 @@
       let note = '';
       if (expired) note = '<div class="mt-1 font-semibold text-rose-600">Jeton expiré : les appels authentifiés vont échouer en 401.</div>';
       else if (role && String(role).toUpperCase() !== 'GESTIONNAIRE') note = '<div class="mt-1 text-amber-700">Rôle non GESTIONNAIRE : E1 (/biens/{id}, historique, /baux, /indicateurs) renverra 403.</div>';
-      else if (!role) note = '<div class="mt-1 text-amber-700">Claim <code>role</code> absent : E3 applique LOCATAIRE par défaut ; E1 exigera GESTIONNAIRE.</div>';
+      else if (!role) note = '<div class="mt-1 text-amber-700">Claim <code>role</code> absent : E3 ne donne aucune autorité ; les lectures protégées E1 exigent GESTIONNAIRE.</div>';
       box.innerHTML = `<div class="flex flex-wrap gap-1.5">${chips.join('')}</div>${note}`;
     } catch (e) {
       box.innerHTML = '<span class="text-rose-600 font-semibold">Impossible de décoder le jeton : ' + escapeHtml(e.message) + '</span>';

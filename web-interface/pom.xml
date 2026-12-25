@@ -56,6 +56,15 @@
             <plugin>
                 <groupId>org.wildfly.plugins</groupId>
                 <artifactId>wildfly-maven-plugin</artifactId>
+                <configuration>
+                    <serverConfig>standalone-full.xml</serverConfig>
+                    <commands>
+                        <command>deploy "${project.build.directory}/immogest/WEB-INF/lib/postgresql-42.7.4.jar" --force</command>
+                    </commands>
+                    <scripts>
+                        <script>${project.basedir}/src/main/wildfly/setup.cli</script>
+                    </scripts>
+                </configuration>
             </plugin>
         </plugins>
     </build>

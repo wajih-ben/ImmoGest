@@ -11,6 +11,7 @@
 #   -SkipBuild       ne pas recompiler E3 (reutilise target/classes)
 #   -NoE1 / -NoE3 / -NoDiscovery / -NoGateway / -NoUi   (forcent le one-shot)
 #   -GatewayPort 8091, -UiPort 5500, -EnvFile .env.local
+#   Charge .env puis -EnvFile (par defaut .env.local, prioritaire).
 #   -E3TimeoutSeconds 90, -E1TimeoutSeconds 300
 #
 # Les logs et le suivi des PID sont dans data/run-all/ (ignore par git).
@@ -246,20 +247,27 @@ function Stop-AllComponents {
 
 function Import-EnvFile {
     if ($script:envLoaded) { return }
-    Write-Host "=== Chargement de $EnvFilePath ===" -ForegroundColor Cyan
-    if (Test-Path $EnvFilePath) {
-        Get-Content -Path $EnvFilePath -Encoding UTF8 | ForEach-Object {
-            $line = $_.Trim().TrimStart([char]0xFEFF)
-            if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
-                $parts = $line -split '=', 2
-                $key = $parts[0].Trim()
-                $val = $parts[1].Trim().Trim('"').Trim("'")
-                if ($key) { [Environment]::SetEnvironmentVariable($key, $val, 'Process') }
+    $baseEnvPath = Join-Path $ProjectRoot '.env'
+    $paths = @($baseEnvPath)
+    if ([System.IO.Path]::GetFullPath($EnvFilePath) -ne [System.IO.Path]::GetFullPath($baseEnvPath)) {
+        $paths += $EnvFilePath
+    }
+    foreach ($path in $paths) {
+        Write-Host "=== Chargement de $path ===" -ForegroundColor Cyan
+        if (Test-Path -LiteralPath $path) {
+            Get-Content -LiteralPath $path -Encoding UTF8 | ForEach-Object {
+                $line = $_.Trim().TrimStart([char]0xFEFF)
+                if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+                    $parts = $line -split '=', 2
+                    $key = $parts[0].Trim()
+                    $val = $parts[1].Trim().Trim('"').Trim("'")
+                    if ($key) { [Environment]::SetEnvironmentVariable($key, $val, 'Process') }
+                }
             }
+            Write-Host "  [OK] Variables chargees dans le processus courant." -ForegroundColor Green
+        } else {
+            Write-Host "  [ATTENTION] Fichier introuvable : $path" -ForegroundColor Yellow
         }
-        Write-Host "  [OK] Variables chargees dans le processus courant." -ForegroundColor Green
-    } else {
-        Write-Host "  [ATTENTION] Fichier introuvable : $EnvFilePath" -ForegroundColor Yellow
     }
     $script:envLoaded = $true
 }
@@ -436,8 +444,13 @@ function Start-E1Component {
         return
     }
     if (Test-PortListening -Port 8080) {
-        Write-Host "  [SKIP] e1-wildfly : port 8080 deja utilise." -ForegroundColor Yellow
-        $script:skipReasons[$c.Name] = 'port 8080 deja utilise'
+        $probe = Get-HttpProbe -Url $c.Url
+        if ($probe.Code -ge 200 -and $probe.Code -lt 300) {
+            Write-Host "  [DEJA ACTIF] e1-wildfly (hors suivi, HTTP $($probe.Code))" -ForegroundColor DarkGray
+        } else {
+            Write-Host "  [SKIP] e1-wildfly : port 8080 deja utilise." -ForegroundColor Yellow
+            $script:skipReasons[$c.Name] = 'port 8080 deja utilise'
+        }
         return
     }
     [void](Test-Preflight -Services @() -IncludeE1)
@@ -540,6 +553,15 @@ function Get-StatusRow {
     param($Component)
     $entry = $script:entries[$Component.Name]
     if (-not $entry) {
+        if ($Component.Name -eq 'e1-wildfly' -and (Test-PortListening -Port 8080)) {
+            $probe = Get-HttpProbe -Url $Component.Url
+            if ($probe.Code -ge 200 -and $probe.Code -lt 300) {
+                return [PSCustomObject]@{ Pid = '-'; State = 'UP'; Detail = "HTTP $($probe.Code) (hors suivi)"; Uptime = '-'; Color = 'Green' }
+            }
+            if ($probe.Responded) {
+                return [PSCustomObject]@{ Pid = '-'; State = 'WARN'; Detail = "HTTP $($probe.Code) (hors suivi)"; Uptime = '-'; Color = 'Yellow' }
+            }
+        }
         return [PSCustomObject]@{ Pid = '-'; State = 'NON DEMARRE'; Detail = '-'; Uptime = '-'; Color = 'DarkGray' }
     }
     $procState = Get-EntryProcessState -Name $Component.Name
@@ -780,6 +802,13 @@ function Invoke-OneShot {
     foreach ($c in $intended) {
         $entry = $script:entries[$c.Name]
         if (-not $entry) {
+            if ($c.Name -eq 'e1-wildfly' -and (Test-PortListening -Port 8080)) {
+                $probe = Get-HttpProbe -Url $c.Url
+                if ($probe.Code -ge 200 -and $probe.Code -lt 300) {
+                    Write-Host ("  [OK   ] {0,-22} {1,-42} HTTP {2} (hors suivi)" -f $c.Name, $c.Url, $probe.Code) -ForegroundColor Green
+                    continue
+                }
+            }
             $reason = if ($script:skipReasons.ContainsKey($c.Name)) { $script:skipReasons[$c.Name] } else { 'non demarre' }
             Write-Host ("  [SKIP ] {0,-22} {1,-42} {2}" -f $c.Name, $c.Url, $reason) -ForegroundColor Yellow
             continue

@@ -15,6 +15,8 @@ Lanceur CLI interactif (menu pour choisir E1 / microservice(s) E3 / console HTML
 
 Le menu permet de démarrer tout, E1 seul, un ou plusieurs microservices E3 (ex. `1,3,4`), la console HTML, de suivre le statut en direct (`UP` / `WARN` / `EN COURS` / `ARRETE`), voir les logs et arrêter un ou plusieurs services. État et logs dans `data/run-all/` (ignoré par git).
 
+Le lanceur charge `.env`, puis `.env.local` avec priorité aux valeurs locales. Ainsi les paramètres Clerk présents dans `.env` et les identifiants Neon présents dans `.env.local` sont tous disponibles aux processus lancés. Les scripts ne publient pas ces valeurs.
+
 Ou lancer uniquement la console (si E1/E3 tournent déjà) :
 
 ```powershell

@@ -1,4 +1,4 @@
-# Charge .env.local (si present), verifie les connexions cloud, compile et demarre WildFly 31+
+# Charge .env puis .env.local (prioritaire), verifie les connexions cloud, compile et demarre WildFly 31+
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $ProjectRoot
@@ -30,19 +30,21 @@ try {
     $mvnCmd = $tools.MavenCommand
     $releaseArg = "-Dmaven.compiler.release=$($tools.CompilerRelease)"
 
-    if (Test-Path ".env.local") {
-        Write-Host "=== Chargement de .env.local ===" -ForegroundColor Cyan
-        Get-Content ".env.local" | ForEach-Object {
-            $line = $_.Trim()
-            if ($line -and -not $line.StartsWith("#") -and $line.Contains("=")) {
-                $parts = $line -split "=", 2
-                $key = $parts[0].Trim()
-                $val = $parts[1].Trim().Trim('"').Trim("'")
-                [Environment]::SetEnvironmentVariable($key, $val, "Process")
+    foreach ($envPath in @('.env', '.env.local')) {
+        if (Test-Path -LiteralPath $envPath) {
+            Write-Host "=== Chargement de $envPath ===" -ForegroundColor Cyan
+            Get-Content -LiteralPath $envPath -Encoding UTF8 | ForEach-Object {
+                $line = $_.Trim().TrimStart([char]0xFEFF)
+                if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+                    $parts = $line -split '=', 2
+                    $key = $parts[0].Trim()
+                    $val = $parts[1].Trim().Trim('"').Trim("'")
+                    if ($key) { [Environment]::SetEnvironmentVariable($key, $val, 'Process') }
+                }
             }
+        } else {
+            Write-Host "ATTENTION : $envPath introuvable." -ForegroundColor Yellow
         }
-    } else {
-        Write-Host "ATTENTION : .env.local introuvable." -ForegroundColor Yellow
     }
 
     Write-Host "`n=== Verification des services externes ===" -ForegroundColor Cyan
