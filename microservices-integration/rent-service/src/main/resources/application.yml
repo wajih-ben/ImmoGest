@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: rent-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${BROKER_USER:guest}
+    password: ${BROKER_PASSWORD:guest}
   datasource:
     url: ${NEON_RENT_DB_URL}
     username: ${NEON_CORE_DB_USER}

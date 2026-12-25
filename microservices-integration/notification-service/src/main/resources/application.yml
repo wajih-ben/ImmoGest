@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: notification-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${BROKER_USER:guest}
+    password: ${BROKER_PASSWORD:guest}
   data:
     mongodb:
       uri: ${MONGODB_ATLAS_URI}
