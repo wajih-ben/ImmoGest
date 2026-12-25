@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://immogest.com/garantie/soap"
+           targetNamespace="http://immogest.com/garantie/soap"
+           elementFormDefault="qualified">
+
+    <xs:element name="DeclareImpayeRequest">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="bailId" type="xs:long"/>
+                <xs:element name="appelLoyerId" type="xs:long"/>
+                <xs:element name="montantDu" type="xs:decimal"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+
+    <xs:element name="DeclareImpayeResponse">
+        <xs:complexType>
+            <xs:sequence>
+                <xs:element name="statutGarantie" type="xs:string"/>
+                <xs:element name="montantCouvert" type="xs:decimal"/>
+                <xs:element name="plafondAnnuelRestant" type="xs:decimal"/>
+                <xs:element name="motif" type="xs:string"/>
+            </xs:sequence>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

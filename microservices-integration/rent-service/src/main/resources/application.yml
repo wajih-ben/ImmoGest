@@ -17,6 +17,23 @@ spring:
         jwt:
           issuer-uri: ${CLERK_ISSUER_URL:https://example.clerk.accounts.dev}
 
+garantie:
+  soap:
+    url: ${GARANTIE_SOAP_URL:http://localhost:8085/ws}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      garantieSoap:
+        slidingWindowSize: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 15s
+  retry:
+    instances:
+      garantieSoap:
+        maxAttempts: 2
+        waitDuration: 500ms
+
 eureka:
   client:
     service-url:
