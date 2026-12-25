@@ -28,7 +28,7 @@ param(
     [switch]$NoUi,
     [int]$GatewayPort = 8091,
     [int]$UiPort = 5500,
-    [string]$EnvFile = ".env.local",
+    [string]$EnvFile = ".env",
     [int]$E3TimeoutSeconds = 90,
     [int]$E1TimeoutSeconds = 300
 )
