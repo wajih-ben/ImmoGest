@@ -1,5 +1,5 @@
 server:
-  port: 8083
+  port: ${RENT_PORT:8083}
 
 spring:
   application:
