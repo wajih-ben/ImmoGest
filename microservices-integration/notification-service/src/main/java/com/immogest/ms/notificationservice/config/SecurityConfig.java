@@ -2,6 +2,7 @@ package com.immogest.ms.notificationservice.config;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -20,6 +21,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    // Rôle absent, vide ou hors de ces 7 rôles : aucune autorité, accès refusé (403).
+    private static final Set<String> ROLES_AUTORISES = Set.of(
+            "ADMIN", "GESTIONNAIRE", "AGENT_VISITE", "TECHNICIEN",
+            "PROPRIETAIRE", "COMPTABLE", "LOCATAIRE");
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -46,8 +52,12 @@ public class SecurityConfig {
     private Collection<GrantedAuthority> extractClerkRole(Jwt jwt) {
         String role = jwt.getClaimAsString("role");
         if (role == null || role.isBlank()) {
-            role = "LOCATAIRE";
+            return List.of();
         }
-        return List.of(new SimpleGrantedAuthority("ROLE_" + role.trim().toUpperCase()));
+        String effectiveRole = role.trim().toUpperCase();
+        if (!ROLES_AUTORISES.contains(effectiveRole)) {
+            return List.of();
+        }
+        return List.of(new SimpleGrantedAuthority("ROLE_" + effectiveRole));
     }
 }

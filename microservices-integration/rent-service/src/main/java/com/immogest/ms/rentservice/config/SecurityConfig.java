@@ -1,6 +1,7 @@
 package com.immogest.ms.rentservice.config;
 
 import java.util.List;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -19,6 +20,11 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    // Rôle absent, vide ou hors de ces 7 rôles : aucune autorité, accès refusé (403).
+    private static final Set<String> ROLES_AUTORISES = Set.of(
+            "ADMIN", "GESTIONNAIRE", "AGENT_VISITE", "TECHNICIEN",
+            "PROPRIETAIRE", "COMPTABLE", "LOCATAIRE");
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -41,7 +47,13 @@ public class SecurityConfig {
         JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
-            String effectiveRole = (role == null || role.isBlank()) ? "LOCATAIRE" : role.trim().toUpperCase();
+            if (role == null || role.isBlank()) {
+                return List.of();
+            }
+            String effectiveRole = role.trim().toUpperCase();
+            if (!ROLES_AUTORISES.contains(effectiveRole)) {
+                return List.of();
+            }
             return List.of(new SimpleGrantedAuthority("ROLE_" + effectiveRole));
         });
         return converter;
