@@ -367,8 +367,9 @@
   function toast(message, kind = 'info') {
     const t = $('toast');
     t.textContent = message;
-    t.className = 'fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg transition-opacity duration-300 opacity-100 ' +
+    t.className = 'fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg transition-opacity duration-300 pointer-events-none opacity-100 ' +
       (kind === 'error' ? 'bg-rose-600 text-white' : kind === 'warn' ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white');
+    t.style.opacity = '1';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 3500);
   }
