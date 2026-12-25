@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ImmoGest · Test connexion E1 ↔ E3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { color-scheme: light; }
+    body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+    .input { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 13px; background: #fff; color: #0f172a; outline: none; }
+    .input:focus { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, .15); }
+    .label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #475569; }
+    .btn { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 8px; padding: 7px 12px; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .12s, opacity .12s; white-space: nowrap; }
+    .btn:hover { background: #f1f5f9; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .btn-primary { background: #047857; border-color: #047857; color: #fff; }
+    .btn-primary:hover { background: #065f46; }
+    .btn-ghost { border-color: transparent; background: transparent; color: #475569; }
+    .btn-ghost:hover { background: #f1f5f9; }
+    .btn-xs { padding: 2px 8px; font-size: 10px; border-radius: 6px; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 800; letter-spacing: .03em; }
+    .h-ok { background: #d1fae5; color: #065f46; }
+    .h-fail { background: #ffe4e6; color: #9f1239; }
+    .h-pend { background: #fef3c7; color: #92400e; }
+    .h-idle { background: #e2e8f0; color: #475569; }
+    pre.json { margin: 0; background: #0f172a; color: #d1fae5; border-radius: 10px; padding: 14px; overflow: auto; font-size: 12px; line-height: 1.55; max-height: 460px; white-space: pre-wrap; word-break: break-word; }
+    .spin { animation: spin 1s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+<header class="bg-slate-900 text-white">
+  <div class="max-w-7xl mx-auto px-4 md:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="text-[11px] uppercase tracking-[.18em] text-emerald-300 font-bold">ImmoGest · Console de test</div>
+      <h1 class="text-lg md:text-xl font-extrabold tracking-tight">Connexion E1 ↔ E3</h1>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+      <span class="badge bg-amber-400 text-slate-900">API lecture seule</span>
+      <span class="badge bg-slate-700 text-slate-200">réservation simulée dans cet onglet</span>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-5">
+
+  <!-- 1. Config -->
+  <section class="card p-4 md:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500">1 · Connexion & jeton</h2>
+      <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <span id="proxyBadge" class="badge h-idle">Détection du proxy…</span>
+        <span id="modeBadge" class="badge h-idle">—</span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2">
+        <label class="label" for="token">JWT Clerk (Authorization: Bearer)</label>
+        <input id="token" type="password" spellcheck="false" autocomplete="off" class="input mono mt-1" placeholder="Colle ici un JWT Clerk (3 segments séparés par des points)…">
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <button type="button" class="btn" id="btnToggleToken">Afficher</button>
+          <button type="button" class="btn" id="btnClearToken">Effacer</button>
+          <span class="text-[11px] text-slate-400">Conservé uniquement dans <code>sessionStorage</code> de cet onglet.</span>
+        </div>
+        <div id="jwtInfo" class="mt-2 text-xs text-slate-500">Aucun jeton.</div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 content-start">
+        <div>
+          <label class="label" for="bienId">bienId</label>
+          <input id="bienId" type="number" min="1" class="input mt-1" placeholder="ex. 10">
+        </div>
+        <div>
+          <label class="label" for="bailId">bailId</label>
+          <input id="bailId" type="number" min="1" class="input mt-1" placeholder="ex. 42">
+        </div>
+        <div>
+          <label class="label" for="destinataireId">destinataireId</label>
+          <input id="destinataireId" type="number" min="1" class="input mt-1" placeholder="ex. 88">
+        </div>
+        <div>
+          <label class="label" for="limit">limit / size</label>
+          <input id="limit" type="number" min="1" max="100" value="20" class="input mt-1">
+        </div>
+        <div class="col-span-2">
+          <label class="label" for="e3Mode">Appels E3</label>
+          <select id="e3Mode" class="input mt-1">
+            <option value="direct">Direct — services 8081–8084 (sans Gateway)</option>
+            <option value="gateway">Via API Gateway — lb:// + Eureka</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <details class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
+      <summary class="cursor-pointer text-xs font-bold text-slate-600">URLs cibles & proxy local</summary>
+      <div id="proxyTargets" class="mt-3 hidden text-xs text-slate-600"></div>
+      <div id="directUrls" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div><label class="label" for="e1Base">E1 (WildFly)</label><input id="e1Base" class="input mono mt-1" value="http://localhost:8080/immogest"></div>
+        <div><label class="label" for="gatewayBase">Gateway</label><input id="gatewayBase" class="input mono mt-1" value="http://localhost:8091"></div>
+        <div><label class="label" for="maintenanceBase">maintenance</label><input id="maintenanceBase" class="input mono mt-1" value="http://localhost:8081"></div>
+        <div><label class="label" for="incidentBase">incident</label><input id="incidentBase" class="input mono mt-1" value="http://localhost:8082"></div>
+        <div><label class="label" for="rentBase">rent</label><input id="rentBase" class="input mono mt-1" value="http://localhost:8083"></div>
+        <div><label class="label" for="notificationBase">notification</label><input id="notificationBase" class="input mono mt-1" value="http://localhost:8084"></div>
+        <div><label class="label" for="soapBase">garantie SOAP</label><input id="soapBase" class="input mono mt-1" value="http://localhost:8085"></div>
+      </div>
+      <p class="mt-2 text-[11px] leading-relaxed text-slate-500">
+        Le Gateway écoute sur 8080 par défaut, comme WildFly : démarre-le sur 8091 (<code>SERVER_PORT=8091</code>) ou utilise le mode <b>Direct</b>.
+        Ouvre cette page via <code>node test-e1-e3/server.mjs</code> (http://localhost:5500) pour éviter les blocages CORS.
+        Ouverte en <code>file://</code>, elle bascule en mode direct : les URL directes exigent alors CORS côté serveurs, ce qui n'est pas configuré aujourd'hui.
+      </p>
+    </details>
+  </section>
+
+  <!-- 2. Health -->
+  <section class="card p-4 md:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500">2 · Santé des services</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Endpoints publics (sans JWT) : <code>/actuator/health</code> pour E3, <code>/referentiels/types-bien</code> pour E1.</p>
+      </div>
+      <button type="button" id="btnAllHealth" class="btn btn-primary">Tout tester</button>
+    </div>
+    <div id="healthGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+  </section>
+
+  <!-- Local reservation walkthrough: intentionally separate from live API calls. -->
+  <section id="reservationDemo" class="card p-4 md:p-5 border-emerald-200" aria-labelledby="reservationTitle">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="reservationTitle" class="text-sm font-bold uppercase tracking-wide text-emerald-800">Démo · louer une maison</h2>
+          <span class="badge h-pend">simulation locale</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600">Compte propriétaire temporaire, candidature locataire, puis attribution par le gestionnaire. Aucune connexion Clerk, requête POST ou écriture en base.</p>
+      </div>
+      <button type="button" id="demoReset" class="btn">Recommencer la démo</button>
+    </div>
+    <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs" id="demoSteps"></div>
+    <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Choisir un compte de démonstration">
+      <button type="button" class="btn" data-demo-role="owner">Propriétaire · Salma</button>
+      <button type="button" class="btn" data-demo-role="tenant">Locataire · Yassine</button>
+      <button type="button" class="btn" data-demo-role="manager">Gestionnaire · Amina</button>
+    </div>
+    <div id="demoIdentity" class="mt-3 text-xs text-slate-500"></div>
+    <div id="demoPanel" class="mt-4"></div>
+    <div id="demoMessage" class="mt-3 text-xs font-semibold text-slate-600" role="status" aria-live="polite"></div>
+    <details class="mt-4 rounded-lg bg-slate-50 border border-slate-200 p-3">
+      <summary class="cursor-pointer text-xs font-bold text-slate-600">Journal de la démo</summary>
+      <ol id="demoEvents" class="mt-2 space-y-1 text-xs text-slate-600"></ol>
+    </details>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+    <!-- Left: actions -->
+    <div class="xl:col-span-4 space-y-4">
+
+      <section class="card p-4">
+        <h3 class="text-sm font-bold text-slate-800">3 · E1 → E3 · historique d'un bien</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Appel REST E1 qui interroge réellement E3 : <code>GET /biens/{bienId}/historique</code> relaie le JWT et
+          <code>X-Correlation-Id</code> vers maintenance, incident et rent.
+          Rôle requis côté E1 : <b>GESTIONNAIRE</b> (portefeuille direct + pont Clerk → WildFly).
+        </p>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" id="btnHistory" class="btn btn-primary">Tester E1 → E3</button>
+          <span class="text-[11px] text-slate-400">utilise bienId + limit</span>
+        </div>
+      </section>
+
+      <section class="card p-4">
+        <h3 class="text-sm font-bold text-slate-800">4 · E1 · lectures protégées</h3>
+        <p class="mt-1 text-xs text-slate-500">Vérifie WildFly + JWT + portefeuille du gestionnaire.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn" data-e1="bien">GET /biens/{bienId}</button>
+          <button type="button" class="btn" data-e1="bail">GET /baux/{bailId}</button>
+          <button type="button" class="btn" data-e1="indicateurs">GET /indicateurs</button>
+        </div>
+      </section>
+
+      <section class="card p-4">
+        <h3 class="text-sm font-bold text-slate-800">5 · E3 · appels API</h3>
+        <p class="mt-1 text-xs text-slate-500">Mêmes URLs que celles appelées par E1. Mode Direct ou Gateway selon la configuration.</p>
+        <div class="mt-2 divide-y divide-slate-100">
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Éligibilité diagnostics</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/maintenance/diagnostics/biens/{bienId}/eligibility</code>
+              <div class="text-[10px] text-slate-400">toute auth · prérequis signature de bail E1</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="eligibility">Appeler</button>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Interventions du bien</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/maintenance/interventions?bienId=…&amp;page=0&amp;size=…</code>
+              <div class="text-[10px] text-slate-400">ADMIN · GESTIONNAIRE · TECHNICIEN · PROPRIÉTAIRE</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="interventions">Appeler</button>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Diagnostics du bien</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/maintenance/diagnostics/biens/{bienId}</code>
+              <div class="text-[10px] text-slate-400">ADMIN · GESTIONNAIRE · TECHNICIEN · PROPRIÉTAIRE</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="diagnostics">Appeler</button>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Incidents du bien</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/incidents?bienId=…&amp;page=0&amp;size=…</code>
+              <div class="text-[10px] text-slate-400">ADMIN · GESTIONNAIRE · TECHNICIEN · PROPRIÉTAIRE · LOCATAIRE</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="incidents">Appeler</button>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Loyers du bail</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/rents/loyers?bailId=…&amp;page=0&amp;size=…</code>
+              <div class="text-[10px] text-slate-400">ADMIN · GESTIONNAIRE · COMPTABLE · PROPRIÉTAIRE · LOCATAIRE</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="loyers">Appeler</button>
+          </div>
+
+          <div class="py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-700">Notifications d'un destinataire</div>
+              <code class="block truncate text-[11px] text-slate-400">GET /api/v1/notifications?destinataireId=…</code>
+              <div class="text-[10px] text-slate-400">authentifié</div>
+            </div>
+            <button type="button" class="btn shrink-0" data-e3="notifications">Appeler</button>
+          </div>
+
+        </div>
+      </section>
+
+      <section class="card p-4">
+        <h3 class="text-sm font-bold text-slate-800">6 · Événements (asynchrone)</h3>
+        <p class="mt-1 text-xs leading-relaxed text-slate-500">
+          Trace des événements consommés par <code>notification-service</code> (MongoDB <code>event_logs</code>).
+          À utiliser après une action métier (ex. signature de bail E1 → <code>BailSigne</code>).
+        </p>
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="label" for="eventType">eventType (optionnel)</label>
+            <input id="eventType" class="input mono mt-1" placeholder="ex. BailSigne">
+          </div>
+          <div>
+            <label class="label" for="eventCorr">correlationId (optionnel)</label>
+            <input id="eventCorr" class="input mono mt-1" placeholder="UUID">
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" id="btnEvents" class="btn btn-primary">Lire le journal d'événements</button>
+          <button type="button" id="btnUseLastCorr" class="btn">Reprendre le dernier correlationId</button>
+        </div>
+        <p class="mt-2 text-[11px] leading-relaxed text-amber-700">
+          Rappel audit E3 : la configuration RabbitMQ (connexion, files/exchanges, DLQ) n'est pas encore en place.
+          Si le journal reste vide, vérifie le broker et les noms d'événements du contrat.
+        </p>
+      </section>
+
+      <section class="card p-4">
+        <h3 class="text-sm font-bold text-slate-800">7 · Requête GET libre</h3>
+        <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select id="freeSvc" class="input">
+            <option value="e1">e1 (WildFly)</option>
+            <option value="gateway">gateway (8091)</option>
+            <option value="maintenance">maintenance (8081)</option>
+            <option value="incident">incident (8082)</option>
+            <option value="rent">rent (8083)</option>
+            <option value="notification">notification (8084)</option>
+            <option value="soap">soap (8085)</option>
+          </select>
+          <input id="freePath" class="input mono sm:col-span-2" placeholder="/api/v1/... ou /actuator/health">
+        </div>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs text-slate-600">
+            <input id="freeAuth" type="checkbox" checked class="h-4 w-4 accent-emerald-600"> Envoyer le JWT
+          </label>
+          <button type="button" id="btnFree" class="btn">Envoyer GET</button>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right: response -->
+    <div class="xl:col-span-8 space-y-4 xl:sticky xl:top-4">
+      <section class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-800" id="respTitle">Réponse</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="respStatus" class="badge h-idle">—</span>
+            <span id="respTime" class="badge h-idle">— ms</span>
+          </div>
+        </div>
+        <div class="mt-1 text-[11px] text-slate-400">
+          <span id="respMeta" class="mono break-all"></span>
+        </div>
+        <div class="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-slate-400">
+          <span>X-Correlation-Id :</span><code id="respCorr" class="mono text-slate-600">—</code>
+          <button type="button" id="btnCopyCorr" class="btn btn-ghost btn-xs">Copier</button>
+        </div>
+        <div id="respSummary" class="mt-3 text-sm text-slate-600">Lance un test à gauche pour voir la réponse ici.</div>
+        <details class="mt-3" open>
+          <summary class="cursor-pointer text-xs font-bold text-slate-600">Réponse brute (JSON)</summary>
+          <pre id="respBody" class="json mt-2">—</pre>
+        </details>
+      </section>
+
+      <section class="card p-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-800">Historique des requêtes</h3>
+          <button type="button" id="btnClearHistory" class="btn btn-ghost btn-xs">Vider</button>
+        </div>
+        <div id="historyList" class="mt-2 space-y-2 max-h-72 overflow-auto"></div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="pb-6 text-center text-[11px] text-slate-400">
+    Console de test locale — appels API en lecture seule ; la démo de réservation reste dans cet onglet, sans écriture serveur.
+  </footer>
+</main>
+
+<div id="toast" class="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg transition-opacity duration-300 opacity-0 pointer-events-none bg-slate-900 text-white" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+
+  const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+
+  const HEALTH = [
+    { key: 'e1', svc: 'e1', label: 'E1 · Core (WildFly)', sub: 'public · sans JWT', path: '/api/v1/referentiels/types-bien' },
+    { key: 'gateway', svc: 'gateway', label: 'E3 · API Gateway', sub: 'health public', path: '/actuator/health' },
+    { key: 'maintenance', svc: 'maintenance', label: 'E3 · maintenance-service', sub: 'port 8081', path: '/actuator/health' },
+    { key: 'incident', svc: 'incident', label: 'E3 · incident-service', sub: 'port 8082', path: '/actuator/health' },
+    { key: 'rent', svc: 'rent', label: 'E3 · rent-service', sub: 'port 8083', path: '/actuator/health' },
+    { key: 'notification', svc: 'notification', label: 'E3 · notification-service', sub: 'port 8084', path: '/actuator/health' },
+    { key: 'soap', svc: 'soap', label: 'E3 · garantie-soap-service', sub: 'port 8085', path: '/actuator/health' }
+  ];
+
+  let PROXIED = false;
+  let proxyInfo = null;
+  let toastTimer = null;
+  const state = { history: [], nextId: 1, selectedId: null, lastCorr: null };
+
+  // ---------------------------------------------------------------- helpers
+
+  function toast(message, kind = 'info') {
+    const t = $('toast');
+    t.textContent = message;
+    t.className = 'fixed bottom-4 right-4 z-50 max-w-sm rounded-xl px-4 py-3 text-sm font-semibold shadow-lg transition-opacity duration-300 opacity-100 ' +
+      (kind === 'error' ? 'bg-rose-600 text-white' : kind === 'warn' ? 'bg-amber-500 text-white' : 'bg-slate-900 text-white');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 3500);
+  }
+
+  function makeUuid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0'));
+    return `${h[0]}${h[1]}${h[2]}${h[3]}-${h[4]}${h[5]}-${h[6]}${h[7]}-${h[8]}${h[9]}-${h[10]}${h[11]}${h[12]}${h[13]}${h[14]}${h[15]}`;
+  }
+
+  function decodeJwt(token) {
+    const part = token.split('.')[1];
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  }
+
+  function fmtTime(d) {
+    try { return d.toLocaleTimeString('fr-FR'); } catch { return ''; }
+  }
+
+  function baseFor(svc) {
+    if (PROXIED) return '/proxy/' + svc;
+    const input = $(svc + 'Base');
+    return input ? input.value.trim().replace(/\/+$/, '') : '';
+  }
+
+  function resolveUrl(svc, path) {
+    const base = baseFor(svc);
+    if (!base) throw new Error('URL manquante pour ' + svc);
+    return base + path;
+  }
+
+  function clampLimit() {
+    let n = parseInt($('limit').value, 10);
+    if (!Number.isFinite(n)) n = 20;
+    n = Math.max(1, Math.min(100, n));
+    $('limit').value = String(n);
+    return n;
+  }
+
+  function requireId(id, label) {
+    const raw = $(id).value.trim();
+    if (!/^[1-9]\d*$/.test(raw)) {
+      toast('Renseigne un ' + label + ' numérique valide dans la configuration.', 'warn');
+      $(id).focus();
+      return null;
+    }
+    return raw;
+  }
+
+  function bindPersist(id) {
+    const input = $(id);
+    const saved = sessionStorage.getItem('immogest_test_' + id);
+    if (saved !== null && saved !== '') input.value = saved;
+    input.addEventListener('change', () => sessionStorage.setItem('immogest_test_' + id, input.value));
+  }
+
+  // ---------------------------------------------------------------- API calls
+
+  async function call(svc, path, opts = {}) {
+    const auth = opts.auth !== false;
+    const token = $('token').value.trim();
+    if (auth && !token) {
+      toast('Colle un JWT Clerk avant cet appel (les tests de santé fonctionnent sans jeton).', 'warn');
+      return null;
+    }
+    let url;
+    try { url = resolveUrl(svc, path); } catch (e) { toast(e.message, 'error'); return null; }
+
+    const corr = makeUuid();
+    const headers = { 'Accept': 'application/json', 'X-Correlation-Id': corr };
+    if (auth && token) headers['Authorization'] = 'Bearer ' + token;
+
+    const record = {
+      id: state.nextId++,
+      svc, path,
+      label: opts.label || ('GET ' + path),
+      kind: opts.kind || 'raw',
+      corr, at: new Date(),
+      status: 0, statusText: '', ok: false, ms: 0,
+      bodyText: '', json: null, networkError: null,
+      url, displayUrl: url
+    };
+
+    if (PROXIED && proxyInfo && proxyInfo.targets && proxyInfo.targets[svc]) {
+      record.displayUrl = proxyInfo.targets[svc].replace(/\/+$/, '') + path;
+    }
+
+    const started = performance.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(url, { method: 'GET', headers, signal: controller.signal, cache: 'no-store' });
+      record.status = res.status;
+      record.statusText = res.statusText;
+      record.ok = res.ok;
+      record.bodyText = await res.text();
+      if (record.bodyText) {
+        try { record.json = JSON.parse(record.bodyText); } catch { record.json = null; }
+      }
+    } catch (e) {
+      record.networkError = e.name === 'AbortError' ? 'Délai dépassé (15 s)' : (e.message || 'Erreur réseau');
+    } finally {
+      clearTimeout(timer);
+    }
+    record.ms = Math.round(performance.now() - started);
+
+    if (!opts.silent) {
+      state.history.unshift(record);
+      if (state.history.length > 50) state.history.pop();
+      state.lastCorr = corr;
+      state.selectedId = record.id;
+      renderRecord(record);
+      renderHistory();
+    }
+    return record;
+  }
+
+  // ---------------------------------------------------------------- JWT
+
+  function updateJwtInfo() {
+    const raw = $('token').value.trim();
+    if (raw) sessionStorage.setItem('immogest_test_jwt', raw);
+    else sessionStorage.removeItem('immogest_test_jwt');
+
+    const box = $('jwtInfo');
+    if (!raw) {
+      box.innerHTML = '<span class="text-slate-500">Aucun jeton — seuls la santé et les routes publiques E1 (sans JWT) fonctionneront. Colle un JWT Clerk contenant le claim <code>role</code>.</span>';
+      return;
+    }
+    if (raw.split('.').length !== 3) {
+      box.innerHTML = '<span class="text-rose-600 font-semibold">Jeton invalide : un JWT doit contenir 3 segments séparés par des points.</span>';
+      return;
+    }
+    try {
+      const payload = decodeJwt(raw);
+      const exp = typeof payload.exp === 'number' ? new Date(payload.exp * 1000) : null;
+      const expired = exp ? exp.getTime() <= Date.now() : false;
+      const role = payload.role || null;
+      const chip = (k, v, cls) => `<span class="badge ${cls}"><span class="opacity-60 font-semibold">${escapeHtml(k)}</span><span class="mono">${escapeHtml(v)}</span></span>`;
+      const chips = [];
+      chips.push(chip('sub', String(payload.sub || '—'), 'h-idle'));
+      chips.push(chip('role', role ? String(role) : 'absent → LOCATAIRE (défaut E3)', role ? 'h-ok' : 'h-pend'));
+      if (exp) chips.push(chip('exp', exp.toLocaleString('fr-FR') + (expired ? ' · expiré' : ''), expired ? 'h-fail' : 'h-idle'));
+      else chips.push(chip('exp', 'absent (E3 exige un exp)', 'h-pend'));
+      if (payload.iss) chips.push(chip('iss', String(payload.iss), 'h-idle'));
+
+      let note = '';
+      if (expired) note = '<div class="mt-1 font-semibold text-rose-600">Jeton expiré : les appels authentifiés vont échouer en 401.</div>';
+      else if (role && String(role).toUpperCase() !== 'GESTIONNAIRE') note = '<div class="mt-1 text-amber-700">Rôle non GESTIONNAIRE : E1 (/biens/{id}, historique, /baux, /indicateurs) renverra 403.</div>';
+      else if (!role) note = '<div class="mt-1 text-amber-700">Claim <code>role</code> absent : E3 applique LOCATAIRE par défaut ; E1 exigera GESTIONNAIRE.</div>';
+      box.innerHTML = `<div class="flex flex-wrap gap-1.5">${chips.join('')}</div>${note}`;
+    } catch (e) {
+      box.innerHTML = '<span class="text-rose-600 font-semibold">Impossible de décoder le jeton : ' + escapeHtml(e.message) + '</span>';
+    }
+  }
+
+  // ---------------------------------------------------------------- health
+
+  function initHealth() {
+    $('healthGrid').innerHTML = HEALTH.map((h) => `
+      <div class="rounded-xl border border-slate-200 bg-white p-3.5 flex flex-col">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="truncate text-sm font-semibold text-slate-800">${escapeHtml(h.label)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(h.sub)}</div>
+          </div>
+          <span id="health-badge-${h.key}" class="badge h-idle shrink-0">…</span>
+        </div>
+        <code class="mt-2 block truncate text-[10px] text-slate-400" title="${escapeHtml(h.path)}">${escapeHtml(h.path)}</code>
+        <div class="mt-2 flex items-center justify-between gap-2">
+          <span id="health-meta-${h.key}" class="text-[11px] text-slate-500">Non testé</span>
+          <button type="button" class="btn btn-xs" data-health-btn="${h.key}">Tester</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function setHealthBadge(key, cls, text) {
+    const el = $('health-badge-' + key);
+    if (!el) return;
+    el.className = 'badge shrink-0 ' + cls;
+    el.textContent = text;
+  }
+
+  async function testHealth(key) {
+    const h = HEALTH.find((x) => x.key === key);
+    if (!h) return;
+    setHealthBadge(key, 'h-pend', '…');
+    $('health-meta-' + key).textContent = 'Test en cours…';
+    const rec = await call(h.svc, h.path, { label: h.label, auth: false, silent: true, kind: 'health' });
+    if (!rec) { setHealthBadge(key, 'h-fail', 'ERR'); return; }
+    const up = rec.ok;
+    const bodyStatus = rec.json && typeof rec.json.status === 'string' ? rec.json.status : null;
+    if (rec.networkError) {
+      setHealthBadge(key, 'h-fail', 'DOWN');
+      $('health-meta-' + key).textContent = rec.networkError;
+      return;
+    }
+    setHealthBadge(key, up ? 'h-ok' : 'h-fail', up ? (bodyStatus || 'UP') : (bodyStatus || 'HTTP ' + rec.status));
+    $('health-meta-' + key).textContent = 'HTTP ' + rec.status + ' · ' + rec.ms + ' ms';
+    $('health-meta-' + key).title = rec.displayUrl;
+  }
+
+  async function testAllHealth() {
+    const btn = $('btnAllHealth');
+    btn.disabled = true;
+    try {
+      await Promise.all(HEALTH.map((h) => testHealth(h.key)));
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- response rendering
+
+  function statusBadgeClass(r) {
+    if (r.networkError) return 'h-fail';
+    if (r.ok) return 'h-ok';
+    return r.status >= 500 ? 'h-fail' : 'h-pend';
+  }
+
+  function summarize(rec) {
+    if (rec.networkError) {
+      const cors = PROXIED ? '' : ' En mode direct, vérifie aussi CORS ou passe par <code>node test-e1-e3/server.mjs</code>.';
+      return `<div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><b>Requête non aboutie :</b> ${escapeHtml(rec.networkError)}. Vérifie que le service tourne et que l'URL cible est correcte.${cors}</div>`;
+    }
+    if ((rec.status === 502 || rec.status === 504) && rec.json && rec.json.error) {
+      return `<div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">
+        <b>${escapeHtml(rec.json.error)}</b> — cible ${escapeHtml(rec.json.service || rec.svc)} : <code class="mono text-xs">${escapeHtml(rec.json.target || '')}</code><br>
+        <span class="text-xs">${escapeHtml(rec.json.detail || '')}</span>
+      </div>`;
+    }
+    if (rec.status === 401) {
+      return `<div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>401 — non authentifié.</b> JWT absent, expiré ou invalide${rec.svc === 'e1' ? ' (E1 attend aussi un principal GESTIONNAIRE WildFly)' : ''}. Vérifie le jeton Clerk.</div>`;
+    }
+    if (rec.status === 403) {
+      return `<div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>403 — accès refusé.</b> Rôle insuffisant (claim <code>role</code>) ou bien hors du portefeuille du gestionnaire${rec.svc === 'e1' ? ' ; côté WildFly, le pont Clerk → principal doit aussi être configuré' : ''}.</div>`;
+    }
+    if (rec.status === 503) {
+      const hint = rec.svc === 'e1'
+        ? ' Vérifie les bindings JNDI E3 de WildFly (<code>java:global/immogest/MaintenanceServiceUrl</code>, <code>IncidentServiceUrl</code>, <code>RentServiceUrl</code>) et que les services E3 répondent.'
+        : ' Service E3 ou dépendance (base, broker) indisponible.';
+      return `<div class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900"><b>503 — service indisponible.</b>${hint}</div>`;
+    }
+    if (!rec.ok) {
+      return `<div class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800"><b>HTTP ${rec.status}</b> — ${escapeHtml(rec.statusText || '')}</div>`;
+    }
+
+    const j = rec.json;
+    if (rec.kind === 'history' && Array.isArray(j)) {
+      const counts = {};
+      j.forEach((e) => { const t = String(e.type || '?'); counts[t] = (counts[t] || 0) + 1; });
+      const e3Types = ['INTERVENTION', 'INCIDENT', 'LOYER'];
+      const e3 = j.filter((e) => e3Types.includes(e.type)).length;
+      const e1 = j.length - e3;
+      const chips = Object.entries(counts).map(([t, n]) =>
+        `<span class="badge h-idle">${escapeHtml(t)} · ${n}</span>`).join('');
+      const rows = j.slice(0, 100).map((e) => `
+        <tr class="border-t border-slate-100">
+          <td class="px-2 py-1 font-mono text-[11px]">${escapeHtml(e.type)}</td>
+          <td class="px-2 py-1 font-mono text-[11px]">${escapeHtml(e.date)}</td>
+          <td class="px-2 py-1 text-xs">${escapeHtml(e.reference)}</td>
+          <td class="px-2 py-1 text-xs">${escapeHtml(e.status ?? '—')}</td>
+          <td class="px-2 py-1 text-[11px] text-slate-500">#${escapeHtml(e.entityId)}</td>
+        </tr>`).join('');
+      return `<div class="space-y-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="badge h-ok">200 · ${j.length} entrée(s)</span>
+          <span class="badge" style="background:#e0f2fe;color:#075985">E1 : ${e1}</span>
+          <span class="badge ${e3 ? 'h-ok' : 'h-idle'}">E3 : ${e3}</span>
+          ${chips}
+        </div>
+        <div class="text-xs ${e3 ? 'font-semibold text-emerald-700' : 'text-slate-500'}">
+          ${e3 ? 'E1 a bien agrégé des données E3 : la liaison HTTP E1 → E3 fonctionne.' : 'E1 répond, mais aucune entrée E3 pour ce bien (normal s’il n’y a ni intervention, ni incident, ni loyer).'}
+        </div>
+        ${j.length ? `<div class="max-h-64 overflow-auto rounded-lg border border-slate-200">
+          <table class="w-full text-left">
+            <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+              <tr><th class="px-2 py-1">Type</th><th class="px-2 py-1">Date</th><th class="px-2 py-1">Référence</th><th class="px-2 py-1">Statut</th><th class="px-2 py-1">ID</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>` : '<div class="text-sm text-slate-500">Aucune entrée.</div>'}
+      </div>`;
+    }
+
+    if (rec.kind === 'eligibility' && j && typeof j === 'object') {
+      const ok = j.eligibleLocation === true;
+      const ex = Array.isArray(j.diagnosticsExpires) ? (j.diagnosticsExpires.length ? j.diagnosticsExpires.join(', ') : 'aucun') : '—';
+      return `<div class="flex flex-wrap items-center gap-2">
+        <span class="badge ${ok ? 'h-ok' : 'h-fail'}">eligibleLocation = ${escapeHtml(j.eligibleLocation)}</span>
+        <span class="badge h-idle">bienId = ${escapeHtml(j.bienId)}</span>
+        <span class="text-xs text-slate-600">diagnosticsExpires : <code>${escapeHtml(ex)}</code></span>
+        ${ok ? '' : '<div class="w-full text-xs text-rose-700">Diagnostics obligatoires expirés : E1 refusera la signature du bail (RM-04).</div>'}
+      </div>`;
+    }
+
+    if (rec.kind === 'events' && Array.isArray(j)) {
+      if (!j.length) return `<div class="text-sm text-slate-500">Aucun événement enregistré pour ces filtres.</div>`;
+      const rows = j.slice(0, 50).map((e) => `
+        <tr class="border-t border-slate-100 align-top">
+          <td class="px-2 py-1 font-mono text-[11px] font-semibold">${escapeHtml(e.eventType)}</td>
+          <td class="px-2 py-1 text-[11px]">${escapeHtml(e.sourceService ?? '—')}</td>
+          <td class="px-2 py-1 font-mono text-[10px] text-slate-500">${escapeHtml(String(e.correlationId ?? '').slice(0, 13))}…</td>
+          <td class="px-2 py-1 text-[10px] text-slate-500">${escapeHtml(String(e.receivedAt ?? '').replace('T', ' ').slice(0, 19))}</td>
+          <td class="px-2 py-1 font-mono text-[10px] text-slate-500 break-all">${escapeHtml(JSON.stringify(e.payload ?? {}).slice(0, 140))}</td>
+        </tr>`).join('');
+      return `<div class="space-y-2">
+        <span class="badge h-ok">${j.length} événement(s)</span>
+        <div class="max-h-64 overflow-auto rounded-lg border border-slate-200">
+          <table class="w-full text-left">
+            <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+              <tr><th class="px-2 py-1">eventType</th><th class="px-2 py-1">source</th><th class="px-2 py-1">correlationId</th><th class="px-2 py-1">reçu</th><th class="px-2 py-1">payload</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+    }
+
+    if (Array.isArray(j)) return `<div class="text-xs text-slate-600">${j.length} élément(s) JSON renvoyé(s).</div>`;
+    if (j && Array.isArray(j.content)) {
+      return `<div class="text-xs text-slate-600">${j.content.length} élément(s) dans <code>content</code> · total ${escapeHtml(j.totalElements ?? '—')}.</div>`;
+    }
+    if (j && typeof j === 'object') {
+      const keys = Object.keys(j);
+      return `<div class="text-xs text-slate-600">Objet JSON reçu : ${keys.slice(0, 12).map((k) => `<code class="rounded bg-slate-100 px-1">${escapeHtml(k)}</code>`).join(' ')}${keys.length > 12 ? ' …' : ''}</div>`;
+    }
+    if (typeof j === 'string' || typeof j === 'number' || typeof j === 'boolean') {
+      return `<div class="text-xs text-slate-600">Valeur : <code>${escapeHtml(j)}</code></div>`;
+    }
+    return '';
+  }
+
+  function renderRecord(rec) {
+    $('respTitle').textContent = rec.label;
+    $('respMeta').textContent = rec.displayUrl;
+    const sb = $('respStatus');
+    sb.className = 'badge ' + statusBadgeClass(rec);
+    sb.textContent = rec.networkError ? 'RÉSEAU' : 'HTTP ' + rec.status;
+    $('respTime').textContent = rec.ms + ' ms';
+    $('respTime').className = 'badge h-idle';
+    $('respCorr').textContent = rec.corr;
+    $('respSummary').innerHTML = summarize(rec);
+    if (rec.networkError) {
+      $('respBody').textContent = '(aucune réponse)';
+    } else if (rec.json !== null && rec.json !== undefined) {
+      $('respBody').textContent = JSON.stringify(rec.json, null, 2);
+    } else {
+      $('respBody').textContent = rec.bodyText || '(corps vide)';
+    }
+  }
+
+  function renderHistory() {
+    const box = $('historyList');
+    if (!state.history.length) {
+      box.innerHTML = '<div class="text-xs text-slate-400">Aucune requête pour le moment.</div>';
+      return;
+    }
+    box.innerHTML = state.history.map((r) => `
+      <button type="button" data-rec="${r.id}" class="w-full rounded-lg border px-3 py-2 text-left transition-colors ${r.id === state.selectedId ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+        <div class="flex items-center justify-between gap-2">
+          <span class="truncate text-xs font-semibold text-slate-700">${escapeHtml(r.label)}</span>
+          <span class="badge shrink-0 ${statusBadgeClass(r)}">${r.networkError ? 'ERR' : 'HTTP ' + r.status}</span>
+        </div>
+        <div class="mt-1 flex items-center gap-2 text-[10px] text-slate-400">
+          <span>${escapeHtml(fmtTime(r.at))}</span><span>${r.ms} ms</span><span class="mono truncate">${escapeHtml(r.corr.slice(0, 8))}…</span>
+        </div>
+      </button>`).join('');
+    box.querySelectorAll('[data-rec]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = Number(b.dataset.rec);
+        const rec = state.history.find((r) => r.id === id);
+        if (rec) { state.selectedId = id; renderRecord(rec); renderHistory(); }
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- actions
+
+  function callE3(svc, path, opts) {
+    const mode = $('e3Mode').value;
+    return call(mode === 'gateway' ? 'gateway' : svc, path, opts);
+  }
+
+  async function runHistory() {
+    const bienId = requireId('bienId', 'bienId');
+    if (!bienId) return;
+    const limit = clampLimit();
+    await call('e1', `/api/v1/biens/${bienId}/historique?limit=${limit}`, {
+      label: `E1 → E3 · historique bien #${bienId}`,
+      kind: 'history',
+      auth: true
+    });
+  }
+
+  const E1_ACTIONS = {
+    bien: () => {
+      const id = requireId('bienId', 'bienId');
+      if (!id) return;
+      return call('e1', `/api/v1/biens/${id}`, { label: `E1 · bien #${id}`, kind: 'object' });
+    },
+    bail: () => {
+      const id = requireId('bailId', 'bailId');
+      if (!id) return;
+      return call('e1', `/api/v1/baux/${id}`, { label: `E1 · bail #${id}`, kind: 'object' });
+    },
+    indicateurs: () => call('e1', '/api/v1/indicateurs', { label: 'E1 · indicateurs', kind: 'object' })
+  };
+
+  const E3_ACTIONS = {
+    eligibility: () => {
+      const b = requireId('bienId', 'bienId');
+      if (!b) return;
+      return callE3('maintenance', `/api/v1/maintenance/diagnostics/biens/${b}/eligibility`, {
+        label: `E3 · éligibilité diagnostics bien #${b}`, kind: 'eligibility'
+      });
+    },
+    interventions: () => {
+      const b = requireId('bienId', 'bienId');
+      if (!b) return;
+      const l = clampLimit();
+      return callE3('maintenance', `/api/v1/maintenance/interventions?bienId=${b}&page=0&size=${l}`, {
+        label: `E3 · interventions bien #${b}`, kind: 'page'
+      });
+    },
+    diagnostics: () => {
+      const b = requireId('bienId', 'bienId');
+      if (!b) return;
+      return callE3('maintenance', `/api/v1/maintenance/diagnostics/biens/${b}`, {
+        label: `E3 · diagnostics bien #${b}`, kind: 'array'
+      });
+    },
+    incidents: () => {
+      const b = requireId('bienId', 'bienId');
+      if (!b) return;
+      const l = clampLimit();
+      return callE3('incident', `/api/v1/incidents?bienId=${b}&page=0&size=${l}`, {
+        label: `E3 · incidents bien #${b}`, kind: 'page'
+      });
+    },
+    loyers: () => {
+      const b = requireId('bailId', 'bailId');
+      if (!b) return;
+      const l = clampLimit();
+      return callE3('rent', `/api/v1/rents/loyers?bailId=${b}&page=0&size=${l}`, {
+        label: `E3 · loyers bail #${b}`, kind: 'page'
+      });
+    },
+    notifications: () => {
+      const d = requireId('destinataireId', 'destinataireId');
+      if (!d) return;
+      return callE3('notification', `/api/v1/notifications?destinataireId=${d}`, {
+        label: `E3 · notifications destinataire #${d}`, kind: 'array'
+      });
+    }
+  };
+
+  async function runEvents() {
+    const params = new URLSearchParams();
+    const et = $('eventType').value.trim();
+    const cid = $('eventCorr').value.trim();
+    if (et) params.set('eventType', et);
+    if (cid) params.set('correlationId', cid);
+    const qs = params.toString() ? '?' + params.toString() : '';
+    await callE3('notification', '/api/v1/notifications/events' + qs, {
+      label: 'E3 · journal des événements', kind: 'events'
+    });
+  }
+
+  // ---------------------------------------------------------------- proxy detection / init
+
+  async function detectProxy() {
+    if (!(location.protocol === 'http:' || location.protocol === 'https:')) return;
+    if (new URLSearchParams(location.search).has('direct')) return;
+    try {
+      const res = await fetch('/__proxy_info', { cache: 'no-store' });
+      if (res.ok) {
+        const info = await res.json();
+        if (info && info.proxy) { PROXIED = true; proxyInfo = info; }
+      }
+    } catch { /* serveur statique sans proxy : mode direct */ }
+  }
+
+  function renderProxyUi() {
+    if (PROXIED) {
+      $('proxyBadge').className = 'badge h-ok';
+      $('proxyBadge').textContent = 'Proxy local actif';
+      $('modeBadge').className = 'badge h-idle';
+      $('modeBadge').textContent = 'même origine · sans CORS';
+      $('directUrls').classList.add('hidden');
+      $('proxyTargets').classList.remove('hidden');
+      const targets = (proxyInfo && proxyInfo.targets) || {};
+      $('proxyTargets').innerHTML =
+        '<div class="grid grid-cols-1 gap-1 sm:grid-cols-2">' +
+        Object.entries(targets).map(([k, v]) =>
+          `<div><span class="font-semibold text-slate-700">${escapeHtml(k)}</span> → <code class="mono">${escapeHtml(v)}</code></div>`).join('') +
+        '</div><div class="mt-2 text-[11px] text-slate-400">Modifiables via variables d\'environnement du serveur : E1_URL, GATEWAY_URL, MAINTENANCE_URL, INCIDENT_URL, RENT_URL, NOTIFICATION_URL, SOAP_URL.</div>';
+    } else {
+      $('proxyBadge').className = 'badge h-pend';
+      $('proxyBadge').textContent = 'Mode direct (CORS requis)';
+      $('modeBadge').className = 'badge h-pend';
+      $('modeBadge').textContent = location.protocol === 'file:' ? 'fichier local' : 'sans proxy';
+      $('proxyTargets').classList.add('hidden');
+      $('directUrls').classList.remove('hidden');
+    }
+  }
+
+  function wire() {
+    $('btnToggleToken').addEventListener('click', () => {
+      const input = $('token');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      $('btnToggleToken').textContent = show ? 'Masquer' : 'Afficher';
+    });
+    $('btnClearToken').addEventListener('click', () => {
+      $('token').value = '';
+      updateJwtInfo();
+      toast('Jeton effacé.', 'info');
+    });
+    $('token').addEventListener('input', updateJwtInfo);
+
+    $('btnAllHealth').addEventListener('click', testAllHealth);
+    $('healthGrid').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-health-btn]');
+      if (b) testHealth(b.dataset.healthBtn);
+    });
+
+    $('btnHistory').addEventListener('click', runHistory);
+
+    document.querySelectorAll('[data-e1]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const fn = E1_ACTIONS[b.dataset.e1];
+        if (fn) fn();
+      });
+    });
+    document.querySelectorAll('[data-e3]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const fn = E3_ACTIONS[b.dataset.e3];
+        if (fn) fn();
+      });
+    });
+
+    $('btnEvents').addEventListener('click', runEvents);
+    $('btnUseLastCorr').addEventListener('click', () => {
+      if (!state.lastCorr) { toast('Aucune requête envoyée pour le moment.', 'warn'); return; }
+      $('eventCorr').value = state.lastCorr;
+    });
+
+    $('btnFree').addEventListener('click', async () => {
+      const svc = $('freeSvc').value;
+      let path = $('freePath').value.trim();
+      if (!path) { toast('Saisis un chemin (ex. /actuator/health).', 'warn'); return; }
+      if (!path.startsWith('/')) path = '/' + path;
+      await call(svc, path, { label: `GET libre · ${svc}`, auth: $('freeAuth').checked, kind: 'raw' });
+    });
+
+    $('btnCopyCorr').addEventListener('click', async () => {
+      const text = $('respCorr').textContent.trim();
+      if (!text || text === '—') return;
+      try {
+        await navigator.clipboard.writeText(text);
+        toast('correlationId copié.', 'info');
+      } catch {
+        toast('Copie impossible — sélectionne le texte manuellement.', 'warn');
+      }
+    });
+
+    $('btnClearHistory').addEventListener('click', () => {
+      state.history = [];
+      state.selectedId = null;
+      renderHistory();
+      $('respTitle').textContent = 'Réponse';
+      $('respMeta').textContent = '';
+      $('respCorr').textContent = '—';
+      $('respStatus').className = 'badge h-idle';
+      $('respStatus').textContent = '—';
+      $('respTime').textContent = '— ms';
+      $('respSummary').innerHTML = 'Lance un test à gauche pour voir la réponse ici.';
+      $('respBody').textContent = '—';
+    });
+  }
+
+  async function init() {
+    // Restore token + persisted inputs
+    const savedToken = sessionStorage.getItem('immogest_test_jwt');
+    if (savedToken) $('token').value = savedToken;
+    ['bienId', 'bailId', 'destinataireId', 'limit', 'e3Mode',
+     'e1Base', 'gatewayBase', 'maintenanceBase', 'incidentBase', 'rentBase', 'notificationBase', 'soapBase']
+      .forEach(bindPersist);
+
+    await detectProxy();
+    renderProxyUi();
+    initHealth();
+    wire();
+    updateJwtInfo();
+    renderHistory();
+    testAllHealth();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+
+  const KEY = 'immogest_reservation_demo_v1';
+  const $ = (id) => document.getElementById(id);
+  const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+  const money = (value) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(value) + ' MAD';
+  const accounts = {
+    owner: { role: 'PROPRIETAIRE', name: 'Salma Bennani', email: 'salma.owner@example.invalid' },
+    tenant: { role: 'LOCATAIRE', name: 'Yassine Idrissi', email: 'yassine.tenant@example.invalid' },
+    manager: { role: 'GESTIONNAIRE', name: 'Amina El Fassi', email: 'amina.manager@example.invalid' }
+  };
+
+  function initialState() {
+    return {
+      role: 'owner',
+      house: { reference: 'MAISON-DEMO-001', title: 'Maison des Oliviers', city: 'Meknès',
+        rooms: 3, rent: 4000, charges: 200, status: 'BROUILLON', version: 0 },
+      application: null,
+      deadline: null,
+      events: []
+    };
+  }
+
+  let demo;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    demo = saved && accounts[saved.role] && saved.house && Array.isArray(saved.events)
+      ? saved : initialState();
+  } catch {
+    demo = initialState();
+  }
+
+  function save() { sessionStorage.setItem(KEY, JSON.stringify(demo)); }
+  function record(message) {
+    demo.events.unshift({ at: new Date().toLocaleTimeString('fr-FR'), message });
+    demo.events = demo.events.slice(0, 12);
+    save();
+  }
+  function notice(message, error = false) {
+    $('demoMessage').textContent = message;
+    $('demoMessage').className = 'mt-3 text-xs font-semibold ' + (error ? 'text-rose-700' : 'text-emerald-700');
+  }
+  function houseCard() {
+    const h = demo.house;
+    const statusClass = h.status === 'RESERVE' ? 'h-pend' : h.status === 'DISPONIBLE' ? 'h-ok' : 'h-idle';
+    return `<div class="rounded-xl border border-slate-200 bg-white p-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div><div class="text-base font-bold text-slate-800">${safe(h.title)}</div>
+          <div class="text-xs text-slate-500">${safe(h.reference)} · ${safe(h.city)} · ${safe(h.rooms)} pièces</div></div>
+        <span class="badge ${statusClass}">${safe(h.status)}</span>
+      </div>
+      <div class="mt-3 text-lg font-bold text-slate-900">${money(h.rent)} <span class="text-xs font-normal text-slate-500">/ mois + ${money(h.charges)} de charges</span></div>
+      ${demo.deadline ? `<div class="mt-2 text-xs text-amber-800">Offre retenue jusqu'au ${safe(new Date(demo.deadline).toLocaleString('fr-FR'))} (72 h).</div>` : ''}
+    </div>`;
+  }
+
+  function ownerPanel() {
+    if (demo.house.status !== 'BROUILLON') {
+      return `<div class="grid gap-3 md:grid-cols-2">${houseCard()}<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-900">
+        <b>Maison publiée.</b><p class="mt-2">Le locataire peut déposer une candidature. Le gestionnaire décide ensuite de l'attribution ; le propriétaire consulte ici le statut.</p>
+        ${demo.application ? `<p class="mt-2">Candidature : <b>${safe(demo.application.status)}</b></p>` : ''}
+      </div></div>`;
+    }
+    return `<div class="grid gap-3 md:grid-cols-2">${houseCard()}
+      <form id="demoOwnerForm" class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+        <div class="text-sm font-bold">Publier la maison du propriétaire</div>
+        <div><label class="label" for="demoTitle">Titre</label><input id="demoTitle" name="title" class="input mt-1" maxlength="100" required value="${safe(demo.house.title)}"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="label" for="demoCity">Ville</label><input id="demoCity" name="city" class="input mt-1" maxlength="100" required value="${safe(demo.house.city)}"></div>
+          <div><label class="label" for="demoRooms">Pièces</label><input id="demoRooms" name="rooms" type="number" min="1" max="30" class="input mt-1" required value="${safe(demo.house.rooms)}"></div>
+          <div><label class="label" for="demoRent">Loyer mensuel (MAD)</label><input id="demoRent" name="rent" type="number" min="1" step="0.01" class="input mt-1" required value="${safe(demo.house.rent)}"></div>
+          <div><label class="label" for="demoCharges">Charges (MAD)</label><input id="demoCharges" name="charges" type="number" min="0" step="0.01" class="input mt-1" required value="${safe(demo.house.charges)}"></div>
+        </div>
+        <button type="submit" class="btn btn-primary">Publier la maison</button>
+      </form></div>`;
+  }
+
+  function tenantPanel() {
+    if (demo.house.status === 'BROUILLON') {
+      return `<div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">La maison n'est pas encore publiée. Reviens au compte propriétaire pour la publier.</div>`;
+    }
+    const application = demo.application;
+    return `<div class="grid gap-3 md:grid-cols-2">${houseCard()}<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      ${application ? `<div class="text-sm font-bold">Ma candidature</div><p class="mt-2 text-sm">Statut : <b>${safe(application.status)}</b></p>
+        <p class="mt-1 text-xs text-slate-500">Revenus du foyer : ${money(application.income)} · garant : ${application.guarantor ? 'oui' : 'non'}.</p>
+        <p class="mt-3 text-xs text-slate-600">${application.status === 'RETENUE' ? 'La maison est réservée à ce locataire pendant 72 h, sous réserve de signature.' : application.status === 'BLOQUEE_SOLVABILITE' ? 'Le gestionnaire peut examiner un forçage motivé.' : 'Le gestionnaire doit encore attribuer la maison.'}</p>` : demo.house.status === 'DISPONIBLE' ? `
+        <form id="demoTenantForm" class="space-y-3">
+          <div class="text-sm font-bold">Déposer une candidature</div>
+          <div><label class="label" for="demoIncome">Revenus mensuels du foyer (MAD)</label><input id="demoIncome" name="income" type="number" min="1" step="0.01" value="15000" class="input mt-1" required></div>
+          <label class="flex items-center gap-2 text-xs text-slate-700"><input name="guarantor" type="checkbox" class="h-4 w-4 accent-emerald-600"> J'ai un garant</label>
+          <button type="submit" class="btn btn-primary">Envoyer ma candidature</button>
+        </form>` : `<p class="text-sm text-slate-600">Cette maison est déjà réservée.</p>`}
+    </div></div>`;
+  }
+
+  function managerPanel() {
+    const application = demo.application;
+    return `<div class="grid gap-3 md:grid-cols-2">${houseCard()}<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div class="text-sm font-bold">Attribution du gestionnaire</div>
+      ${application ? `<p class="mt-2 text-sm">${safe(accounts.tenant.name)} · candidature <b>${safe(application.status)}</b></p>
+        <p class="mt-1 text-xs text-slate-500">Revenus : ${money(application.income)} · loyer : ${money(demo.house.rent)} · garant : ${application.guarantor ? 'oui' : 'non'}.</p>
+        ${application.status === 'BLOQUEE_SOLVABILITE' ? `<form id="demoForceForm" class="mt-3 space-y-2"><label class="label" for="demoReason">Justification du forçage</label><textarea id="demoReason" name="reason" maxlength="2000" class="input mt-1" required placeholder="Motif à examiner par le gestionnaire"></textarea><button type="submit" class="btn">Forcer la candidature</button></form>` : ''}
+        ${demo.house.status === 'DISPONIBLE' && ['SOUMISE', 'FORCEE'].includes(application.status) ? `<button type="button" id="demoReserve" class="btn btn-primary mt-3">Attribuer et réserver pour 72 h</button>` : ''}
+        ${application.status === 'RETENUE' ? `<p class="mt-3 text-xs text-emerald-700">Attribution enregistrée dans cette simulation. Le bail signé reste une étape distincte.</p>` : ''}
+      ` : `<p class="mt-2 text-sm text-slate-600">Aucune candidature. Le locataire doit d'abord déposer son dossier.</p>`}
+    </div></div>`;
+  }
+
+  function render() {
+    const h = demo.house;
+    const steps = [
+      ['1', 'Propriétaire', h.status !== 'BROUILLON', 'Publier la maison'],
+      ['2', 'Locataire', !!demo.application, 'Déposer une candidature'],
+      ['3', 'Gestionnaire', h.status === 'RESERVE', 'Attribuer pour 72 h']
+    ];
+    $('demoSteps').innerHTML = steps.map(([number, label, done, detail]) => `<div class="rounded-lg border px-3 py-2 ${done ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50'}"><span class="font-bold">${number} · ${safe(label)}</span><span class="ml-2 ${done ? 'text-emerald-700' : 'text-slate-400'}">${done ? '✓ Terminé' : 'À faire'}</span><div class="mt-1 text-slate-500">${safe(detail)}</div></div>`).join('');
+    document.querySelectorAll('[data-demo-role]').forEach((button) => {
+      const active = button.dataset.demoRole === demo.role;
+      button.className = 'btn ' + (active ? 'btn-primary' : '');
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const account = accounts[demo.role];
+    $('demoIdentity').textContent = `Compte temporaire simulé : ${account.name} · ${account.email} · rôle ${account.role}. Aucun mot de passe ni identité réelle.`;
+    $('demoPanel').innerHTML = demo.role === 'owner' ? ownerPanel() : demo.role === 'tenant' ? tenantPanel() : managerPanel();
+    $('demoEvents').innerHTML = demo.events.length
+      ? demo.events.map((entry) => `<li><span class="mono text-slate-400">${safe(entry.at)}</span> · ${safe(entry.message)}</li>`).join('')
+      : '<li>Aucune action pour le moment.</li>';
+  }
+
+  document.querySelectorAll('[data-demo-role]').forEach((button) => button.addEventListener('click', () => {
+    demo.role = button.dataset.demoRole;
+    save();
+    notice('Compte de démonstration activé : ' + accounts[demo.role].name + '.');
+    render();
+  }));
+  $('demoReset').addEventListener('click', () => {
+    demo = initialState();
+    save();
+    notice('Démo remise à zéro. Publie d’abord la maison.');
+    render();
+  });
+  $('demoPanel').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.target;
+    if (form.id === 'demoOwnerForm' && demo.role === 'owner' && demo.house.status === 'BROUILLON') {
+      const data = new FormData(form);
+      const title = String(data.get('title') || '').trim();
+      const city = String(data.get('city') || '').trim();
+      const rooms = Number(data.get('rooms'));
+      const rent = Number(data.get('rent'));
+      const charges = Number(data.get('charges'));
+      if (!title || !city || !Number.isInteger(rooms) || rooms < 1 || !Number.isFinite(rent) || rent <= 0 || !Number.isFinite(charges) || charges < 0) {
+        notice('Vérifie le titre, la ville, le nombre de pièces et les montants.', true); return;
+      }
+      Object.assign(demo.house, { title, city, rooms, rent, charges, status: 'DISPONIBLE', version: 1 });
+      record('Maison publiée par le propriétaire (simulation).');
+      notice('Maison disponible. Passe au compte locataire pour déposer une candidature.');
+    } else if (form.id === 'demoTenantForm' && demo.role === 'tenant' && demo.house.status === 'DISPONIBLE' && !demo.application) {
+      const data = new FormData(form);
+      const income = Number(data.get('income'));
+      const guarantor = data.has('guarantor');
+      if (!Number.isFinite(income) || income <= 0) { notice('Saisis un revenu mensuel positif.', true); return; }
+      const blocked = !guarantor && demo.house.rent > income * 0.33;
+      demo.application = { income, guarantor, status: blocked ? 'BLOQUEE_SOLVABILITE' : 'SOUMISE' };
+      record(blocked ? 'Candidature bloquée par la règle de solvabilité de 33 %.' : 'Candidature soumise par le locataire.');
+      notice(blocked ? 'Candidature bloquée : le gestionnaire peut la forcer avec une justification.' : 'Candidature soumise. Passe au compte gestionnaire pour attribuer la maison.', blocked);
+    } else if (form.id === 'demoForceForm' && demo.role === 'manager' && demo.application?.status === 'BLOQUEE_SOLVABILITE') {
+      const reason = String(new FormData(form).get('reason') || '').trim();
+      if (!reason || reason.length > 2000) { notice('Ajoute une justification valide.', true); return; }
+      demo.application.status = 'FORCEE';
+      record('Candidature forcée avec justification par le gestionnaire (simulation).');
+      notice('Candidature forcée. Le gestionnaire peut maintenant attribuer la maison.');
+    } else { return; }
+    save();
+    render();
+  });
+  $('demoPanel').addEventListener('click', (event) => {
+    if (event.target.id !== 'demoReserve' || demo.role !== 'manager' || demo.house.status !== 'DISPONIBLE'
+        || !['SOUMISE', 'FORCEE'].includes(demo.application?.status)) return;
+    demo.house.status = 'RESERVE';
+    demo.house.version += 1;
+    demo.application.status = 'RETENUE';
+    demo.deadline = new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString();
+    record('Maison réservée par le gestionnaire ; offre de 72 h pour le locataire (simulation).');
+    notice('Maison réservée dans la démo. Reviens au propriétaire ou au locataire pour voir le statut.');
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
