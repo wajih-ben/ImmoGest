@@ -3,6 +3,7 @@ package com.immogest.ms.incidentservice.service;
 import com.immogest.ms.incidentservice.dto.*;
 import com.immogest.ms.incidentservice.entity.HistoriqueIncident;
 import com.immogest.ms.incidentservice.entity.Incident;
+import com.immogest.ms.incidentservice.event.IncidentEventPublisher;
 import com.immogest.ms.incidentservice.exception.BusinessException;
 import com.immogest.ms.incidentservice.exception.ResourceNotFoundException;
 import com.immogest.ms.incidentservice.repository.HistoriqueIncidentRepository;
@@ -25,13 +26,16 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final HistoriqueIncidentRepository historiqueRepository;
+    private final IncidentEventPublisher eventPublisher;
 
     public IncidentService(
         IncidentRepository incidentRepository,
-        HistoriqueIncidentRepository historiqueRepository
+        HistoriqueIncidentRepository historiqueRepository,
+        IncidentEventPublisher eventPublisher
     ) {
         this.incidentRepository = incidentRepository;
         this.historiqueRepository = historiqueRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public IncidentDto declarer(IncidentDeclareRequest request, String auteurId) {
@@ -55,6 +59,7 @@ public class IncidentService {
         incident.setAlerteGraveEnvoyee(false);
 
         Incident saved = incidentRepository.save(incident);
+        saved = triggerGraveAlertIfNeeded(saved);
 
         HistoriqueIncident hist = new HistoriqueIncident();
         hist.setIncident(saved);
@@ -89,7 +94,33 @@ public class IncidentService {
             incident.setGravite(request.gravite().trim().toUpperCase());
         }
         String comm = request != null ? request.commentaire() : null;
-        return transition(incident, "QUALIFIE", auteurId, comm != null ? comm : "Incident qualifié");
+        IncidentDto dto = transition(incident, "QUALIFIE", auteurId, comm != null ? comm : "Incident qualifié");
+        return IncidentDto.from(triggerGraveAlertIfNeeded(incident));
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncidentDto> listPrioritaires() {
+        return incidentRepository.findActivePrioritaires()
+            .stream()
+            .map(IncidentDto::from)
+            .toList();
+    }
+
+    private Incident triggerGraveAlertIfNeeded(Incident incident) {
+        if ("GRAVE".equals(incident.getGravite()) && !Boolean.TRUE.equals(incident.getAlerteGraveEnvoyee())) {
+            if (eventPublisher != null) {
+                eventPublisher.publishIncidentGrave(
+                    incident.getId(),
+                    incident.getBienId(),
+                    incident.getTechnicienId(),
+                    incident.getCategorie(),
+                    incident.getDateDeclaration()
+                );
+            }
+            incident.setAlerteGraveEnvoyee(true);
+            return incidentRepository.save(incident);
+        }
+        return incident;
     }
 
     public IncidentDto affecter(Long id, AffectationIncidentRequest request, String auteurId) {
@@ -148,6 +179,7 @@ public class IncidentService {
         String ancien = incident.getStatut();
         incident.setStatut(nouveauStatut);
         Incident saved = incidentRepository.save(incident);
+        saved = triggerGraveAlertIfNeeded(saved);
 
         HistoriqueIncident hist = new HistoriqueIncident();
         hist.setIncident(saved);

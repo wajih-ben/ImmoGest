@@ -46,6 +46,13 @@ public class IncidentController {
         return service.list(bienId, page, size);
     }
 
+    @GetMapping("/prioritaires")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN')")
+    @Operation(summary = "Lister les incidents actifs priorisés (GRAVE en premier) (F-21)")
+    public List<IncidentDto> listPrioritaires() {
+        return service.listPrioritaires();
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE', 'LOCATAIRE')")
     @Operation(summary = "Consulter un incident par ID")
