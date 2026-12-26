@@ -109,10 +109,14 @@ document.addEventListener("DOMContentLoaded", () => {
       try {
         const notif = JSON.parse(event.data);
         if (notifList) {
+          notifList.setAttribute("aria-live", "polite");
           const li = document.createElement("li");
           li.className = "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-950";
           li.textContent = (notif.titre ? notif.titre + " — " : "") + (notif.contenu || event.data);
           notifList.prepend(li);
+          while (notifList.children.length > 20) {
+            notifList.removeChild(notifList.lastElementChild);
+          }
         }
       } catch (_ignored) {
         // Ignore malformed payloads.

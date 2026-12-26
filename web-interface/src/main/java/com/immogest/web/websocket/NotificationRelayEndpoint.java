@@ -50,15 +50,35 @@ public class NotificationRelayEndpoint {
         onClose(session);
     }
 
-    public static void pushToSubject(String subject, String jsonPayload) {
-        Set<Session> sessions = USER_SESSIONS.get(subject);
-        if (sessions == null) {
-            return;
+    public static int pushToSubject(String subject, String jsonPayload) {
+        if (subject == null || subject.isBlank() || jsonPayload == null) {
+            return 0;
         }
+        Set<Session> sessions = USER_SESSIONS.get(subject);
+        if (sessions == null || sessions.isEmpty()) {
+            return 0;
+        }
+        int delivered = 0;
         for (Session session : sessions) {
             if (session.isOpen()) {
                 session.getAsyncRemote().sendText(jsonPayload);
+                delivered++;
             }
         }
+        return delivered;
+    }
+
+    public static int connectedUserCount() {
+        return (int) USER_SESSIONS.values().stream()
+                .filter(set -> set.stream().anyMatch(Session::isOpen))
+                .count();
+    }
+
+    public static int connectedSessionCount() {
+        return USER_SESSIONS.values().stream()
+                .flatMap(Set::stream)
+                .filter(Session::isOpen)
+                .mapToInt(s -> 1)
+                .sum();
     }
 }
