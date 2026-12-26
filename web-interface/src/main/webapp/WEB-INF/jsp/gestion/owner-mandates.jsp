@@ -24,11 +24,11 @@
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="mandate.list.title" /> #<c:out value="${ownerId}" />
                 </h1>
                 <c:if test="${not empty mandates}">
-                    <p class="mt-1 text-sm text-slate-600">
+                    <p class="mt-1 text-sm text-ink-secondary">
                         <c:out value="${mandates[0].prenom()}" /> <c:out value="${mandates[0].nom()}" />
                         — <c:out value="${mandates[0].email()}" />
                         <c:if test="${not empty mandates[0].iban()}">
@@ -38,14 +38,14 @@
                 </c:if>
             </div>
             <a href="${ctx}/gestion/biens/nouveau?proprietaireId=${ownerId}"
-               class="inline-flex items-center self-start rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+               class="ig-btn-secondary self-start">
                 <fmt:message key="owner.list.action.add_property" />
             </a>
         </div>
 
-        <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-            <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <div class="overflow-x-auto rounded-2xl border border-line bg-card">
+            <table class="min-w-full divide-y divide-line text-left text-sm">
+                <thead class="bg-raised text-xs font-medium text-ink-secondary">
                 <tr>
                     <th scope="col" class="px-4 py-3.5"><fmt:message key="mandate.list.col.ref" /></th>
                     <th scope="col" class="px-4 py-3.5"><fmt:message key="mandate.list.col.rate" /></th>
@@ -54,16 +54,16 @@
                     <th scope="col" class="px-4 py-3.5 text-right"><fmt:message key="owner.list.col.actions" /></th>
                 </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody class="divide-y divide-line bg-card">
                 <c:forEach var="m" items="${mandates}">
                     <tr>
-                        <td class="px-4 py-3.5 font-semibold text-slate-900"><c:out value="${m.mandatReference()}" /></td>
-                        <td class="px-4 py-3.5 text-slate-700"><c:out value="${m.tauxHonoraires()}" /> %</td>
-                        <td class="px-4 py-3.5 text-slate-700"><c:out value="${m.dateDebut()}" /> &rarr; <c:out value="${m.dateFin()}" /></td>
+                        <td class="px-4 py-3.5 font-medium text-ink"><c:out value="${m.mandatReference()}" /></td>
+                        <td class="px-4 py-3.5 text-ink-secondary"><c:out value="${m.tauxHonoraires()}" /> %</td>
+                        <td class="px-4 py-3.5 text-ink-secondary"><c:out value="${m.dateDebut()}" /> &rarr; <c:out value="${m.dateFin()}" /></td>
                         <td class="px-4 py-3.5"><ui:badge status="${m.statut()}" /></td>
                         <td class="px-4 py-3.5 text-right">
                             <a href="${ctx}/gestion/proprietaires/${m.ownerId()}/mandats/${m.mandateId()}"
-                               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                               class="ig-btn-secondary-sm">
                                 <fmt:message key="mandate.list.action.edit" />
                             </a>
                         </td>
@@ -83,9 +83,9 @@
         </c:if>
 
         <form method="post" action="${ctx}/gestion/proprietaires/${ownerId}/mandats"
-              class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+              class="ig-card p-6 space-y-4">
             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
-            <h2 class="text-base font-bold text-slate-900"><fmt:message key="mandate.list.add_heading" /></h2>
+            <h2 class="text-base font-medium text-ink"><fmt:message key="mandate.list.add_heading" /></h2>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <ui:field id="new-mandate-ref" name="reference" label="${lblRef}" value="${formValues['reference']}" required="true" error="${errRef}" />
                 <ui:field id="new-mandate-taux" name="tauxHonoraires" label="${lblTaux}" value="${formValues['tauxHonoraires']}" required="true" placeholder="8.50" error="${errTaux}" />
@@ -93,7 +93,7 @@
                 <ui:field id="new-mandate-fin" name="dateFin" label="${lblFin}" type="date" value="${formValues['dateFin']}" required="true" error="${errFin}" />
             </div>
             <button type="submit"
-                    class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                    class="ig-btn-primary">
                 <fmt:message key="mandate.add.submit" />
             </button>
         </form>

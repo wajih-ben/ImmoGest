@@ -24,17 +24,17 @@
     <section class="mx-auto max-w-3xl space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="application.page.title" />
                 </h1>
-                <p class="mt-1 text-sm text-slate-600"><fmt:message key="application.page.subtitle" /></p>
+                <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="application.page.subtitle" /></p>
             </div>
             <c:if test="${applicationDto != null}">
                 <form method="post" action="${ctx}/locataire/candidature">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="action" value="reset" />
                     <button type="submit"
-                            class="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            class="ig-btn-secondary-sm">
                         <fmt:message key="application.action.new_session" />
                     </button>
                 </form>
@@ -51,25 +51,25 @@
         </c:if>
 
         <c:if test="${applicationDto != null}">
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-3">
+            <div class="ig-card p-6 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
-                    <h2 class="text-base font-bold text-slate-900">
+                    <h2 class="text-base font-medium text-ink">
                         <fmt:message key="application.summary.heading" /> #<c:out value="${applicationDto.id()}" />
                     </h2>
                     <ui:badge status="${applicationDto.statut()}" />
                 </div>
                 <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm pt-2">
                     <div>
-                        <dt class="text-xs font-medium text-slate-500"><fmt:message key="application.field.bien_id" /></dt>
-                        <dd class="font-semibold text-slate-900">#<c:out value="${applicationDto.bienId()}" /></dd>
+                        <dt class="text-xs font-medium text-ink-muted"><fmt:message key="application.field.bien_id" /></dt>
+                        <dd class="font-medium text-ink">#<c:out value="${applicationDto.bienId()}" /></dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium text-slate-500"><fmt:message key="application.field.income" /></dt>
-                        <dd class="font-semibold text-slate-900"><c:out value="${applicationDto.revenusFoyer()}" /> MAD</dd>
+                        <dt class="text-xs font-medium text-ink-muted"><fmt:message key="application.field.income" /></dt>
+                        <dd class="font-medium text-ink"><c:out value="${applicationDto.revenusFoyer()}" /> MAD</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-medium text-slate-500"><fmt:message key="application.field.has_guarantor" /></dt>
-                        <dd class="font-semibold text-slate-900">
+                        <dt class="text-xs font-medium text-ink-muted"><fmt:message key="application.field.has_guarantor" /></dt>
+                        <dd class="font-medium text-ink">
                             <c:choose>
                                 <c:when test="${applicationDto.aGarant()}"><fmt:message key="application.yes" /></c:when>
                                 <c:otherwise><fmt:message key="application.no" /></c:otherwise>
@@ -89,10 +89,10 @@
         <c:choose>
             <c:when test="${applicationDto == null}">
                 <form method="post" action="${ctx}/locataire/candidature"
-                      class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+                      class="ig-card p-6 space-y-5">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="action" value="start" />
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="application.step1.heading" /></h2>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="application.step1.heading" /></h2>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <ui:field id="app-bien-id" name="bienId" label="${lblBienId}" type="number" min="1"
                                   value="${formValues['bienId']}" required="true" error="${errBienId}" />
@@ -100,7 +100,7 @@
                                   value="${formValues['revenusFoyer']}" required="true" placeholder="12000.00" error="${errIncome}" />
                     </div>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="application.step1.submit" />
                     </button>
                 </form>
@@ -108,15 +108,15 @@
 
             <c:when test="${applicationDto.statut() == 'BROUILLON'}">
                 <form method="post" action="${ctx}/locataire/candidature"
-                      class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+                      class="ig-card p-6 space-y-5">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="action" value="guarantor" />
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="application.step2.heading" /></h2>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="application.step2.heading" /></h2>
 
-                    <label class="inline-flex items-center gap-2.5 text-sm font-semibold text-slate-800">
+                    <label class="inline-flex items-center gap-2.5 text-sm font-medium text-ink">
                         <input type="checkbox" name="aGarant" value="true" data-guarantor-toggle
                                <c:if test="${applicationDto.aGarant() || formValues['aGarant'] == 'true'}">checked="checked"</c:if>
-                               class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                               class="h-4 w-4 rounded border-line text-accent" />
                         <span><fmt:message key="application.field.has_guarantor" /></span>
                     </label>
 
@@ -128,19 +128,19 @@
                     </div>
 
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+                            class="ig-btn-secondary">
                         <fmt:message key="application.step2.submit" />
                     </button>
                 </form>
 
                 <form method="post" action="${ctx}/locataire/candidature"
-                      class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-6 space-y-3">
+                      class="ig-card p-6 space-y-3">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="action" value="submit" />
-                    <h2 class="text-base font-bold text-indigo-950"><fmt:message key="application.step3.heading" /></h2>
-                    <p class="text-sm text-indigo-900"><fmt:message key="application.step3.desc" /></p>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="application.step3.heading" /></h2>
+                    <p class="text-sm text-ink"><fmt:message key="application.step3.desc" /></p>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="application.step3.submit" />
                     </button>
                 </form>

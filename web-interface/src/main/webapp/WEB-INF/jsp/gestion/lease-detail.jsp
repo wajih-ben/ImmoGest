@@ -24,22 +24,22 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <h1 class="text-2xl font-medium tracking-tight text-ink">
                         <c:out value="${lease.reference()}" />
                     </h1>
                     <ui:badge status="${lease.statut()}" />
                 </div>
-                <p class="mt-1 text-sm text-slate-600">
+                <p class="mt-1 text-sm text-ink-secondary">
                     ID #<c:out value="${lease.id()}" /> &bull; <fmt:message key="property.detail.version" />: <c:out value="${lease.version()}" />
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="${ctx}/gestion/baux/${lease.id()}/etats-des-lieux"
-                   class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                   class="ig-btn-primary">
                     <fmt:message key="lease.detail.inspections_link" />
                 </a>
                 <a href="${ctx}/gestion/biens/${lease.bienId()}"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="property.detail.title" /> #<c:out value="${lease.bienId()}" />
                 </a>
             </div>
@@ -70,27 +70,27 @@
             </div>
         </c:if>
 
-        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs text-sm">
+        <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 ig-card p-6 text-sm">
             <div>
-                <dt class="text-xs font-medium text-slate-500"><fmt:message key="lease.detail.dates" /></dt>
-                <dd class="mt-1 font-semibold text-slate-900"><c:out value="${lease.dateDebut()}" /> &rarr; <c:out value="${lease.dateFin()}" /></dd>
+                <dt class="text-xs font-medium text-ink-muted"><fmt:message key="lease.detail.dates" /></dt>
+                <dd class="mt-1 font-medium text-ink"><c:out value="${lease.dateDebut()}" /> &rarr; <c:out value="${lease.dateFin()}" /></dd>
             </div>
             <div>
-                <dt class="text-xs font-medium text-slate-500"><fmt:message key="lease.detail.rent" /></dt>
-                <dd class="mt-1 font-semibold text-slate-900"><c:out value="${lease.loyerMensuel()}" /> MAD</dd>
+                <dt class="text-xs font-medium text-ink-muted"><fmt:message key="lease.detail.rent" /></dt>
+                <dd class="mt-1 font-medium text-ink"><c:out value="${lease.loyerMensuel()}" /> MAD</dd>
             </div>
             <div>
-                <dt class="text-xs font-medium text-slate-500"><fmt:message key="lease.detail.charges" /></dt>
-                <dd class="mt-1 font-semibold text-slate-900"><c:out value="${lease.chargesMensuelles()}" /> MAD</dd>
+                <dt class="text-xs font-medium text-ink-muted"><fmt:message key="lease.detail.charges" /></dt>
+                <dd class="mt-1 font-medium text-ink"><c:out value="${lease.chargesMensuelles()}" /> MAD</dd>
             </div>
             <div>
-                <dt class="text-xs font-medium text-slate-500"><fmt:message key="lease.detail.deposit" /></dt>
-                <dd class="mt-1 font-semibold text-slate-900"><c:out value="${lease.depotGarantie()}" /> MAD</dd>
+                <dt class="text-xs font-medium text-ink-muted"><fmt:message key="lease.detail.deposit" /></dt>
+                <dd class="mt-1 font-medium text-ink"><c:out value="${lease.depotGarantie()}" /> MAD</dd>
             </div>
         </dl>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
-            <h2 class="text-base font-bold text-slate-900"><fmt:message key="lease.pdf.heading" /></h2>
+        <div class="ig-card p-6 space-y-4">
+            <h2 class="text-base font-medium text-ink"><fmt:message key="lease.pdf.heading" /></h2>
             <p role="note" class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
                 <fmt:message key="lease.pdf.notice" />
             </p>
@@ -99,13 +99,13 @@
                     <form method="post" action="${ctx}/gestion/baux/${lease.id()}/pdf">
                         <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                         <button type="submit"
-                                class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                                class="ig-btn-primary">
                             <fmt:message key="lease.pdf.generate" />
                         </button>
                     </form>
                 </c:if>
                 <a href="${ctx}/gestion/documents/baux/${lease.id()}/pdf"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="lease.pdf.download" />
                 </a>
             </div>
@@ -113,7 +113,7 @@
 
         <c:if test="${lease.statut() == 'EN_ATTENTE_SIGNATURE'}">
             <div role="status" class="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-950">
-                <h2 class="font-bold"><fmt:message key="lease.pending.heading" /></h2>
+                <h2 class="font-medium"><fmt:message key="lease.pending.heading" /></h2>
                 <p class="mt-1"><fmt:message key="lease.pending.notice" /></p>
             </div>
         </c:if>
@@ -121,11 +121,11 @@
         <c:if test="${lease.statut() == 'ACTIF'}">
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <form method="post" action="${ctx}/gestion/baux/${lease.id()}/revision"
-                      class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+                      class="ig-card p-6 space-y-4">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(lease.version())}" />
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="lease.revision.heading" /></h2>
-                    <p class="text-xs text-slate-600">
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="lease.revision.heading" /></h2>
+                    <p class="text-xs text-ink-secondary">
                         <fmt:message key="lease.revision.help">
                             <fmt:param value="${lease.indiceRevisionPercent()}" />
                         </fmt:message>
@@ -137,7 +137,7 @@
                                   value="${formValues['newRent']}" required="true" placeholder="4100.00" error="${errNewRent}" />
                     </div>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="lease.revision.submit" />
                     </button>
                 </form>
@@ -147,12 +147,12 @@
                       class="rounded-2xl border border-rose-200 bg-rose-50/40 p-6 space-y-4">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(lease.version())}" />
-                    <h2 class="text-base font-bold text-rose-900"><fmt:message key="lease.terminate.heading" /></h2>
+                    <h2 class="text-base font-medium text-rose-900"><fmt:message key="lease.terminate.heading" /></h2>
                     <p class="text-xs text-rose-800"><fmt:message key="lease.terminate.help" /></p>
                     <ui:field id="term-date" name="effectiveDate" label="${lblTermDate}" type="date"
                               value="${formValues['effectiveDate']}" required="true" error="${errTermDate}" />
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">
+                            class="inline-flex items-center rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800">
                         <fmt:message key="lease.terminate.submit" />
                     </button>
                 </form>

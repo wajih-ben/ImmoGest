@@ -18,10 +18,10 @@
 <ui:layout title="${pageTitle}">
     <section class="mx-auto max-w-2xl space-y-6">
         <div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 class="text-2xl font-medium tracking-tight text-ink">
                 <fmt:message key="override.page.title" />
             </h1>
-            <p class="mt-1 text-sm text-slate-600"><fmt:message key="override.page.subtitle" /></p>
+            <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="override.page.subtitle" /></p>
         </div>
 
         <c:if test="${hasValidationError}">
@@ -36,7 +36,7 @@
         <c:if test="${forcedDto != null}">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-sm text-emerald-950">
                 <div class="flex items-center justify-between">
-                    <span class="font-bold">#<c:out value="${forcedDto.id()}" /> — <fmt:message key="application.field.bien_id" /> #<c:out value="${forcedDto.bienId()}" /></span>
+                    <span class="font-medium">#<c:out value="${forcedDto.id()}" /> — <fmt:message key="application.field.bien_id" /> #<c:out value="${forcedDto.bienId()}" /></span>
                     <ui:badge status="${forcedDto.statut()}" />
                 </div>
                 <p><fmt:message key="application.field.income" />: <c:out value="${forcedDto.revenusFoyer()}" /> MAD</p>
@@ -45,25 +45,25 @@
 
         <form method="post" action="${ctx}/gestion/candidatures/forcage"
               data-confirm="${fn:escapeXml(overrideConfirmMsg)}"
-              class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+              class="ig-card p-6 space-y-5">
             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
 
             <ui:field id="override-candidature-id" name="candidatureId" label="${lblCandidatureId}" type="number" min="1"
                       value="${formValues['candidatureId']}" required="true" error="${errCandidatureId}" />
 
             <div class="space-y-1.5">
-                <label for="override-justification" class="block text-sm font-semibold text-slate-800">
+                <label for="override-justification" class="block text-sm font-medium text-ink">
                     <fmt:message key="override.field.justification" /> <span class="text-rose-600" aria-hidden="true">*</span>
                 </label>
                 <textarea id="override-justification" name="justification" rows="4" maxlength="2000" required="required"
-                          class="block w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-xs ${not empty fieldErrors['justification'] ? 'border-rose-500 bg-rose-50/40' : 'border-slate-300 bg-white focus:border-indigo-600'}"><c:out value="${formValues['justification']}" /></textarea>
+                          class="block w-full rounded-lg border px-3 py-2 text-sm text-ink ${not empty fieldErrors['justification'] ? 'border-rose-500 bg-rose-50/40' : 'border-line bg-card focus:border-accent'}"><c:out value="${formValues['justification']}" /></textarea>
                 <c:if test="${not empty fieldErrors['justification']}">
                     <p role="alert" class="text-xs font-medium text-rose-700"><fmt:message key="${fieldErrors['justification']}" /></p>
                 </c:if>
             </div>
 
             <button type="submit"
-                    class="inline-flex items-center rounded-lg bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-amber-800">
+                    class="inline-flex items-center rounded-lg bg-amber-700 px-5 py-2.5 text-sm font-medium text-white hover:bg-amber-800">
                 <fmt:message key="override.submit" />
             </button>
         </form>

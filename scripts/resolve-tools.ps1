@@ -169,6 +169,47 @@ function Get-CompilerRelease {
     return $JavaMajor
 }
 
+function Get-ClassFileMajorVersion {
+    param([Parameter(Mandatory = $true)][string]$ClassFilePath)
+
+    if (-not (Test-Path -LiteralPath $ClassFilePath)) { return 0 }
+    try {
+        $stream = [System.IO.File]::OpenRead($ClassFilePath)
+        try {
+            $buf = New-Object byte[] 8
+            if ($stream.Read($buf, 0, 8) -lt 8) { return 0 }
+            if ($buf[0] -ne 0xCA -or $buf[1] -ne 0xFE -or $buf[2] -ne 0xBA -or $buf[3] -ne 0xBE) { return 0 }
+            return ([int]$buf[6] -shl 8) -bor [int]$buf[7]
+        } finally {
+            $stream.Dispose()
+        }
+    } catch {
+        return 0
+    }
+}
+
+function Get-JavaMajorFromClassFileVersion {
+    param([int]$ClassFileVersion)
+
+    if ($ClassFileVersion -le 0) { return 0 }
+    # 44 + Java major for recent releases (17 -> 61, 21 -> 65)
+    return $ClassFileVersion - 44
+}
+
+function Get-MaxClassFileVersionForJavaMajor {
+    param([int]$JavaMajor)
+
+    if ($JavaMajor -le 0) { return 0 }
+    return $JavaMajor + 44
+}
+
+function Convert-MainClassToClassFilePath {
+    param([string]$ModuleDir, [string]$MainClass)
+
+    $rel = ($MainClass -replace '\.', '/') + '.class'
+    return Join-Path $ModuleDir ("target\classes\$rel")
+}
+
 function Initialize-ImmoGestTools {
     param([string]$RepoRoot)
 

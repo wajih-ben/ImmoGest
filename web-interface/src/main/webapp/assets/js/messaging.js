@@ -21,13 +21,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const msg = JSON.parse(event.data);
         if (msg.type === "MESSAGE" && msg.data && feedList) {
           const item = document.createElement("article");
-          item.className = "rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5";
+          item.className = "rounded-xl border border-line bg-raised p-4 space-y-1.5";
           item.innerHTML =
             "<div class=\"flex items-center justify-between gap-2\">" +
-            "<h3 class=\"text-sm font-bold text-slate-900\">" + escapeHtml(msg.data.titre) + "</h3>" +
-            "<span class=\"text-xs text-slate-500\">" + escapeHtml(msg.data.auteurNom) + "</span>" +
+            "<h3 class=\"text-sm font-medium text-ink\">" + escapeHtml(msg.data.titre) + "</h3>" +
+            "<span class=\"text-xs text-ink-muted\">" + escapeHtml(msg.data.auteurNom) + "</span>" +
             "</div>" +
-            "<p class=\"text-sm text-slate-700\">" + escapeHtml(msg.data.contenu) + "</p>";
+            "<p class=\"text-sm text-ink-secondary\">" + escapeHtml(msg.data.contenu) + "</p>";
           feedList.prepend(item);
         } else if (msg.type === "ACK") {
           const badge = resContainer.querySelector("[data-ack-count-for=\"" + msg.messageId + "\"]");
@@ -71,13 +71,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const msg = JSON.parse(event.data);
         if (msg.type === "CHAT" && msg.data && chatList) {
           const item = document.createElement("div");
-          item.className = "rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm";
+          item.className = "rounded-xl border border-line bg-raised px-4 py-2.5 text-sm";
           item.innerHTML =
-            "<div class=\"flex items-center justify-between text-xs text-slate-500\">" +
-            "<strong class=\"text-slate-900\">" + escapeHtml(msg.data.expediteurNom) + "</strong>" +
+            "<div class=\"flex items-center justify-between text-xs text-ink-muted\">" +
+            "<strong class=\"text-ink\">" + escapeHtml(msg.data.expediteurNom) + "</strong>" +
             "<span>" + escapeHtml(msg.data.dateEnvoi) + "</span>" +
             "</div>" +
-            "<p class=\"mt-1 text-slate-800\">" + escapeHtml(msg.data.contenu) + "</p>";
+            "<p class=\"mt-1 text-ink\">" + escapeHtml(msg.data.contenu) + "</p>";
           chatList.prepend(item);
         }
       } catch (_ignored) {
@@ -111,7 +111,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (notifList) {
           notifList.setAttribute("aria-live", "polite");
           const li = document.createElement("li");
-          li.className = "rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs text-indigo-950";
+          li.className = "rounded-lg border border-line bg-accent-soft px-3 py-2 text-xs text-ink";
           li.textContent = (notif.titre ? notif.titre + " — " : "") + (notif.contenu || event.data);
           notifList.prepend(li);
           while (notifList.children.length > 20) {

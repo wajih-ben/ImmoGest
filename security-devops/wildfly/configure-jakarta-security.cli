@@ -1,0 +1,3 @@
+# Clerk / Jakarta Security: allow dynamically established identities (non-integrated JASPI).
+/subsystem=undertow/application-security-domain=other:write-attribute(name=integrated-jaspi, value=false)
+reload

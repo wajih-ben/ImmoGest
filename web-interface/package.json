@@ -8,6 +8,9 @@
     "watch:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --watch"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/instrument-sans": "^6.0.0",
+    "@fontsource/newsreader": "^6.0.0",
     "@tailwindcss/cli": "^4.3.5",
     "tailwindcss": "^4.3.5"
   }

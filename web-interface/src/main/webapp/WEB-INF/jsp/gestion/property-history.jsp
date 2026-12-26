@@ -16,10 +16,10 @@
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="history.page.title" /> <c:if test="${bienId != null}">#<c:out value="${bienId}" /></c:if>
                 </h1>
-                <p class="mt-1 text-sm text-slate-600">
+                <p class="mt-1 text-sm text-ink-secondary">
                     <c:choose>
                         <c:when test="${historyScope == 'FULL_E3'}"><fmt:message key="history.scope.full" /></c:when>
                         <c:otherwise><fmt:message key="history.scope.core" /></c:otherwise>
@@ -31,19 +31,19 @@
                     <c:choose>
                         <c:when test="${includeE3}">
                             <a href="${ctx}/gestion/historique?bienId=${bienId}"
-                               class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                               class="ig-btn-secondary-sm">
                                 <fmt:message key="history.scope.core" />
                             </a>
                         </c:when>
                         <c:otherwise>
                             <a href="${ctx}/gestion/historique?bienId=${bienId}&amp;includeE3=true&amp;limit=${limit}"
-                               class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                               class="ig-btn-primary-sm">
                                 <fmt:message key="history.toggle_e3" />
                             </a>
                         </c:otherwise>
                     </c:choose>
                     <a href="${ctx}/gestion/biens/${bienId}"
-                       class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                       class="ig-btn-secondary-sm">
                         <fmt:message key="property.detail.title" />
                     </a>
                 </c:if>
@@ -67,9 +67,9 @@
                 <ui:emptyState title="${emptyTitle}" description="${emptyDesc}" />
             </c:when>
             <c:otherwise>
-                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <div class="overflow-x-auto rounded-2xl border border-line bg-card">
+                    <table class="min-w-full divide-y divide-line text-left text-sm">
+                        <thead class="bg-raised text-xs font-medium text-ink-secondary">
                         <tr>
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="history.col.date" /></th>
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="history.col.type" /></th>
@@ -77,16 +77,16 @@
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="history.col.status" /></th>
                         </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody class="divide-y divide-line bg-card">
                         <c:forEach var="entry" items="${entries}">
                             <tr>
-                                <td class="px-4 py-3.5 font-mono text-xs text-slate-700"><c:out value="${entry.date()}" /></td>
-                                <td class="px-4 py-3.5 font-semibold text-slate-900"><c:out value="${entry.type()}" /></td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3.5 font-mono text-xs text-ink-secondary"><c:out value="${entry.date()}" /></td>
+                                <td class="px-4 py-3.5 font-medium text-ink"><c:out value="${entry.type()}" /></td>
+                                <td class="px-4 py-3.5 text-ink-secondary">
                                     <c:out value="${entry.reference()}" />
                                     <c:if test="${entry.type() == 'BAIL'}">
                                         <a href="${ctx}/gestion/baux/${entry.entityId()}"
-                                           class="ml-2 text-xs font-semibold text-indigo-700 hover:underline">
+                                           class="ml-2 text-xs font-medium text-accent hover:underline">
                                             #<c:out value="${entry.entityId()}" />
                                         </a>
                                     </c:if>

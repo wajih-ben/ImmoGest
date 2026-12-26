@@ -31,12 +31,12 @@
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="visit.page.title" />
                 </h1>
-                <p class="mt-1 text-sm text-slate-600"><fmt:message key="visit.page.subtitle" /></p>
+                <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="visit.page.subtitle" /></p>
             </div>
-            <div class="inline-flex items-center gap-2 self-start rounded-full border px-3.5 py-1.5 text-xs font-semibold ${dailyCount >= dailyLimit ? 'border-rose-300 bg-rose-50 text-rose-800' : 'border-indigo-200 bg-indigo-50 text-indigo-800'}">
+            <div class="inline-flex items-center gap-2 self-start rounded-full border px-3.5 py-1.5 text-xs font-medium ${dailyCount >= dailyLimit ? 'border-rose-300 bg-rose-50 text-rose-800' : 'border-line bg-accent-soft text-accent'}">
                 <fmt:message key="visit.daily_quota">
                     <fmt:param value="${dailyCount}" />
                     <fmt:param value="${dailyLimit}" />
@@ -55,8 +55,8 @@
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <form method="get" action="${ctx}/agent/visites"
-                  class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                <h2 class="text-base font-bold text-slate-900"><fmt:message key="visit.filter.heading" /></h2>
+                  class="ig-card p-5 space-y-4">
+                <h2 class="text-base font-medium text-ink"><fmt:message key="visit.filter.heading" /></h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <ui:field id="filter-day" name="day" label="${lblDay}" type="date"
                               value="${selectedDay}" required="true" />
@@ -64,15 +64,15 @@
                               value="${propertyBienId}" placeholder="42" error="${errPropBienId}" />
                 </div>
                 <button type="submit"
-                        class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100">
+                        class="ig-btn-secondary">
                     <fmt:message key="visit.filter.submit" />
                 </button>
             </form>
 
             <form method="post" action="${ctx}/agent/visites"
-                  class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                  class="ig-card p-5 space-y-4">
                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
-                <h2 class="text-base font-bold text-slate-900"><fmt:message key="visit.create.heading" /></h2>
+                <h2 class="text-base font-medium text-ink"><fmt:message key="visit.create.heading" /></h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <ui:field id="create-bien-id" name="bienId" label="${lblBienId}" type="number" min="1"
                               value="${formValues['bienId']}" required="true" error="${errBienId}" />
@@ -88,15 +88,15 @@
                     </div>
                 </div>
                 <button type="submit"
-                        class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                        class="ig-btn-primary">
                     <fmt:message key="visit.create.submit" />
                 </button>
             </form>
         </div>
 
         <c:if test="${not empty propertyBienId}">
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-                <h2 class="text-base font-bold text-slate-900">
+            <div class="ig-card p-5 space-y-3">
+                <h2 class="text-base font-medium text-ink">
                     <fmt:message key="visit.property_slots.heading">
                         <fmt:param value="${propertyBienId}" />
                         <fmt:param value="${selectedDay}" />
@@ -104,13 +104,13 @@
                 </h2>
                 <c:choose>
                     <c:when test="${empty propertySlots}">
-                        <p class="text-sm text-slate-600"><fmt:message key="visit.property_slots.none" /></p>
+                        <p class="text-sm text-ink-secondary"><fmt:message key="visit.property_slots.none" /></p>
                     </c:when>
                     <c:otherwise>
                         <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                             <c:forEach var="slot" items="${propertySlots}">
-                                <li class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
-                                    <span class="font-semibold text-slate-900">
+                                <li class="flex items-center justify-between rounded-xl border border-line bg-raised px-3.5 py-2 text-xs">
+                                    <span class="font-medium text-ink">
                                         <c:out value="${slot.dateDebut()}" /> &rarr; <c:out value="${slot.dateFin()}" />
                                     </span>
                                     <ui:badge status="${slot.statut()}" />
@@ -123,7 +123,7 @@
         </c:if>
 
         <div class="space-y-4">
-            <h2 class="text-lg font-bold text-slate-900">
+            <h2 class="text-lg font-medium text-ink">
                 <fmt:message key="visit.schedule.heading">
                     <fmt:param value="${selectedDay}" />
                 </fmt:message>
@@ -136,17 +136,17 @@
                 <c:otherwise>
                     <div class="space-y-4">
                         <c:forEach var="visit" items="${visits}">
-                            <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                            <article class="ig-card p-5 space-y-4">
                                 <div class="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <div class="flex items-center gap-2.5">
-                                            <h3 class="text-base font-bold text-slate-900">
+                                            <h3 class="text-base font-medium text-ink">
                                                 #<c:out value="${visit.id()}" /> &bull;
                                                 <fmt:message key="visit.card.property" /> #<c:out value="${visit.bienId()}" />
                                             </h3>
                                             <ui:badge status="${visit.statut()}" />
                                         </div>
-                                        <p class="mt-1 text-sm text-slate-600">
+                                        <p class="mt-1 text-sm text-ink-secondary">
                                             <c:out value="${visit.dateDebut()}" /> &rarr; <c:out value="${visit.dateFin()}" />
                                             &bull; <fmt:message key="visit.card.candidate" /> #<c:out value="${visit.candidatId()}" />
                                         </p>
@@ -158,7 +158,7 @@
                                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                                             <input type="hidden" name="day" value="${fn:escapeXml(selectedDay)}" />
                                             <button type="submit"
-                                                    class="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-800 hover:bg-rose-100">
+                                                    class="rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800 hover:bg-rose-100">
                                                 <fmt:message key="visit.action.cancel" />
                                             </button>
                                         </form>
@@ -166,11 +166,11 @@
                                 </div>
 
                                 <c:if test="${visit.statut() == 'PLANIFIEE' || visit.statut() == 'CONFIRMEE'}">
-                                    <div class="grid grid-cols-1 gap-4 border-t border-slate-100 pt-4 lg:grid-cols-2">
+                                    <div class="grid grid-cols-1 gap-4 border-t border-line pt-4 lg:grid-cols-2">
                                         <form method="post" action="${ctx}/agent/visites/${visit.id()}/creneau"
-                                              class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                              class="space-y-3 rounded-xl border border-line bg-raised p-4">
                                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
-                                            <h4 class="text-xs font-bold uppercase tracking-wide text-slate-700">
+                                            <h4 class="text-xs font-medium text-ink-secondary">
                                                 <fmt:message key="visit.action.reschedule" />
                                             </h4>
                                             <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -182,22 +182,22 @@
                                                           value="11:45" required="true" />
                                             </div>
                                             <button type="submit"
-                                                    class="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">
+                                                    class="ig-btn-secondary-sm">
                                                 <fmt:message key="visit.action.reschedule_submit" />
                                             </button>
                                         </form>
 
                                         <form method="post" action="${ctx}/agent/visites/${visit.id()}/compte-rendu"
-                                              class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                                              class="space-y-3 rounded-xl border border-line bg-raised p-4">
                                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                                             <input type="hidden" name="day" value="${fn:escapeXml(selectedDay)}" />
-                                            <label for="report-${visit.id()}" class="block text-xs font-bold uppercase tracking-wide text-slate-700">
+                                            <label for="report-${visit.id()}" class="block text-xs font-medium text-ink-secondary">
                                                 <c:out value="${lblReport}" />
                                             </label>
                                             <textarea id="report-${visit.id()}" name="compteRendu" rows="2" maxlength="5000" required="required"
-                                                      class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600"></textarea>
+                                                      class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink focus:border-accent"></textarea>
                                             <button type="submit"
-                                                    class="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                                                    class="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800">
                                                 <fmt:message key="visit.action.complete_submit" />
                                             </button>
                                         </form>

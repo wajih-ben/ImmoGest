@@ -1,5 +1,9 @@
 (function () {
-  function deriveClerkScriptSrc(publishableKey) {
+  /** Clerk Core 3: clerk-js@6 + @clerk/ui (see clerk.com/docs/quickstarts/javascript). */
+  const CLERK_JS_MAJOR = "6";
+  const CLERK_UI_MAJOR = "1";
+
+  function deriveClerkFrontendHost(publishableKey) {
     if (!publishableKey) {
       return null;
     }
@@ -8,14 +12,39 @@
       return null;
     }
     try {
-      const decoded = atob(parts[2]).replace(/\$/g, "").trim();
+      let decoded = atob(parts[2]);
+      if (decoded.endsWith("$")) {
+        decoded = decoded.slice(0, -1);
+      }
+      decoded = decoded.trim();
       if (!decoded || !/^[a-z0-9.-]+$/i.test(decoded)) {
         return null;
       }
-      return "https://" + decoded + "/npm/@clerk/clerk-js@5/dist/clerk.browser.js";
+      return decoded;
     } catch (_err) {
       return null;
     }
+  }
+
+  function loadScript(src, attributes) {
+    return new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.async = true;
+      script.crossOrigin = "anonymous";
+      script.src = src;
+      if (attributes) {
+        Object.keys(attributes).forEach(function (key) {
+          script.setAttribute(key, attributes[key]);
+        });
+      }
+      script.onload = function () {
+        resolve();
+      };
+      script.onerror = function () {
+        reject(new Error("Failed to load script: " + src));
+      };
+      document.head.appendChild(script);
+    });
   }
 
   function showLoadError(mount) {
@@ -24,7 +53,7 @@
     mount.textContent = msg;
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", function () {
     const mount = document.getElementById("clerk-sign-in");
     if (!mount) {
       return;
@@ -36,42 +65,42 @@
       return;
     }
 
-    const scriptSrc = deriveClerkScriptSrc(publishableKey);
-    if (!scriptSrc) {
+    const host = deriveClerkFrontendHost(publishableKey);
+    if (!host) {
       showLoadError(mount);
       return;
     }
 
-    const script = document.createElement("script");
-    script.async = true;
-    script.crossOrigin = "anonymous";
-    script.dataset.clerkPublishableKey = publishableKey;
-    script.src = scriptSrc;
+    const uiSrc = "https://" + host + "/npm/@clerk/ui@" + CLERK_UI_MAJOR + "/dist/ui.browser.js";
+    const clerkSrc =
+      "https://" + host + "/npm/@clerk/clerk-js@" + CLERK_JS_MAJOR + "/dist/clerk.browser.js";
 
-    script.onerror = () => showLoadError(mount);
-
-    script.onload = async () => {
-      try {
+    loadScript(uiSrc)
+      .then(function () {
+        return loadScript(clerkSrc, { "data-clerk-publishable-key": publishableKey });
+      })
+      .then(async function () {
         if (!window.Clerk) {
           showLoadError(mount);
           return;
         }
-        await window.Clerk.load();
+        await window.Clerk.load({
+          ui: { ClerkUI: window.__internal_ClerkUICtor },
+        });
 
-        if (window.Clerk.user) {
+        if (window.Clerk.isSignedIn) {
           if (serverAuthenticated) {
             window.location.assign(redirectUrl);
             return;
           }
-          // Server session is unauthenticated (e.g. after /deconnexion); reset stale client session before rendering SignIn.
           await window.Clerk.signOut();
         }
 
         mount.innerHTML = "";
         mount.className = "mt-5 w-full";
         window.Clerk.mountSignIn(mount, {
-          afterSignInUrl: redirectUrl,
-          afterSignUpUrl: redirectUrl,
+          fallbackRedirectUrl: redirectUrl,
+          signUpFallbackRedirectUrl: redirectUrl,
           appearance: {
             variables: {
               colorPrimary: "#4338ca",
@@ -82,21 +111,35 @@
               colorInputText: "#0f172a",
               colorDanger: "#be123c",
               borderRadius: "0.625rem",
-              fontFamily: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
+              fontFamily: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif',
             },
             elements: {
               rootBox: { width: "100%", maxWidth: "100%" },
-              cardBox: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "1px solid #e2e8f0", borderRadius: "1rem" },
-              card: { width: "100%", maxWidth: "100%", boxShadow: "none", border: "none", backgroundColor: "#ffffff" },
-              formButtonPrimary: { backgroundColor: "#4338ca", fontWeight: "600", boxShadow: "none" }
-            }
-          }
+              cardBox: {
+                width: "100%",
+                maxWidth: "100%",
+                boxShadow: "none",
+                border: "1px solid #e2e8f0",
+                borderRadius: "1rem",
+              },
+              card: {
+                width: "100%",
+                maxWidth: "100%",
+                boxShadow: "none",
+                border: "none",
+                backgroundColor: "#ffffff",
+              },
+              formButtonPrimary: {
+                backgroundColor: "#4338ca",
+                fontWeight: "500",
+                boxShadow: "none",
+              },
+            },
+          },
         });
-      } catch (_err) {
+      })
+      .catch(function () {
         showLoadError(mount);
-      }
-    };
-
-    document.head.appendChild(script);
+      });
   });
 })();

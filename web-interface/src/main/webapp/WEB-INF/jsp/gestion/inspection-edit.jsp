@@ -18,18 +18,18 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <h1 class="text-2xl font-medium tracking-tight text-ink">
                         <fmt:message key="inspection.edit.title" /> #<c:out value="${inspection.id()}" />
                     </h1>
                     <ui:badge status="${inspection.typeEdl()}" />
                 </div>
-                <p class="mt-1 text-sm text-slate-600">
+                <p class="mt-1 text-sm text-ink-secondary">
                     <fmt:message key="lease.detail.title" /> #<c:out value="${inspection.bailId()}" />
                     &bull; <fmt:message key="property.detail.version" />: <c:out value="${inspection.bailVersion()}" />
                 </p>
             </div>
             <a href="${ctx}/gestion/baux/${inspection.bailId()}/etats-des-lieux"
-               class="inline-flex items-center self-start rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+               class="ig-btn-secondary self-start">
                 <fmt:message key="inspection.page.title" />
             </a>
         </div>
@@ -49,7 +49,7 @@
         </c:if>
 
         <form method="post" action="${ctx}/gestion/baux/${inspection.bailId()}/etats-des-lieux/${inspection.id()}"
-              class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+              class="ig-card p-6 space-y-5">
             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
             <input type="hidden" name="expectedBailVersion" value="${fn:escapeXml(formValues['expectedBailVersion'])}" />
 
@@ -59,31 +59,31 @@
             </div>
 
             <div class="space-y-1.5">
-                <label for="edit-edl-obs" class="block text-sm font-semibold text-slate-800">
+                <label for="edit-edl-obs" class="block text-sm font-medium text-ink">
                     <fmt:message key="inspection.field.observations" />
                 </label>
                 <textarea id="edit-edl-obs" name="observations" rows="2" maxlength="5000"
-                          class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-600"><c:out value="${formValues['observations']}" /></textarea>
+                          class="block w-full rounded-lg border border-line px-3 py-2 text-sm text-ink focus:border-accent"><c:out value="${formValues['observations']}" /></textarea>
             </div>
 
             <ui:inspectionLines lines="${lines}" />
 
             <button type="submit"
-                    class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                    class="ig-btn-primary">
                 <fmt:message key="inspection.edit.submit" />
             </button>
         </form>
 
-        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-wrap items-center gap-3">
+        <div class="ig-card p-6 flex flex-wrap items-center gap-3">
             <form method="post" action="${ctx}/gestion/baux/${inspection.bailId()}/etats-des-lieux/${inspection.id()}/pdf">
                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                 <button type="submit"
-                        class="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">
+                        class="inline-flex items-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
                     <fmt:message key="inspection.pdf.generate" />
                 </button>
             </form>
             <a href="${ctx}/gestion/documents/edl/${inspection.id()}/pdf"
-               class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+               class="ig-btn-secondary">
                 <fmt:message key="inspection.pdf.download" />
             </a>
         </div>

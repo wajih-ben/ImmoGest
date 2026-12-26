@@ -13,7 +13,7 @@
     <div class="mx-auto max-w-xl py-8">
         <ui:emptyState title="${pageTitle}" description="${pageDetail}" variant="error">
             <a href="${pageContext.request.contextPath}/accueil"
-               class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+               class="ig-btn-primary">
                 <fmt:message key="error.back_home" />
             </a>
         </ui:emptyState>

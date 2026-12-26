@@ -66,20 +66,22 @@ Toute l'analyse fonctionnelle, technique et organisationnelle est disponible dan
 
 ## Démarrage rapide *(après `git clone`)*
 
-1. Lancer le script de setup (utilise le JDK et Maven déjà installés sur le PC, prépare les dossiers locaux et vérifie le build) :
+1. **Setup initial** (JDK, dossiers `data/`, copie `.env.local`, build Maven, RabbitMQ optionnel) :
    ```powershell
    .\scripts\setup.ps1
    ```
-2. Placer le fichier `.env.local` fourni par l'équipe à la racine (modèle dans [`.env.example`](.env.example)).
-3. Compiler / lancer le cœur Jakarta EE sur WildFly 31+ :
+2. Compléter **`.env.local`** à partir de [`.env.example`](.env.example) : Neon (`immogest_core` + bases E3), Clerk, MongoDB, `BROKER_*`, chemins d'upload.
+3. **Plateforme locale complète** (E1 WildFly :8080 + E3 + console test :5500) :
    ```powershell
-   .\scripts\clean-build.ps1
+   .\scripts\start-all.ps1 -All
+   ```
+4. **E1 seul** (cœur + WAR `immogest`) :
+   ```powershell
    .\scripts\start-wildfly.ps1
    ```
-4. *(Infrastructure complète)* Lancer l'ensemble de la plateforme :
-   ```bash
-   docker compose up -d
-   ```
+5. Guide détaillé : [`scripts/SETUP.md`](scripts/SETUP.md) — WildFly/JMS/JNDI : [`security-devops/wildfly/README.md`](security-devops/wildfly/README.md).
+
+*(Docker Compose)* reste optionnel si l'équipe le fournit ; le parcours officiel de l'équipe utilise Neon + RabbitMQ local + scripts PowerShell.
 
 ---
 
@@ -93,6 +95,8 @@ Toute l'analyse fonctionnelle, technique et organisationnelle est disponible dan
 - `PROPRIETAIRE` — Suivi de ses biens, loyers encaissés, relevés et validation des devis
 - `COMPTABLE` — Appels de loyers, quittances, relances et reversements
 - `LOCATAIRE` — Candidature, signature de bail, paiement, incidents et messagerie
+
+Premier compte **`ADMIN`** (Clerk + ligne `utilisateur` Neon) : `.\scripts\bootstrap-admin.ps1 -Email <votre-email> -ApplySql` — détail dans [`scripts/SETUP.md`](scripts/SETUP.md).
 
 ---
 

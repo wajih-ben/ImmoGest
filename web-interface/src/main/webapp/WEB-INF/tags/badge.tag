@@ -13,10 +13,10 @@
         <c:set var="badgeClasses" value="border-rose-200 bg-rose-50 text-rose-800" />
     </c:when>
     <c:otherwise>
-        <c:set var="badgeClasses" value="border-slate-200 bg-slate-100 text-slate-800" />
+        <c:set var="badgeClasses" value="border-line bg-raised text-ink" />
     </c:otherwise>
 </c:choose>
 
-<span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeClasses}">
+<span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClasses}">
     <c:out value="${status}" />
 </span>

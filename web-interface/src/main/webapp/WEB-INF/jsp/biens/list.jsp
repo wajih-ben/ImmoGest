@@ -23,6 +23,7 @@
 <fmt:message key="biens.filter.loyer_max" var="lblLoyerMax" />
 <fmt:message key="biens.empty.title" var="emptyTitle" />
 <fmt:message key="biens.empty.description" var="emptyDesc" />
+<fmt:message key="biens.status.available" var="statusAvailable" />
 
 <c:if test="${not empty fieldErrors['ville']}"><fmt:message key="${fieldErrors['ville']}" var="errVille" /></c:if>
 <c:if test="${not empty fieldErrors['quartier']}"><fmt:message key="${fieldErrors['quartier']}" var="errQuartier" /></c:if>
@@ -34,41 +35,34 @@
 
 <ui:layout title="${pageTitle}">
     <section class="space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-3xl font-medium tracking-tight text-ink">
                     <fmt:message key="biens.title" />
                 </h1>
-                <p class="mt-1 text-sm text-slate-600">
+                <p class="mt-1 text-sm text-ink-secondary">
                     <fmt:message key="biens.subtitle" />
                 </p>
             </div>
-            <span class="inline-flex items-center self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+            <p class="text-sm text-ink-muted">
                 <fmt:message key="biens.public_notice" />
-            </span>
+            </p>
         </div>
 
         <c:if test="${hasValidationError}">
             <div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">
                 <fmt:message key="biens.error.banner" />
                 <c:if test="${not empty fieldErrors['pageSize'] || not empty fieldErrors['page']}">
-                    <span class="block mt-1 text-xs"><fmt:message key="biens.error.invalid_pagination" /></span>
+                    <span class="mt-1 block text-xs"><fmt:message key="biens.error.invalid_pagination" /></span>
                 </c:if>
             </div>
         </c:if>
 
         <form method="get" action="${ctx}/biens" aria-labelledby="filter-heading"
-              class="ig-card p-5 sm:p-6 space-y-5">
-            <div class="flex items-center gap-2.5">
-                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700" aria-hidden="true">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8v6l-4 2v-8L3 4Z" />
-                    </svg>
-                </span>
-                <h2 id="filter-heading" class="text-base font-bold text-slate-900">
-                    <fmt:message key="biens.filter.heading" />
-                </h2>
-            </div>
+              class="ig-card space-y-5 p-5 sm:p-6">
+            <h2 id="filter-heading" class="text-base font-medium text-ink">
+                <fmt:message key="biens.filter.heading" />
+            </h2>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <ui:field id="filter-ville" name="ville" label="${lblVille}"
@@ -81,11 +75,11 @@
                           value="${filters['type']}" placeholder="${phType}" helpText="${helpType}" error="${errType}" />
 
                 <div class="space-y-1.5">
-                    <label for="filter-page-size" class="block text-sm font-semibold text-slate-800">
+                    <label for="filter-page-size" class="block text-sm font-medium text-ink">
                         <fmt:message key="biens.filter.page_size" />
                     </label>
                     <select id="filter-page-size" name="pageSize"
-                            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-600">
+                            class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink">
                         <option value="10" <c:if test="${filters['pageSize'] == '10'}">selected="selected"</c:if>>10</option>
                         <option value="20" <c:if test="${empty filters['pageSize'] || filters['pageSize'] == '20'}">selected="selected"</c:if>>20</option>
                         <option value="50" <c:if test="${filters['pageSize'] == '50'}">selected="selected"</c:if>>50</option>
@@ -118,8 +112,8 @@
             </div>
         </form>
 
-        <div class="flex items-center justify-between text-sm text-slate-600">
-            <p class="font-medium">
+        <div class="flex items-center justify-between text-sm text-ink-secondary">
+            <p>
                 <fmt:message key="biens.results.count">
                     <fmt:param value="${searchResult.total()}" />
                 </fmt:message>
@@ -129,100 +123,97 @@
         <c:choose>
             <c:when test="${empty searchResult.items()}">
                 <ui:emptyState title="${emptyTitle}" description="${emptyDesc}">
-                    <a href="${ctx}/biens"
-                       class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                    <a href="${ctx}/biens" class="ig-btn-secondary">
                         <fmt:message key="biens.filter.reset" />
                     </a>
                 </ui:emptyState>
             </c:when>
             <c:otherwise>
-                <%-- Vue cartes pour petit ecran --%>
                 <div class="grid grid-cols-1 gap-4 md:hidden">
                     <c:forEach var="bien" items="${searchResult.items()}">
-                        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                        <article class="ig-card space-y-3 p-5">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
-                                    <p class="text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                                    <p class="text-sm text-ink-muted">
                                         <c:out value="${not empty bien.typeCode() ? bien.typeCode() : '-'}" />
                                     </p>
-                                    <h3 class="text-base font-bold text-slate-900">
+                                    <h3 class="ig-ref mt-1 text-sm text-ink">
                                         <c:out value="${bien.reference()}" />
                                     </h3>
                                 </div>
-                                <ui:badge status="DISPONIBLE" />
+                                <span class="text-sm text-ink-secondary"><c:out value="${statusAvailable}" /></span>
                             </div>
-                            <p class="text-sm text-slate-600">
+                            <p class="text-sm text-ink-secondary">
                                 <c:out value="${bien.ville()}" />
                                 <c:if test="${not empty bien.quartier()}">
                                     — <c:out value="${bien.quartier()}" />
                                 </c:if>
                             </p>
-                            <dl class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                            <dl class="grid grid-cols-2 gap-2 border-t border-line pt-3 text-xs text-ink-secondary">
                                 <div>
-                                    <dt class="font-medium text-slate-500"><fmt:message key="biens.col.surface" /></dt>
-                                    <dd class="font-semibold text-slate-900"><c:out value="${bien.surface()}" /> <fmt:message key="biens.unit.sqm" /></dd>
+                                    <dt class="text-ink-muted"><fmt:message key="biens.col.surface" /></dt>
+                                    <dd class="font-medium tabular-nums text-ink"><c:out value="${bien.surface()}" /> <fmt:message key="biens.unit.sqm" /></dd>
                                 </div>
                                 <div>
-                                    <dt class="font-medium text-slate-500"><fmt:message key="biens.col.rooms" /></dt>
-                                    <dd class="font-semibold text-slate-900"><c:out value="${bien.nbPieces()}" /></dd>
+                                    <dt class="text-ink-muted"><fmt:message key="biens.col.rooms" /></dt>
+                                    <dd class="font-medium tabular-nums text-ink"><c:out value="${bien.nbPieces()}" /></dd>
                                 </div>
                                 <div>
-                                    <dt class="font-medium text-slate-500"><fmt:message key="biens.col.rent" /></dt>
-                                    <dd class="font-semibold text-slate-900"><c:out value="${bien.loyerBase()}" /> <fmt:message key="biens.unit.currency" /></dd>
+                                    <dt class="text-ink-muted"><fmt:message key="biens.col.rent" /></dt>
+                                    <dd class="font-medium tabular-nums text-ink"><c:out value="${bien.loyerBase()}" /> <fmt:message key="biens.unit.currency" /></dd>
                                 </div>
                                 <div>
-                                    <dt class="font-medium text-slate-500"><fmt:message key="biens.col.charges" /></dt>
-                                    <dd class="font-semibold text-slate-900"><c:out value="${bien.charges()}" /> <fmt:message key="biens.unit.currency" /></dd>
+                                    <dt class="text-ink-muted"><fmt:message key="biens.col.charges" /></dt>
+                                    <dd class="font-medium tabular-nums text-ink"><c:out value="${bien.charges()}" /> <fmt:message key="biens.unit.currency" /></dd>
                                 </div>
                             </dl>
                         </article>
                     </c:forEach>
                 </div>
 
-                <%-- Vue tableau pour ecran moyen/large --%>
-                <div class="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <div class="hidden overflow-x-auto rounded-2xl border border-line bg-card md:block">
+                    <table class="min-w-full divide-y divide-line text-left text-sm">
+                        <thead class="bg-raised text-sm text-ink-secondary">
                         <tr>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.reference" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.type" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.location" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.surface" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.rooms" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.rent" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.charges" /></th>
-                            <th scope="col" class="px-4 py-3.5"><fmt:message key="biens.col.status" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.reference" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.type" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.location" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.surface" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.rooms" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.rent" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.charges" /></th>
+                            <th scope="col" class="px-4 py-3 font-medium"><fmt:message key="biens.col.status" /></th>
                         </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody class="divide-y divide-line bg-card">
                         <c:forEach var="bien" items="${searchResult.items()}">
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="px-4 py-3.5 font-semibold text-slate-900">
+                            <tr class="hover:bg-raised">
+                                <td class="ig-ref px-4 py-3 text-ink">
                                     <c:out value="${bien.reference()}" />
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3 text-ink-secondary">
                                     <c:out value="${not empty bien.typeCode() ? bien.typeCode() : '-'}" />
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3 text-ink-secondary">
                                     <c:out value="${bien.ville()}" />
                                     <c:if test="${not empty bien.quartier()}">
-                                        <span class="text-slate-400">&bull;</span> <c:out value="${bien.quartier()}" />
+                                        <span class="text-ink-muted">&bull;</span> <c:out value="${bien.quartier()}" />
                                     </c:if>
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3 tabular-nums text-ink-secondary">
                                     <c:out value="${bien.surface()}" /> <fmt:message key="biens.unit.sqm" />
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3 tabular-nums text-ink-secondary">
                                     <c:out value="${bien.nbPieces()}" />
                                 </td>
-                                <td class="px-4 py-3.5 font-semibold text-slate-900">
+                                <td class="px-4 py-3 font-medium tabular-nums text-ink">
                                     <c:out value="${bien.loyerBase()}" /> <fmt:message key="biens.unit.currency" />
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700">
+                                <td class="px-4 py-3 tabular-nums text-ink-secondary">
                                     <c:out value="${bien.charges()}" /> <fmt:message key="biens.unit.currency" />
                                 </td>
-                                <td class="px-4 py-3.5">
-                                    <ui:badge status="DISPONIBLE" />
+                                <td class="px-4 py-3 text-ink-secondary">
+                                    <c:out value="${statusAvailable}" />
                                 </td>
                             </tr>
                         </c:forEach>

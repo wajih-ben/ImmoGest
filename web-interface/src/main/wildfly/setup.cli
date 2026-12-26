@@ -1,19 +1,31 @@
+# Jakarta Security (Clerk JWT HttpAuthenticationMechanism): identities are created at login, not pre-stored in Elytron.
+# Without this, notifyContainerAboutLogin fails with ELY01177 and every authenticated request returns HTTP 500.
+/subsystem=undertow/application-security-domain=other:write-attribute(name=integrated-jaspi, value=false)
+
+# JMS topic metier (E1 producteurs + MDB eligibilite)
 if (outcome != success) of /subsystem=messaging-activemq/server=default/jms-topic=ImmoGestEvents:read-resource
     /subsystem=messaging-activemq/server=default/jms-topic=ImmoGestEvents:add(entries=["java:/jms/topic/ImmoGestEvents"])
 end-if
 
+# File incidents locataires (F-19 sortant E1 -> E3, lorsque le pont RabbitMQ est actif)
+if (outcome != success) of /subsystem=messaging-activemq/server=default/jms-queue=ImmoGestIncidents:read-resource
+    /subsystem=messaging-activemq/server=default/jms-queue=ImmoGestIncidents:add(entries=["java:/jms/queue/immogest.incidents.queue"])
+end-if
+
+# Datasource Neon (variables NEON_CORE_DB_* du processus Maven / WildFly)
 if (outcome != success) of /subsystem=datasources/data-source=ImmoGestDS:read-resource
     data-source add --name=ImmoGestDS --jndi-name=java:jboss/datasources/ImmoGestDS --driver-name=postgresql-42.7.4.jar --connection-url=${env.NEON_CORE_DB_URL} --user-name=${env.NEON_CORE_DB_USER} --password=${env.NEON_CORE_DB_PASSWORD} --jta=true --enabled=true --validate-on-match=true
 end-if
 
+# URLs E3 consommees par E1 (PropertyHistoryIntegrationClient, LeaseIntegrationClient, etc.)
 if (outcome != success) of /subsystem=naming/binding="java:global/immogest/MaintenanceServiceUrl":read-resource
-    /subsystem=naming/binding="java:global/immogest/MaintenanceServiceUrl":add(binding-type=simple, value="http://localhost:8081", class="java.lang.String")
+    /subsystem=naming/binding="java:global/immogest/MaintenanceServiceUrl":add(binding-type=simple, value="${env.MAINTENANCE_SERVICE_BASE_URL}", class="java.lang.String")
 end-if
 
 if (outcome != success) of /subsystem=naming/binding="java:global/immogest/IncidentServiceUrl":read-resource
-    /subsystem=naming/binding="java:global/immogest/IncidentServiceUrl":add(binding-type=simple, value="http://localhost:8082", class="java.lang.String")
+    /subsystem=naming/binding="java:global/immogest/IncidentServiceUrl":add(binding-type=simple, value="${env.INCIDENT_SERVICE_BASE_URL}", class="java.lang.String")
 end-if
 
 if (outcome != success) of /subsystem=naming/binding="java:global/immogest/RentServiceUrl":read-resource
-    /subsystem=naming/binding="java:global/immogest/RentServiceUrl":add(binding-type=simple, value="http://localhost:8083", class="java.lang.String")
+    /subsystem=naming/binding="java:global/immogest/RentServiceUrl":add(binding-type=simple, value="${env.RENT_SERVICE_BASE_URL}", class="java.lang.String")
 end-if

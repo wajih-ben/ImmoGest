@@ -369,7 +369,7 @@ public class AdminConsoleService {
         if (rows.isEmpty()) {
             throw new EntityNotFoundException("User not found");
         }
-        return rows.getFirst();
+        return rows.get(0);
     }
 
     /** RM-08: insert-only audit entry on journal_audit (never update or delete). */

@@ -40,27 +40,27 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <h1 class="text-2xl font-medium tracking-tight text-ink">
                         <c:out value="${bien.reference()}" />
                     </h1>
                     <ui:badge status="${bien.statut()}" />
                 </div>
-                <p class="mt-1 text-sm text-slate-600">
+                <p class="mt-1 text-sm text-ink-secondary">
                     ID #<c:out value="${bien.id()}" /> &bull; <c:out value="${bien.type()}" />
                     &bull; <fmt:message key="property.detail.version" />: <c:out value="${bien.version()}" />
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="${ctx}/gestion/documents?bienId=${bien.id()}"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="doc.nav.link" />
                 </a>
                 <a href="${ctx}/gestion/historique?bienId=${bien.id()}"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="history.nav.link" />
                 </a>
                 <a href="${ctx}/gestion/proprietaires/${bien.proprietaireId()}/mandats"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="owner.list.action.mandates" />
                 </a>
             </div>
@@ -83,7 +83,7 @@
 
         <c:if test="${assignmentDto != null}">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 space-y-1">
-                <p class="font-bold">
+                <p class="font-medium">
                     <fmt:message key="property.assign.success">
                         <fmt:param value="${assignmentDto.candidatureId()}" />
                         <fmt:param value="${assignmentDto.dateLimiteSignature()}" />
@@ -96,11 +96,11 @@
         <c:choose>
             <c:when test="${bien.statut() == 'DISPONIBLE'}">
                 <form method="post" action="${ctx}/gestion/biens/${bien.id()}"
-                      class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+                      class="ig-card p-6 space-y-5">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(formValues['expectedVersion'])}" />
 
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="property.detail.edit_heading" /></h2>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="property.detail.edit_heading" /></h2>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <ui:field id="edit-rue" name="rue" label="${lblRue}" value="${formValues['rue']}" required="true" error="${errRue}" />
                         <ui:field id="edit-ville" name="ville" label="${lblVille}" value="${formValues['ville']}" required="true" error="${errVille}" />
@@ -112,23 +112,23 @@
                         <ui:field id="edit-charges" name="charges" label="${lblCharges}" value="${formValues['charges']}" required="true" error="${errCharges}" />
                     </div>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="property.detail.edit_submit" />
                     </button>
                 </form>
 
                 <form method="post" action="${ctx}/gestion/biens/${bien.id()}/attribution"
-                      class="rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs space-y-4">
+                      class="ig-card p-6 space-y-4">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(bien.version())}" />
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="property.assign.heading" /></h2>
-                    <p class="text-xs text-slate-600"><fmt:message key="property.assign.help" /></p>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="property.assign.heading" /></h2>
+                    <p class="text-xs text-ink-secondary"><fmt:message key="property.assign.help" /></p>
                     <div class="max-w-xs">
                         <ui:field id="assign-cand-id" name="candidatureId" label="${lblAssignCand}" type="number" min="1"
                                   value="" required="true" />
                     </div>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="property.assign.submit" />
                     </button>
                 </form>
@@ -138,21 +138,21 @@
                       class="rounded-2xl border border-rose-200 bg-rose-50/40 p-6 space-y-3">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(bien.version())}" />
-                    <h2 class="text-base font-bold text-rose-900"><fmt:message key="property.detail.archive_heading" /></h2>
+                    <h2 class="text-base font-medium text-rose-900"><fmt:message key="property.detail.archive_heading" /></h2>
                     <p class="text-sm text-rose-800"><fmt:message key="property.detail.archive_help" /></p>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">
+                            class="inline-flex items-center rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white hover:bg-rose-800">
                         <fmt:message key="property.detail.archive_submit" />
                     </button>
                 </form>
             </c:when>
             <c:when test="${bien.statut() == 'RESERVE'}">
                 <form method="post" action="${ctx}/gestion/biens/${bien.id()}/bail"
-                      class="rounded-2xl border border-indigo-200 bg-white p-6 shadow-xs space-y-5">
+                      class="ig-card p-6 space-y-5">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(bien.version())}" />
-                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="property.lease.heading" /></h2>
-                    <p class="text-xs text-slate-600"><fmt:message key="property.lease.help" /></p>
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="property.lease.heading" /></h2>
+                    <p class="text-xs text-ink-secondary"><fmt:message key="property.lease.help" /></p>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         <ui:field id="lease-cand-id" name="candidatureId" label="${lblAssignCand}" type="number" min="1"
                                   value="" required="true" />
@@ -163,13 +163,13 @@
                         <ui:field id="lease-rev" name="indiceRevisionPercent" label="${lblLeaseRev}" value="2.50" required="true" />
                     </div>
                     <button type="submit"
-                            class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-800">
+                            class="ig-btn-primary">
                         <fmt:message key="property.lease.submit" />
                     </button>
                 </form>
             </c:when>
             <c:otherwise>
-                <div role="status" class="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-xs">
+                <div role="status" class="ig-card p-6 text-sm text-ink-secondary">
                     <fmt:message key="property.detail.readonly_notice" />
                 </div>
             </c:otherwise>

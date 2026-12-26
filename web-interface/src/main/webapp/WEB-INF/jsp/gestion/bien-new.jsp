@@ -16,10 +16,10 @@
 <ui:layout title="${pageTitle}">
     <section class="space-y-6">
         <div>
-            <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 class="text-2xl font-medium tracking-tight text-ink">
                 <fmt:message key="property.new.title" />
             </h1>
-            <p class="mt-1 text-sm text-slate-600"><fmt:message key="property.new.subtitle" /></p>
+            <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="property.new.subtitle" /></p>
         </div>
 
         <c:if test="${hasValidationError}">
@@ -32,16 +32,16 @@
         </c:if>
 
         <form method="post" action="${ctx}/gestion/biens/nouveau"
-              class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5">
+              class="ig-card p-6 space-y-5">
             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div class="space-y-1.5">
-                    <label for="prop-owner" class="block text-sm font-semibold text-slate-800">
+                    <label for="prop-owner" class="block text-sm font-medium text-ink">
                         <fmt:message key="property.field.owner" /> <span class="text-rose-600" aria-hidden="true">*</span>
                     </label>
                     <select id="prop-owner" name="proprietaireId" required="required"
-                            class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-600">
+                            class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink focus:border-accent">
                         <option value=""><fmt:message key="property.field.owner_select" /></option>
                         <c:forEach var="owner" items="${owners}">
                             <option value="${owner.id()}" <c:if test="${formValues['proprietaireId'] == owner.id().toString()}">selected="selected"</c:if>>
@@ -62,11 +62,11 @@
 
             <div class="flex flex-wrap items-center gap-3 pt-2">
                 <button type="submit"
-                        class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-800">
+                        class="ig-btn-primary">
                     <fmt:message key="property.new.submit" />
                 </button>
                 <a href="${ctx}/gestion/proprietaires"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                   class="ig-btn-secondary">
                     <fmt:message key="ui.confirm.cancel" />
                 </a>
             </div>

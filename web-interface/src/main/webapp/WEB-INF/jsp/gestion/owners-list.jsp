@@ -16,13 +16,13 @@
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="owner.list.title" />
                 </h1>
-                <p class="mt-1 text-sm text-slate-600"><fmt:message key="owner.list.subtitle" /></p>
+                <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="owner.list.subtitle" /></p>
             </div>
             <a href="${ctx}/gestion/proprietaires/nouveau"
-               class="inline-flex items-center self-start rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-800">
+               class="ig-btn-primary self-start">
                 <fmt:message key="nav.owners_new" />
             </a>
         </div>
@@ -31,15 +31,15 @@
             <c:when test="${empty ownerPage.items()}">
                 <ui:emptyState title="${emptyTitle}" description="${emptyDesc}">
                     <a href="${ctx}/gestion/proprietaires/nouveau"
-                       class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                       class="ig-btn-primary">
                         <fmt:message key="nav.owners_new" />
                     </a>
                 </ui:emptyState>
             </c:when>
             <c:otherwise>
-                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
-                    <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <div class="overflow-x-auto rounded-2xl border border-line bg-card">
+                    <table class="min-w-full divide-y divide-line text-left text-sm">
+                        <thead class="bg-raised text-xs font-medium text-ink-secondary">
                         <tr>
                             <th scope="col" class="px-4 py-3.5">ID</th>
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="owner.list.col.name" /></th>
@@ -47,21 +47,21 @@
                             <th scope="col" class="px-4 py-3.5 text-right"><fmt:message key="owner.list.col.actions" /></th>
                         </tr>
                         </thead>
-                        <tbody class="divide-y divide-slate-100 bg-white">
+                        <tbody class="divide-y divide-line bg-card">
                         <c:forEach var="owner" items="${ownerPage.items()}">
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="px-4 py-3.5 font-mono text-xs text-slate-600">#<c:out value="${owner.id()}" /></td>
-                                <td class="px-4 py-3.5 font-semibold text-slate-900">
+                            <tr class="hover:bg-raised">
+                                <td class="px-4 py-3.5 font-mono text-xs text-ink-secondary">#<c:out value="${owner.id()}" /></td>
+                                <td class="px-4 py-3.5 font-medium text-ink">
                                     <c:out value="${owner.prenom()}" /> <c:out value="${owner.nom()}" />
                                 </td>
-                                <td class="px-4 py-3.5 text-slate-700"><c:out value="${owner.email()}" /></td>
+                                <td class="px-4 py-3.5 text-ink-secondary"><c:out value="${owner.email()}" /></td>
                                 <td class="px-4 py-3.5 text-right space-x-2 whitespace-nowrap">
                                     <a href="${ctx}/gestion/proprietaires/${owner.id()}/mandats"
-                                       class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                                       class="ig-btn-secondary-sm">
                                         <fmt:message key="owner.list.action.mandates" />
                                     </a>
                                     <a href="${ctx}/gestion/biens/nouveau?proprietaireId=${owner.id()}"
-                                       class="inline-flex items-center rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800">
+                                       class="ig-btn-primary-sm">
                                         <fmt:message key="owner.list.action.add_property" />
                                     </a>
                                 </td>

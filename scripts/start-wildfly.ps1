@@ -2,6 +2,7 @@
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 Push-Location $ProjectRoot
+. "$PSScriptRoot\load-env.ps1"
 . "$PSScriptRoot\resolve-tools.ps1"
 
 function Test-TcpPort {
@@ -30,21 +31,13 @@ try {
     $mvnCmd = $tools.MavenCommand
     $releaseArg = "-Dmaven.compiler.release=$($tools.CompilerRelease)"
 
-    foreach ($envPath in @('.env', '.env.local')) {
-        if (Test-Path -LiteralPath $envPath) {
-            Write-Host "=== Chargement de $envPath ===" -ForegroundColor Cyan
-            Get-Content -LiteralPath $envPath -Encoding UTF8 | ForEach-Object {
-                $line = $_.Trim().TrimStart([char]0xFEFF)
-                if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
-                    $parts = $line -split '=', 2
-                    $key = $parts[0].Trim()
-                    $val = $parts[1].Trim().Trim('"').Trim("'")
-                    if ($key) { [Environment]::SetEnvironmentVariable($key, $val, 'Process') }
-                }
-            }
-        } else {
-            Write-Host "ATTENTION : $envPath introuvable." -ForegroundColor Yellow
-        }
+    Import-ImmoGestEnv -RepoRoot $ProjectRoot
+    Initialize-ImmoGestEnvDefaults
+    Ensure-ImmoGestDataDirs -RepoRoot $ProjectRoot
+    $uploadDir = [Environment]::GetEnvironmentVariable("UPLOAD_STORAGE_DIR", "Process")
+    if ($uploadDir -and -not [System.IO.Path]::IsPathRooted($uploadDir)) {
+        $resolved = Join-Path $ProjectRoot ($uploadDir -replace "^\./", "")
+        [Environment]::SetEnvironmentVariable("UPLOAD_STORAGE_DIR", $resolved, "Process")
     }
 
     Write-Host "`n=== Verification des services externes ===" -ForegroundColor Cyan

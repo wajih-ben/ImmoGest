@@ -36,6 +36,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'load-env.ps1')
+. (Join-Path $PSScriptRoot 'resolve-tools.ps1')
 $StateDir = Join-Path $ProjectRoot "data\run-all"
 $LogDir = Join-Path $StateDir "logs"
 $StateFile = Join-Path $StateDir "processes.json"
@@ -247,35 +249,21 @@ function Stop-AllComponents {
 
 function Import-EnvFile {
     if ($script:envLoaded) { return }
-    $baseEnvPath = Join-Path $ProjectRoot '.env'
-    $paths = @($baseEnvPath)
-    if ([System.IO.Path]::GetFullPath($EnvFilePath) -ne [System.IO.Path]::GetFullPath($baseEnvPath)) {
-        $paths += $EnvFilePath
+    Import-ImmoGestEnv -RepoRoot $ProjectRoot -ExtraFiles @($EnvFilePath)
+    Initialize-ImmoGestEnvDefaults
+    Ensure-ImmoGestDataDirs -RepoRoot $ProjectRoot
+    $uploadDir = [Environment]::GetEnvironmentVariable("UPLOAD_STORAGE_DIR", "Process")
+    if ($uploadDir -and -not [System.IO.Path]::IsPathRooted($uploadDir)) {
+        $resolved = Join-Path $ProjectRoot ($uploadDir -replace "^\./", "")
+        [Environment]::SetEnvironmentVariable("UPLOAD_STORAGE_DIR", $resolved, "Process")
     }
-    foreach ($path in $paths) {
-        Write-Host "=== Chargement de $path ===" -ForegroundColor Cyan
-        if (Test-Path -LiteralPath $path) {
-            Get-Content -LiteralPath $path -Encoding UTF8 | ForEach-Object {
-                $line = $_.Trim().TrimStart([char]0xFEFF)
-                if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
-                    $parts = $line -split '=', 2
-                    $key = $parts[0].Trim()
-                    $val = $parts[1].Trim().Trim('"').Trim("'")
-                    if ($key) { [Environment]::SetEnvironmentVariable($key, $val, 'Process') }
-                }
-            }
-            Write-Host "  [OK] Variables chargees dans le processus courant." -ForegroundColor Green
-        } else {
-            Write-Host "  [ATTENTION] Fichier introuvable : $path" -ForegroundColor Yellow
-        }
-    }
+    Write-Host "  [OK] Variables et defauts charges." -ForegroundColor Green
     $script:envLoaded = $true
 }
 
 function Initialize-Runtime {
     if ($script:runtimeReady) { return }
     Import-EnvFile
-    . (Join-Path $PSScriptRoot 'resolve-tools.ps1')
     $tools = Initialize-ImmoGestTools -RepoRoot $ProjectRoot
     if (-not $tools.SelectedJdk) { throw "Aucun JDK detecte. Lancez .\scripts\setup.ps1" }
     $script:mvnCmd = $tools.MavenCommand
@@ -308,8 +296,10 @@ function Test-Preflight {
         }
     }
     if ($IncludeE1) {
-        if (-not $requiredBy.ContainsKey('NEON_CORE_DB_URL')) { $requiredBy['NEON_CORE_DB_URL'] = @() }
-        $requiredBy['NEON_CORE_DB_URL'] += 'e1-wildfly'
+        foreach ($var in @('NEON_CORE_DB_URL', 'NEON_CORE_DB_USER', 'NEON_CORE_DB_PASSWORD')) {
+            if (-not $requiredBy.ContainsKey($var)) { $requiredBy[$var] = @() }
+            $requiredBy[$var] += 'e1-wildfly'
+        }
     }
     if ($requiredBy.Count -eq 0) { return 0 }
     Write-Host "=== Verification des variables d'environnement ===" -ForegroundColor Cyan
@@ -334,16 +324,48 @@ function Test-Preflight {
     return $warnings
 }
 
+function Test-E3BytecodeNeedsRebuild {
+    param([object[]]$Services)
+    $runtimeMajor = Get-JavaMajorVersion -JavaExe $script:javaExe
+    $maxClass = Get-MaxClassFileVersionForJavaMajor -JavaMajor $runtimeMajor
+    if ($maxClass -le 0) { return $false }
+
+    foreach ($svc in $Services) {
+        if (-not $svc.Module -or -not $svc.Main) { continue }
+        $modDir = Join-Path $ProjectRoot "microservices-integration\$($svc.Module)"
+        $classPath = Convert-MainClassToClassFilePath -ModuleDir $modDir -MainClass $svc.Main
+        $classVersion = Get-ClassFileMajorVersion -ClassFilePath $classPath
+        if ($classVersion -gt $maxClass) {
+            $compiledJava = Get-JavaMajorFromClassFileVersion -ClassFileVersion $classVersion
+            Write-Host ("  [WARN] {0} : bytecode Java {1} (class {2}) mais JAVA_HOME est Java {3} (max class {4})." -f `
+                $svc.Name, $compiledJava, $classVersion, $runtimeMajor, $maxClass) -ForegroundColor Yellow
+            return $true
+        }
+    }
+    return $false
+}
+
 function Build-E3Modules {
     param([object[]]$Services)
     $moduleNames = @($Services | ForEach-Object { $_.Module } | Sort-Object -Unique)
     if ($moduleNames.Count -eq 0) { return $true }
     $moduleList = ($moduleNames | ForEach-Object { "microservices-integration/$_" }) -join ','
-    if (-not $SkipBuild) {
-        Write-Host "=== Compilation Maven E3 : $($moduleNames -join ', ') ===" -ForegroundColor Cyan
-        $code = Invoke-Maven -Arguments @('-q', '-pl', $moduleList, 'install', '-DskipTests', $script:releaseArg)
+    $bytecodeMismatch = Test-E3BytecodeNeedsRebuild -Services $Services
+    $doBuild = (-not $SkipBuild) -or $bytecodeMismatch
+    if ($SkipBuild -and $bytecodeMismatch) {
+        Write-Host "=== Recompilation E3 obligatoire (bytecode / JAVA_HOME incompatibles) ===" -ForegroundColor Yellow
+        Write-Host "  Astuce : installez JDK 21 (.\scripts\setup.ps1) ou relancez sans -SkipBuild." -ForegroundColor DarkGray
+    }
+    if ($doBuild) {
+        Write-Host "=== Compilation Maven E3 (clean install) : $($moduleNames -join ', ') ===" -ForegroundColor Cyan
+        $code = Invoke-Maven -Arguments @('-q', '-pl', $moduleList, 'clean', 'install', '-DskipTests', $script:releaseArg)
         if ($code -ne 0) {
             Write-Host "Echec de la compilation E3 (code $code)." -ForegroundColor Red
+            return $false
+        }
+        if (Test-E3BytecodeNeedsRebuild -Services $Services) {
+            Write-Host "Echec : bytecode E3 toujours incompatible avec JAVA_HOME apres compilation." -ForegroundColor Red
+            Write-Host "  Verifiez release Maven ($($script:releaseArg)) et le JDK selectionne par resolve-tools.ps1." -ForegroundColor Yellow
             return $false
         }
     } else {
@@ -533,6 +555,12 @@ function Get-LogFailureHint {
             $tail = @(Get-Content -Path $f -Tail 400 -Encoding UTF8 -ErrorAction Stop)
             for ($i = $tail.Count - 1; $i -ge 0; $i--) {
                 $line = $tail[$i]
+                if ($line -match 'UnsupportedClassVersionError') {
+                    if ($line -match 'class file version (\d+\.\d+)') {
+                        return "bytecode Java trop recent (class $($Matches[1])) pour JAVA_HOME - relancez sans -SkipBuild ou installez JDK 21"
+                    }
+                    return 'bytecode Java trop recent pour JAVA_HOME - relancez sans -SkipBuild ou JDK 21'
+                }
                 if ($line -match 'ClassNotFoundException:\s*(.+)$') { return ('classe manquante: ' + $Matches[1].Trim().Replace('/', '.')) }
                 if ($line -match 'NoClassDefFoundError:\s*(.+)$') { return ('classe manquante: ' + $Matches[1].Trim().Replace('/', '.')) }
                 if ($line -match 'Could not resolve placeholder\s+(.+)$') { return ('variable manquante: ' + $Matches[1].Trim()) }

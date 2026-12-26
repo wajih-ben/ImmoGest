@@ -16,35 +16,35 @@
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 class="text-2xl font-medium tracking-tight text-ink">
                     <fmt:message key="msg.page.title" />
                 </h1>
-                <p class="mt-1 text-sm text-slate-600"><fmt:message key="msg.page.subtitle" /></p>
+                <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="msg.page.subtitle" /></p>
             </div>
         </div>
 
-        <div data-live-notifications class="rounded-2xl border border-indigo-200 bg-white p-5 shadow-xs space-y-2">
-            <h2 class="text-sm font-bold text-slate-900"><fmt:message key="msg.notif.heading" /></h2>
-            <p class="text-xs text-slate-500"><fmt:message key="msg.notif.desc" /></p>
+        <div data-live-notifications class="ig-card p-5 space-y-2">
+            <h2 class="text-sm font-medium text-ink"><fmt:message key="msg.notif.heading" /></h2>
+            <p class="text-xs text-ink-muted"><fmt:message key="msg.notif.desc" /></p>
             <ul data-live-notifications-list aria-live="polite" class="space-y-1.5 text-xs"></ul>
         </div>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5"
+            <section class="ig-card p-6 space-y-5"
                      <c:if test="${selectedResidenceId != null}">data-ws-residence-id="${selectedResidenceId}"</c:if>>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-bold text-slate-900"><fmt:message key="msg.residence.heading" /></h2>
+                    <h2 class="text-lg font-medium text-ink"><fmt:message key="msg.residence.heading" /></h2>
                     <c:if test="${not empty residences}">
                         <form method="get" action="${ctx}/messages" class="flex items-center gap-2">
                             <select name="residenceId" aria-label="Residence"
-                                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800">
+                                    class="rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium text-ink">
                                 <c:forEach var="res" items="${residences}">
                                     <option value="${res.id()}" <c:if test="${selectedResidenceId == res.id()}">selected="selected"</c:if>>
                                         <c:out value="${res.nom()}" /> (<c:out value="${res.ville()}" />)
                                     </option>
                                 </c:forEach>
                             </select>
-                            <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            <button type="submit" class="ig-btn-secondary-sm">
                                 OK
                             </button>
                         </form>
@@ -52,17 +52,17 @@
                 </div>
 
                 <c:if test="${canPostResidence && selectedResidenceId != null}">
-                    <form method="post" action="${ctx}/messages" data-ws-residence-form class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <form method="post" action="${ctx}/messages" data-ws-residence-form class="space-y-3 rounded-xl border border-line bg-raised p-4">
                         <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                         <input type="hidden" name="action" value="postResidence" />
                         <input type="hidden" name="residenceId" value="${selectedResidenceId}" />
                         <ui:field id="res-msg-title" name="titre" label="${lblTitle}" value="" required="true" />
                         <div class="space-y-1">
-                            <label for="res-msg-body" class="block text-sm font-semibold text-slate-800"><fmt:message key="msg.residence.body_field" /></label>
+                            <label for="res-msg-body" class="block text-sm font-medium text-ink"><fmt:message key="msg.residence.body_field" /></label>
                             <textarea id="res-msg-body" name="contenu" rows="2" maxlength="4000" required="required"
-                                      class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"></textarea>
+                                      class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm"></textarea>
                         </div>
-                        <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                        <button type="submit" class="ig-btn-primary-sm">
                             <fmt:message key="msg.residence.publish" />
                         </button>
                     </form>
@@ -71,28 +71,28 @@
                 <div data-residence-feed-list class="space-y-3">
                     <c:choose>
                         <c:when test="${empty residenceMessages}">
-                            <p class="text-sm text-slate-500"><fmt:message key="msg.residence.empty" /></p>
+                            <p class="text-sm text-ink-muted"><fmt:message key="msg.residence.empty" /></p>
                         </c:when>
                         <c:otherwise>
                             <c:forEach var="m" items="${residenceMessages}">
-                                <article class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+                                <article class="rounded-xl border border-line bg-raised p-4 space-y-2">
                                     <div class="flex items-start justify-between gap-2">
                                         <div>
-                                            <h3 class="text-sm font-bold text-slate-900"><c:out value="${m.titre()}" /></h3>
-                                            <p class="text-xs text-slate-500"><c:out value="${m.auteurNom()}" /> &bull; <c:out value="${m.dateEnvoi()}" /></p>
+                                            <h3 class="text-sm font-medium text-ink"><c:out value="${m.titre()}" /></h3>
+                                            <p class="text-xs text-ink-muted"><c:out value="${m.auteurNom()}" /> &bull; <c:out value="${m.dateEnvoi()}" /></p>
                                         </div>
-                                        <span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-800">
+                                        <span class="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-medium text-ink">
                                             <span data-ack-count-for="${m.id()}"><c:out value="${m.nombreAccuses()}" /></span> <fmt:message key="msg.residence.acks" />
                                         </span>
                                     </div>
-                                    <p class="text-sm text-slate-700"><c:out value="${m.contenu()}" /></p>
+                                    <p class="text-sm text-ink-secondary"><c:out value="${m.contenu()}" /></p>
                                     <c:if test="${!m.luParMoi()}">
                                         <form method="post" action="${ctx}/messages">
                                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                                             <input type="hidden" name="action" value="ackResidence" />
                                             <input type="hidden" name="residenceId" value="${selectedResidenceId}" />
                                             <input type="hidden" name="messageId" value="${m.id()}" />
-                                            <button type="submit" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
+                                            <button type="submit" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100">
                                                 <fmt:message key="msg.residence.ack_button" />
                                             </button>
                                         </form>
@@ -104,21 +104,21 @@
                 </div>
             </section>
 
-            <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5"
+            <section class="ig-card p-6 space-y-5"
                      <c:if test="${selectedBailId != null}">data-ws-bail-id="${selectedBailId}"</c:if>>
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-lg font-bold text-slate-900"><fmt:message key="msg.chat.heading" /></h2>
+                    <h2 class="text-lg font-medium text-ink"><fmt:message key="msg.chat.heading" /></h2>
                     <c:if test="${not empty leases}">
                         <form method="get" action="${ctx}/messages" class="flex items-center gap-2">
                             <select name="bailId" aria-label="Bail"
-                                    class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800">
+                                    class="rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-medium text-ink">
                                 <c:forEach var="l" items="${leases}">
                                     <option value="${l.bailId()}" <c:if test="${selectedBailId == l.bailId()}">selected="selected"</c:if>>
                                         <c:out value="${l.reference()}" /> (<c:out value="${l.bienReference()}" />)
                                     </option>
                                 </c:forEach>
                             </select>
-                            <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            <button type="submit" class="ig-btn-secondary-sm">
                                 OK
                             </button>
                         </form>
@@ -133,8 +133,8 @@
                         <input type="text" name="contenu" maxlength="4000" required="required"
                                aria-label="Message"
                                placeholder="<fmt:message key='msg.chat.placeholder' />"
-                               class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600" />
-                        <button type="submit" class="rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                               class="flex-1 rounded-lg border border-line px-3 py-2 text-sm focus:border-accent" />
+                        <button type="submit" class="ig-btn-primary-sm">
                             <fmt:message key="msg.chat.send" />
                         </button>
                     </form>
@@ -143,16 +143,16 @@
                 <div data-chat-messages-list class="space-y-2.5">
                     <c:choose>
                         <c:when test="${empty chatPageDto.items()}">
-                            <p class="text-sm text-slate-500"><fmt:message key="msg.chat.empty" /></p>
+                            <p class="text-sm text-ink-muted"><fmt:message key="msg.chat.empty" /></p>
                         </c:when>
                         <c:otherwise>
                             <c:forEach var="cm" items="${chatPageDto.items()}">
-                                <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm">
-                                    <div class="flex items-center justify-between text-xs text-slate-500">
-                                        <strong class="text-slate-900"><c:out value="${cm.expediteurNom()}" /></strong>
+                                <div class="rounded-xl border border-line bg-raised px-4 py-2.5 text-sm">
+                                    <div class="flex items-center justify-between text-xs text-ink-muted">
+                                        <strong class="text-ink"><c:out value="${cm.expediteurNom()}" /></strong>
                                         <span><c:out value="${cm.dateEnvoi()}" /></span>
                                     </div>
-                                    <p class="mt-1 text-slate-800"><c:out value="${cm.contenu()}" /></p>
+                                    <p class="mt-1 text-ink"><c:out value="${cm.contenu()}" /></p>
                                 </div>
                             </c:forEach>
                         </c:otherwise>

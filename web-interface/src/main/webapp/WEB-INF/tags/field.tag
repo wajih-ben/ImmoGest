@@ -20,7 +20,7 @@
 <c:set var="helpId" value="${id}-help" />
 
 <div class="space-y-1.5">
-    <label for="${fn:escapeXml(id)}" class="block text-sm font-semibold text-slate-800">
+    <label for="${fn:escapeXml(id)}" class="block text-sm font-medium text-ink">
         <c:out value="${label}" />
         <c:if test="${required}">
             <span class="text-rose-600" aria-hidden="true">*</span>
@@ -38,10 +38,10 @@
            <c:if test="${not empty max}">max="${fn:escapeXml(max)}"</c:if>
            <c:if test="${hasError}">aria-invalid="true" aria-describedby="${fn:escapeXml(errorId)}"</c:if>
            <c:if test="${!hasError && not empty helpText}">aria-describedby="${fn:escapeXml(helpId)}"</c:if>
-           class="block w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-xs transition placeholder:text-slate-400 ${hasError ? 'border-rose-500 bg-rose-50/40 focus:border-rose-600' : 'border-slate-300 bg-white focus:border-indigo-600'}" />
+           class="block w-full rounded-lg border px-3 py-2 text-sm text-ink placeholder:text-ink-muted ${hasError ? 'border-rose-500 bg-rose-50' : 'border-line bg-card'}" />
 
     <c:if test="${not empty helpText}">
-        <p id="${fn:escapeXml(helpId)}" class="text-xs text-slate-500">
+        <p id="${fn:escapeXml(helpId)}" class="text-xs text-ink-muted">
             <c:out value="${helpText}" />
         </p>
     </c:if>

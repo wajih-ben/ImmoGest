@@ -41,11 +41,11 @@
               value="${values['reference']}" required="true" placeholder="APT-42" error="${errReference}" />
 
     <div class="space-y-1.5">
-        <label for="prop-subtype" class="block text-sm font-semibold text-slate-800">
+        <label for="prop-subtype" class="block text-sm font-medium text-ink">
             <fmt:message key="property.field.subtype" /> <span class="text-rose-600" aria-hidden="true">*</span>
         </label>
         <select id="prop-subtype" name="type" data-property-subtype-select
-                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-600">
+                class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink">
             <option value="APPARTEMENT" <c:if test="${empty values['type'] || values['type'] == 'APPARTEMENT'}">selected="selected"</c:if>>
                 <fmt:message key="property.subtype.APPARTEMENT" />
             </option>
@@ -62,11 +62,11 @@
     </div>
 
     <div class="space-y-1.5">
-        <label for="prop-type-bien" class="block text-sm font-semibold text-slate-800">
+        <label for="prop-type-bien" class="block text-sm font-medium text-ink">
             <fmt:message key="property.field.type_bien" />
         </label>
         <select id="prop-type-bien" name="typeBienId"
-                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs focus:border-indigo-600">
+                class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink">
             <option value=""><fmt:message key="property.field.type_bien_none" /></option>
             <c:forEach var="pt" items="${propertyTypes}">
                 <option value="${pt.id()}" <c:if test="${values['typeBienId'] == pt.id().toString()}">selected="selected"</c:if>>
@@ -97,49 +97,49 @@
               value="${values['charges']}" required="true" placeholder="150.00" error="${errCharges}" />
 </div>
 
-<div data-subtype-section="APPARTEMENT" class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
-    <h3 class="text-sm font-bold text-slate-800 mb-3"><fmt:message key="property.subtype.APPARTEMENT" /></h3>
+<div data-subtype-section="APPARTEMENT" class="mt-4 rounded-xl border border-line bg-raised p-4">
+    <h3 class="text-sm font-medium text-ink mb-3"><fmt:message key="property.subtype.APPARTEMENT" /></h3>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 items-center">
         <ui:field id="prop-etage" name="etage" label="${lblEtage}" type="number"
                   value="${values['etage']}" error="${errEtage}" />
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 pt-5">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-ink pt-5">
             <input type="checkbox" name="ascenseur" value="true"
                    <c:if test="${values['ascenseur'] == 'true'}">checked="checked"</c:if>
-                   class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                   class="h-4 w-4 rounded border-line text-accent" />
             <span><fmt:message key="property.field.ascenseur" /></span>
         </label>
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 pt-5">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-ink pt-5">
             <input type="checkbox" name="balcon" value="true"
                    <c:if test="${values['balcon'] == 'true'}">checked="checked"</c:if>
-                   class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                   class="h-4 w-4 rounded border-line text-accent" />
             <span><fmt:message key="property.field.balcon" /></span>
         </label>
     </div>
 </div>
 
-<div data-subtype-section="MAISON" class="mt-4 hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
-    <h3 class="text-sm font-bold text-slate-800 mb-3"><fmt:message key="property.subtype.MAISON" /></h3>
+<div data-subtype-section="MAISON" class="mt-4 hidden rounded-xl border border-line bg-raised p-4">
+    <h3 class="text-sm font-medium text-ink mb-3"><fmt:message key="property.subtype.MAISON" /></h3>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
         <ui:field id="prop-jardin" name="surfaceJardin" label="${lblJardin}"
                   value="${values['surfaceJardin']}" error="${errJardin}" />
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 pt-5">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-ink pt-5">
             <input type="checkbox" name="garage" value="true"
                    <c:if test="${values['garage'] == 'true'}">checked="checked"</c:if>
-                   class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                   class="h-4 w-4 rounded border-line text-accent" />
             <span><fmt:message key="property.field.garage" /></span>
         </label>
     </div>
 </div>
 
-<div data-subtype-section="LOCAL" class="mt-4 hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
-    <h3 class="text-sm font-bold text-slate-800 mb-3"><fmt:message key="property.subtype.LOCAL" /></h3>
+<div data-subtype-section="LOCAL" class="mt-4 hidden rounded-xl border border-line bg-raised p-4">
+    <h3 class="text-sm font-medium text-ink mb-3"><fmt:message key="property.subtype.LOCAL" /></h3>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 items-center">
         <ui:field id="prop-activite" name="activiteAutorisee" label="${lblActivite}"
                   value="${values['activiteAutorisee']}" error="${errActivite}" />
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-800 pt-5">
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-ink pt-5">
             <input type="checkbox" name="vitrine" value="true"
                    <c:if test="${values['vitrine'] == 'true'}">checked="checked"</c:if>
-                   class="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                   class="h-4 w-4 rounded border-line text-accent" />
             <span><fmt:message key="property.field.vitrine" /></span>
         </label>
     </div>
