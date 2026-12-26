@@ -4,4 +4,79 @@
          xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
          version="6.0">
     <display-name>ImmoGest</display-name>
+
+    <session-config>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
+
+    <filter>
+        <filter-name>encodingAndCorrelationFilter</filter-name>
+        <filter-class>com.immogest.web.filter.EncodingAndCorrelationFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>securityHeadersFilter</filter-name>
+        <filter-class>com.immogest.web.filter.SecurityHeadersFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>requestLoggingFilter</filter-name>
+        <filter-class>com.immogest.web.filter.RequestLoggingFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>csrfFilter</filter-name>
+        <filter-class>com.immogest.web.filter.CsrfFilter</filter-class>
+    </filter>
+    <filter>
+        <filter-name>roleAuthorizationFilter</filter-name>
+        <filter-class>com.immogest.web.filter.RoleAuthorizationFilter</filter-class>
+    </filter>
+
+    <filter-mapping>
+        <filter-name>encodingAndCorrelationFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>securityHeadersFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>requestLoggingFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>csrfFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+    <filter-mapping>
+        <filter-name>roleAuthorizationFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <welcome-file-list>
+        <welcome-file>accueil</welcome-file>
+    </welcome-file-list>
+
+    <error-page>
+        <error-code>403</error-code>
+        <location>/erreur</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/erreur</location>
+    </error-page>
+    <error-page>
+        <error-code>409</error-code>
+        <location>/erreur</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/erreur</location>
+    </error-page>
+    <error-page>
+        <exception-type>java.lang.Throwable</exception-type>
+        <location>/erreur</location>
+    </error-page>
 </web-app>

@@ -1,0 +1,63 @@
+package com.immogest.web.config;
+
+import java.util.function.Function;
+
+/**
+ * Resolves public and server-side configuration from environment variables or system properties.
+ * Never exposes private keys (such as CLERK_SECRET_KEY) to JSP views or browser scripts.
+ */
+public final class WebAppConfig {
+
+    private final Function<String, String> lookup;
+
+    public WebAppConfig() {
+        this(WebAppConfig::defaultLookup);
+    }
+
+    public WebAppConfig(Function<String, String> lookup) {
+        this.lookup = lookup;
+    }
+
+    private static String defaultLookup(String key) {
+        String sys = System.getProperty(key);
+        if (sys != null && !sys.isBlank()) {
+            return sys.trim();
+        }
+        String env = System.getenv(key);
+        return env != null && !env.isBlank() ? env.trim() : null;
+    }
+
+    public String clerkPublishableKey() {
+        return lookup.apply("CLERK_PUBLISHABLE_KEY");
+    }
+
+    public String clerkIssuerUrl() {
+        String issuer = lookup.apply("CLERK_ISSUER_URL");
+        if (issuer == null) {
+            return null;
+        }
+        return issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
+    }
+
+    public String clerkJwksUrl() {
+        String jwks = lookup.apply("CLERK_JWKS_URL");
+        if (jwks != null) {
+            return jwks;
+        }
+        String issuer = clerkIssuerUrl();
+        return issuer == null ? null : issuer + "/.well-known/jwks.json";
+    }
+
+    public boolean isClerkConfigured() {
+        return clerkPublishableKey() != null;
+    }
+
+    public String clerkFrontendApiOrigin() {
+        String issuer = clerkIssuerUrl();
+        if (issuer == null || !issuer.startsWith("https://")) {
+            return null;
+        }
+        int slashAfterHost = issuer.indexOf('/', "https://".length());
+        return slashAfterHost > 0 ? issuer.substring(0, slashAfterHost) : issuer;
+    }
+}

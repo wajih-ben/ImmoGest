@@ -1,0 +1,42 @@
+@import "tailwindcss" source(none);
+@source "../webapp";
+@source "../java";
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-indigo-600;
+  }
+}
+
+/* Keep Clerk's embedded widget aligned cleanly inside the login card */
+#clerk-sign-in .cl-rootBox {
+  width: 100%;
+  max-width: 100%;
+}
+
+#clerk-sign-in .cl-rootBox .cl-cardBox {
+  width: 100%;
+  max-width: 100%;
+  box-shadow: none;
+  border: 1px solid rgb(226 232 240);
+  border-radius: 1rem;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+#clerk-sign-in .cl-rootBox .cl-card {
+  width: 100%;
+  max-width: 100%;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  background-color: #ffffff;
+}

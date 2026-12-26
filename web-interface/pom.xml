@@ -30,6 +30,19 @@
         </dependency>
 
         <dependency>
+            <groupId>jakarta.servlet.jsp.jstl</groupId>
+            <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+            <version>3.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.17.2</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
         </dependency>
@@ -49,6 +62,46 @@
     <build>
         <finalName>immogest</finalName>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>build-and-verify-tailwind-css</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <exec executable="cmd" osfamily="windows" dir="${project.basedir}" failonerror="true">
+                                    <arg value="/c" />
+                                    <arg value="if exist node_modules npm run build:css" />
+                                </exec>
+                                <exec executable="sh" osfamily="unix" dir="${project.basedir}" failonerror="true">
+                                    <arg value="-c" />
+                                    <arg value="[ -d node_modules ] &amp;&amp; npm run build:css || true" />
+                                </exec>
+                                <fail message="Tailwind CSS output missing: ${project.basedir}/src/main/webapp/assets/css/app.css">
+                                    <condition>
+                                        <not>
+                                            <available file="${project.basedir}/src/main/webapp/assets/css/app.css" type="file" />
+                                        </not>
+                                    </condition>
+                                </fail>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>@{argLine} -javaagent:${settings.localRepository}/net/bytebuddy/byte-buddy-agent/1.14.12/byte-buddy-agent-1.14.12.jar</argLine>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-war-plugin</artifactId>

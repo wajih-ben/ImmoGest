@@ -1,0 +1,14 @@
+{
+  "name": "immogest-web-interface",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Assets Tailwind CSS v4 pour l'interface web ImmoGest (E2)",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}
