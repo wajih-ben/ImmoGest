@@ -89,6 +89,41 @@
                 </article>
             </div>
 
+            <c:if test="${e3Summary != null}">
+                <section aria-labelledby="e3-metrics-heading" class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+                    <h2 id="e3-metrics-heading" class="text-base font-bold text-slate-900"><fmt:message key="dash.e3.title" /></h2>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500"><fmt:message key="dash.e3.interventions" /></p>
+                            <p class="mt-1 text-2xl font-bold text-slate-900">
+                                <c:choose>
+                                    <c:when test="${e3Summary.interventions().available()}"><c:out value="${e3Summary.interventions().totalCount()}" /></c:when>
+                                    <c:otherwise><span class="text-sm font-medium text-slate-500"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
+                                </c:choose>
+                            </p>
+                        </article>
+                        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500"><fmt:message key="dash.e3.incidents" /></p>
+                            <p class="mt-1 text-2xl font-bold text-slate-900">
+                                <c:choose>
+                                    <c:when test="${e3Summary.incidents().available()}"><c:out value="${e3Summary.incidents().totalCount()}" /></c:when>
+                                    <c:otherwise><span class="text-sm font-medium text-slate-500"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
+                                </c:choose>
+                            </p>
+                        </article>
+                        <article class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                            <p class="text-xs font-semibold uppercase tracking-wide text-slate-500"><fmt:message key="dash.e3.rents" /></p>
+                            <p class="mt-1 text-2xl font-bold text-slate-900">
+                                <c:choose>
+                                    <c:when test="${e3Summary.rentSchedules().available()}"><c:out value="${e3Summary.rentSchedules().totalCount()}" /></c:when>
+                                    <c:otherwise><span class="text-sm font-medium text-slate-500"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
+                                </c:choose>
+                            </p>
+                        </article>
+                    </div>
+                </section>
+            </c:if>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
                     <h2 class="text-base font-bold text-slate-900"><fmt:message key="dash.chart.portfolio_status" /></h2>

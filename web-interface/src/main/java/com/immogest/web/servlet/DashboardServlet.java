@@ -7,6 +7,8 @@ import com.immogest.web.dashboard.DashboardExportGenerator;
 import com.immogest.web.dashboard.DashboardReportService;
 import com.immogest.web.dashboard.DashboardReportService.DashboardFilter;
 import com.immogest.web.dashboard.DashboardReportService.DashboardReportDto;
+import com.immogest.web.dashboard.E3DashboardMetricsClient;
+import com.immogest.web.filter.EncodingAndCorrelationFilter;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
@@ -40,6 +42,9 @@ public class DashboardServlet extends HttpServlet {
 
     @EJB
     private DashboardIndicatorsService indicatorsService;
+
+    @EJB
+    private E3DashboardMetricsClient e3MetricsClient;
 
     public DashboardServlet() {
     }
@@ -105,6 +110,11 @@ public class DashboardServlet extends HttpServlet {
                     // Fallback gracefully to DashboardReportDto if async EJB call times out.
                 }
             }
+            if (e3MetricsClient != null) {
+                String jwt = extractJwt(request);
+                String correlationId = String.valueOf(request.getAttribute(EncodingAndCorrelationFilter.ATTR_CORRELATION_ID));
+                request.setAttribute("e3Summary", e3MetricsClient.fetchSummary(jwt, correlationId));
+            }
             request.getRequestDispatcher(VIEW_DASHBOARD).forward(request, response);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);
@@ -153,6 +163,25 @@ public class DashboardServlet extends HttpServlet {
             return view;
         }
         return CurrentUserView.anonymous();
+    }
+
+    private static String extractJwt(HttpServletRequest request) {
+        String auth = request.getHeader("Authorization");
+        if (auth != null && auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            String token = auth.substring(7).trim();
+            if (!token.isEmpty()) {
+                return token;
+            }
+        }
+        if (request.getCookies() != null) {
+            for (var c : request.getCookies()) {
+                if (ClerkJwtAuthenticationMechanism.CLERK_SESSION_COOKIE.equals(c.getName())
+                        && c.getValue() != null && !c.getValue().isBlank()) {
+                    return c.getValue().trim();
+                }
+            }
+        }
+        return null;
     }
 
     private static String capture(Map<String, String> values, String key, String raw) {
