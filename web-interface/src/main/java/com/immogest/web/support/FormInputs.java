@@ -132,6 +132,17 @@ public final class FormInputs {
         }
     }
 
+    public static String email(String field, String raw, boolean required, Map<String, String> errors) {
+        String value = required
+                ? requiredText(field, raw, 150, errors)
+                : optionalText(field, raw, 150, errors);
+        if (value != null && !value.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            errors.put(field, "form.error.invalid_email");
+            return null;
+        }
+        return value;
+    }
+
     public static boolean checkbox(String raw) {
         return "true".equalsIgnoreCase(raw) || "on".equalsIgnoreCase(raw) || "1".equals(raw);
     }

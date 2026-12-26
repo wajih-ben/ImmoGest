@@ -9,7 +9,7 @@
     <c:when test="${status == 'RESERVE' || status == 'PLANIFIEE' || status == 'EN_ATTENTE_SIGNATURE' || status == 'LISTE_ATTENTE' || status == 'BROUILLON' || status == 'USAGE'}">
         <c:set var="badgeClasses" value="border-amber-200 bg-amber-50 text-amber-900" />
     </c:when>
-    <c:when test="${status == 'BLOQUEE_SOLVABILITE' || status == 'ANNULEE' || status == 'REFUSEE' || status == 'EXPIREE' || status == 'RESILIE' || status == 'ARCHIVE' || status == 'DEGRADE'}">
+    <c:when test="${status == 'BLOQUEE_SOLVABILITE' || status == 'ANNULEE' || status == 'REFUSEE' || status == 'EXPIREE' || status == 'RESILIE' || status == 'ARCHIVE' || status == 'DEGRADE' || status == 'INACTIF'}">
         <c:set var="badgeClasses" value="border-rose-200 bg-rose-50 text-rose-800" />
     </c:when>
     <c:otherwise>

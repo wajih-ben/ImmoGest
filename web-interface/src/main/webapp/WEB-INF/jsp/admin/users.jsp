@@ -1,0 +1,342 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
+
+<c:set var="activeLocale" value="${not empty sessionScope['immogest.locale'] ? sessionScope['immogest.locale'] : 'fr'}" />
+<fmt:setLocale value="${activeLocale}" />
+<fmt:setBundle basename="i18n.messages" />
+<c:set var="ctx" value="${pageContext.request.contextPath}" />
+
+<fmt:message key="admin.page.title" var="pageTitle" />
+<fmt:message key="admin.users.empty" var="emptyUsersTitle" />
+<fmt:message key="admin.users.new.clerk_id" var="lblClerkId" />
+<fmt:message key="admin.users.new.login" var="lblLogin" />
+<fmt:message key="admin.users.new.email" var="lblEmail" />
+<fmt:message key="admin.users.new.nom" var="lblNom" />
+<fmt:message key="admin.users.new.prenom" var="lblPrenom" />
+<fmt:message key="admin.users.new.telephone" var="lblTelephone" />
+<fmt:message key="admin.agencies.nom" var="lblAgencyNom" />
+<fmt:message key="admin.agencies.ville" var="lblAgencyVille" />
+<fmt:message key="admin.agencies.adresse" var="lblAgencyAdresse" />
+<fmt:message key="admin.types.code" var="lblTypeCode" />
+<fmt:message key="admin.types.libelle" var="lblTypeLibelle" />
+<fmt:message key="admin.users.confirm_deactivate" var="confirmDeactivateMsg" />
+
+<c:if test="${not empty fieldErrors['keycloakId']}"><fmt:message key="${fieldErrors['keycloakId']}" var="errClerkId" /></c:if>
+<c:if test="${not empty fieldErrors['login']}"><fmt:message key="${fieldErrors['login']}" var="errLogin" /></c:if>
+<c:if test="${not empty fieldErrors['email']}"><fmt:message key="${fieldErrors['email']}" var="errEmail" /></c:if>
+<c:if test="${not empty fieldErrors['nom']}"><fmt:message key="${fieldErrors['nom']}" var="errNom" /></c:if>
+<c:if test="${not empty fieldErrors['prenom']}"><fmt:message key="${fieldErrors['prenom']}" var="errPrenom" /></c:if>
+<c:if test="${not empty fieldErrors['telephone']}"><fmt:message key="${fieldErrors['telephone']}" var="errTelephone" /></c:if>
+<c:if test="${not empty fieldErrors['agencyNom']}"><fmt:message key="${fieldErrors['agencyNom']}" var="errAgencyNom" /></c:if>
+<c:if test="${not empty fieldErrors['agencyVille']}"><fmt:message key="${fieldErrors['agencyVille']}" var="errAgencyVille" /></c:if>
+<c:if test="${not empty fieldErrors['agencyAdresse']}"><fmt:message key="${fieldErrors['agencyAdresse']}" var="errAgencyAdresse" /></c:if>
+<c:if test="${not empty fieldErrors['agencyEmail']}"><fmt:message key="${fieldErrors['agencyEmail']}" var="errAgencyEmail" /></c:if>
+<c:if test="${not empty fieldErrors['typeCode']}"><fmt:message key="${fieldErrors['typeCode']}" var="errTypeCode" /></c:if>
+<c:if test="${not empty fieldErrors['typeLibelle']}"><fmt:message key="${fieldErrors['typeLibelle']}" var="errTypeLibelle" /></c:if>
+
+<ui:layout title="${pageTitle}">
+    <section class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">
+                    <fmt:message key="admin.page.title" />
+                </h1>
+                <p class="mt-1 text-sm text-slate-600">
+                    <fmt:message key="admin.page.subtitle" />
+                </p>
+            </div>
+            <span class="inline-flex items-center self-start rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+                <fmt:message key="admin.clerk.badge" />
+            </span>
+        </div>
+
+        <c:if test="${hasValidationError}">
+            <div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">
+                <fmt:message key="admin.error.banner" />
+                <c:if test="${not empty fieldErrors['role']}">
+                    <span class="block mt-1 text-xs"><fmt:message key="${fieldErrors['role']}" /></span>
+                </c:if>
+            </div>
+        </c:if>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
+            <h2 class="text-base font-bold text-slate-900">
+                <fmt:message key="admin.users.heading" />
+            </h2>
+
+            <c:choose>
+                <c:when test="${empty users}">
+                    <ui:emptyState title="${emptyUsersTitle}" />
+                </c:when>
+                <c:otherwise>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                            <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
+                                <tr>
+                                    <th class="px-4 py-3"><fmt:message key="admin.users.col.user" /></th>
+                                    <th class="px-4 py-3"><fmt:message key="admin.users.col.clerk_id" /></th>
+                                    <th class="px-4 py-3"><fmt:message key="admin.users.col.role" /></th>
+                                    <th class="px-4 py-3"><fmt:message key="admin.users.col.status" /></th>
+                                    <th class="px-4 py-3 text-right"><fmt:message key="admin.users.col.actions" /></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                <c:forEach var="u" items="${users}">
+                                    <tr class="hover:bg-slate-50">
+                                        <td class="px-4 py-3">
+                                            <div class="font-semibold text-slate-900">
+                                                <c:out value="${u.prenom()}" /> <c:out value="${u.nom()}" />
+                                            </div>
+                                            <div class="text-xs text-slate-500">
+                                                <c:out value="${u.login()}" /> &middot; <c:out value="${u.email()}" />
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-3 text-xs font-mono text-slate-600">
+                                            <c:choose>
+                                                <c:when test="${not empty u.keycloakId()}">
+                                                    <c:out value="${u.keycloakId()}" />
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <span class="text-slate-400"><fmt:message key="admin.users.no_clerk_id" /></span>
+                                                </c:otherwise>
+                                            </c:choose>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <form method="post" action="${ctx}/admin/utilisateurs" class="flex flex-wrap items-center gap-2">
+                                                <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                                                <input type="hidden" name="action" value="update-role" />
+                                                <input type="hidden" name="userId" value="${u.id()}" />
+                                                <select name="role" aria-label="${lblNom}"
+                                                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">
+                                                    <c:forEach var="roleItem" items="${allRoles}">
+                                                        <option value="${fn:escapeXml(roleItem)}" <c:if test="${u.role() == roleItem}">selected="selected"</c:if>>
+                                                            <c:out value="${roleItem}" />
+                                                        </option>
+                                                    </c:forEach>
+                                                </select>
+                                                <select name="agenceId"
+                                                        class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700">
+                                                    <option value=""><fmt:message key="admin.users.no_agency" /></option>
+                                                    <c:forEach var="ag" items="${agencies}">
+                                                        <option value="${ag.id()}" <c:if test="${u.agenceId() == ag.id()}">selected="selected"</c:if>>
+                                                            <c:out value="${ag.nom()}" />
+                                                        </option>
+                                                    </c:forEach>
+                                                </select>
+                                                <button type="submit"
+                                                        class="rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800">
+                                                    <fmt:message key="admin.users.save_role" />
+                                                </button>
+                                            </form>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <ui:badge status="${u.actif() ? 'ACTIF' : 'INACTIF'}" />
+                                        </td>
+                                        <td class="px-4 py-3 text-right">
+                                            <form method="post" action="${ctx}/admin/utilisateurs" class="inline">
+                                                <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                                                <input type="hidden" name="action" value="toggle-active" />
+                                                <input type="hidden" name="userId" value="${u.id()}" />
+                                                <input type="hidden" name="actif" value="${u.actif() ? 'false' : 'true'}" />
+                                                <c:choose>
+                                                    <c:when test="${u.actif()}">
+                                                        <button type="submit" data-confirm="${fn:escapeXml(confirmDeactivateMsg)}"
+                                                                class="rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100">
+                                                            <fmt:message key="admin.users.deactivate" />
+                                                        </button>
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <button type="submit"
+                                                                class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
+                                                            <fmt:message key="admin.users.activate" />
+                                                        </button>
+                                                    </c:otherwise>
+                                                </c:choose>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+                            </tbody>
+                        </table>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+
+            <form method="post" action="${ctx}/admin/utilisateurs" class="border-t border-slate-200 pt-5 space-y-4">
+                <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                <input type="hidden" name="action" value="create-user" />
+                <h3 class="text-sm font-bold text-slate-900"><fmt:message key="admin.users.new.heading" /></h3>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <ui:field id="new-user-login" name="login" label="${lblLogin}" required="true"
+                              value="${formValues['login']}" error="${errLogin}" />
+                    <ui:field id="new-user-email" name="email" type="email" label="${lblEmail}" required="true"
+                              value="${formValues['email']}" error="${errEmail}" />
+                    <ui:field id="new-user-prenom" name="prenom" label="${lblPrenom}" required="true"
+                              value="${formValues['prenom']}" error="${errPrenom}" />
+                    <ui:field id="new-user-nom" name="nom" label="${lblNom}" required="true"
+                              value="${formValues['nom']}" error="${errNom}" />
+                    <ui:field id="new-user-clerk-id" name="keycloakId" label="${lblClerkId}"
+                              value="${formValues['keycloakId']}" error="${errClerkId}" />
+                    <ui:field id="new-user-tel" name="telephone" label="${lblTelephone}"
+                              value="${formValues['telephone']}" error="${errTelephone}" />
+                    <div class="space-y-1.5">
+                        <label for="new-user-role" class="block text-sm font-semibold text-slate-800">
+                            <fmt:message key="admin.users.new.role" />
+                        </label>
+                        <select id="new-user-role" name="role"
+                                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                            <c:forEach var="roleItem" items="${allRoles}">
+                                <option value="${fn:escapeXml(roleItem)}" <c:if test="${formValues['role'] == roleItem}">selected="selected"</c:if>>
+                                    <c:out value="${roleItem}" />
+                                </option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="new-user-agency" class="block text-sm font-semibold text-slate-800">
+                            <fmt:message key="admin.users.new.agency" />
+                        </label>
+                        <select id="new-user-agency" name="agenceId"
+                                class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900">
+                            <option value=""><fmt:message key="admin.users.no_agency" /></option>
+                            <c:forEach var="ag" items="${agencies}">
+                                <option value="${ag.id()}"><c:out value="${ag.nom()}" /></option>
+                            </c:forEach>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <button type="submit"
+                            class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                        <fmt:message key="admin.users.new.submit" />
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                <h2 class="text-base font-bold text-slate-900"><fmt:message key="admin.agencies.heading" /></h2>
+                <c:if test="${empty agencies}">
+                    <p class="text-sm text-slate-500"><fmt:message key="admin.agencies.empty" /></p>
+                </c:if>
+                <c:if test="${not empty agencies}">
+                    <ul class="divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+                        <c:forEach var="ag" items="${agencies}">
+                            <li class="px-4 py-2.5 flex items-center justify-between">
+                                <span class="font-semibold text-slate-900"><c:out value="${ag.nom()}" /></span>
+                                <span class="text-xs text-slate-500"><c:out value="${ag.ville()}" /></span>
+                            </li>
+                        </c:forEach>
+                    </ul>
+                </c:if>
+
+                <form method="post" action="${ctx}/admin/agences" class="space-y-3 border-t border-slate-200 pt-4">
+                    <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ui:field id="ag-nom" name="nom" label="${lblAgencyNom}" required="true"
+                                  value="${formValues['agencyNom']}" error="${errAgencyNom}" />
+                        <ui:field id="ag-ville" name="ville" label="${lblAgencyVille}" required="true"
+                                  value="${formValues['agencyVille']}" error="${errAgencyVille}" />
+                    </div>
+                    <ui:field id="ag-adresse" name="adresse" label="${lblAgencyAdresse}" required="true"
+                              value="${formValues['agencyAdresse']}" error="${errAgencyAdresse}" />
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ui:field id="ag-tel" name="telephone" label="${lblTelephone}"
+                                  value="${formValues['agencyTelephone']}" />
+                        <ui:field id="ag-email" name="email" type="email" label="${lblEmail}"
+                                  value="${formValues['agencyEmail']}" error="${errAgencyEmail}" />
+                    </div>
+                    <button type="submit"
+                            class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                        <fmt:message key="admin.agencies.submit" />
+                    </button>
+                </form>
+            </section>
+
+            <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+                <h2 class="text-base font-bold text-slate-900"><fmt:message key="admin.types.heading" /></h2>
+                <c:if test="${empty propertyTypes}">
+                    <p class="text-sm text-slate-500"><fmt:message key="admin.types.empty" /></p>
+                </c:if>
+                <c:if test="${not empty propertyTypes}">
+                    <ul class="divide-y divide-slate-200 rounded-xl border border-slate-200 text-sm">
+                        <c:forEach var="pt" items="${propertyTypes}">
+                            <li class="px-4 py-2.5 flex items-center justify-between">
+                                <span class="font-mono text-xs font-semibold text-indigo-800"><c:out value="${pt.code()}" /></span>
+                                <span class="text-slate-700"><c:out value="${pt.libelle()}" /></span>
+                            </li>
+                        </c:forEach>
+                    </ul>
+                </c:if>
+
+                <form method="post" action="${ctx}/admin/types-bien" class="space-y-3 border-t border-slate-200 pt-4">
+                    <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <ui:field id="type-code" name="code" label="${lblTypeCode}" required="true"
+                                  value="${formValues['typeCode']}" error="${errTypeCode}" />
+                        <ui:field id="type-libelle" name="libelle" label="${lblTypeLibelle}" required="true"
+                                  value="${formValues['typeLibelle']}" error="${errTypeLibelle}" />
+                    </div>
+                    <button type="submit"
+                            class="inline-flex items-center rounded-lg bg-indigo-700 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800">
+                        <fmt:message key="admin.types.submit" />
+                    </button>
+                </form>
+            </section>
+        </div>
+
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900"><fmt:message key="admin.audit.heading" /></h2>
+                    <p class="text-xs text-slate-500"><fmt:message key="admin.audit.subtitle" /></p>
+                </div>
+                <a href="${ctx}/admin/audit/export"
+                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100">
+                    <fmt:message key="admin.audit.export_csv" />
+                </a>
+            </div>
+
+            <c:choose>
+                <c:when test="${empty auditLogs}">
+                    <p class="text-sm text-slate-500"><fmt:message key="admin.audit.empty" /></p>
+                </c:when>
+                <c:otherwise>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="min-w-full divide-y divide-slate-200 text-xs">
+                            <thead class="bg-slate-50 text-left font-semibold uppercase tracking-wide text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.date" /></th>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.actor" /></th>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.action" /></th>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.entity" /></th>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.details" /></th>
+                                    <th class="px-3 py-2.5"><fmt:message key="admin.audit.col.ip" /></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                <c:forEach var="entry" items="${auditLogs}">
+                                    <tr>
+                                        <td class="px-3 py-2 text-slate-500"><c:out value="${entry.dateAction()}" /></td>
+                                        <td class="px-3 py-2 font-semibold text-slate-800"><c:out value="${entry.utilisateurLogin()}" /></td>
+                                        <td class="px-3 py-2"><c:out value="${entry.action()}" /></td>
+                                        <td class="px-3 py-2">
+                                            <c:out value="${entry.entite()}" />
+                                            <c:if test="${entry.entiteId() != null}">#<c:out value="${entry.entiteId()}" /></c:if>
+                                        </td>
+                                        <td class="px-3 py-2 text-slate-700"><c:out value="${entry.details()}" /></td>
+                                        <td class="px-3 py-2 font-mono text-slate-500"><c:out value="${entry.adresseIp()}" /></td>
+                                    </tr>
+                                </c:forEach>
+                            </tbody>
+                        </table>
+                    </div>
+                </c:otherwise>
+            </c:choose>
+        </section>
+    </section>
+</ui:layout>

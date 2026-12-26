@@ -31,6 +31,14 @@ public final class WebAppConfig {
         return lookup.apply("CLERK_PUBLISHABLE_KEY");
     }
 
+    /**
+     * Server-side only secret key for Clerk Backend API calls (F-33 role metadata sync).
+     * Never expose to ServletContext, JSP views, or browser scripts.
+     */
+    public String clerkSecretKey() {
+        return lookup.apply("CLERK_SECRET_KEY");
+    }
+
     public String clerkIssuerUrl() {
         String issuer = lookup.apply("CLERK_ISSUER_URL");
         if (issuer == null) {

@@ -1,0 +1,298 @@
+package com.immogest.web.servlet;
+
+import com.immogest.web.admin.AdminConsoleService;
+import com.immogest.web.admin.AdminConsoleService.AdminActionOutcome;
+import com.immogest.web.admin.AdminConsoleService.UserCreateRequest;
+import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
+import com.immogest.web.security.CurrentUserView;
+import com.immogest.web.security.Role;
+import com.immogest.web.support.FlashMessages;
+import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.WebErrorSupport;
+import jakarta.ejb.EJB;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * F-33 Clerk Administration Console (users, roles, agencies, property types)
+ * and F-34 / RM-08 read-only audit consultation & CSV export, strictly restricted to ADMIN.
+ */
+@WebServlet(urlPatterns = {"/admin/utilisateurs", "/admin/agences", "/admin/types-bien", "/admin/audit/export"})
+public class AdminUsersServlet extends HttpServlet {
+
+    public static final String VIEW_ADMIN = "/WEB-INF/jsp/admin/users.jsp";
+    private static final List<String> ALL_ROLES = List.of(
+            Role.ADMIN,
+            Role.GESTIONNAIRE,
+            Role.AGENT_VISITE,
+            Role.TECHNICIEN,
+            Role.PROPRIETAIRE,
+            Role.COMPTABLE,
+            Role.LOCATAIRE
+    );
+
+    @EJB
+    private AdminConsoleService adminService;
+
+    public AdminUsersServlet() {
+    }
+
+    public AdminUsersServlet(AdminConsoleService adminService) {
+        this.adminService = adminService;
+    }
+
+    @Override
+    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        FlashMessages.consume(request);
+        CurrentUserView user = currentUser(request);
+        if (!user.authenticated()) {
+            response.sendRedirect(request.getContextPath() + "/connexion");
+            return;
+        }
+        if (!user.hasRole(Role.ADMIN)) {
+            WebErrorSupport.handle(request, response, new SecurityException("ADMIN role required"));
+            return;
+        }
+
+        try {
+            if ("/admin/audit/export".equals(request.getServletPath())) {
+                byte[] csv = adminService.exportAuditCsv(user.subject(), user.role(), 200, clientIp(request));
+                response.setContentType("text/csv; charset=UTF-8");
+                response.setHeader("Content-Disposition", "attachment; filename=\"journal-audit-immogest.csv\"");
+                response.setHeader("X-Content-Type-Options", "nosniff");
+                response.setContentLength(csv.length);
+                response.getOutputStream().write(csv);
+                return;
+            }
+            populateReferenceModel(request, user);
+            request.getRequestDispatcher(VIEW_ADMIN).forward(request, response);
+        } catch (RuntimeException ex) {
+            WebErrorSupport.handle(request, response, ex);
+        }
+    }
+
+    @Override
+    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        CurrentUserView user = currentUser(request);
+        if (!user.authenticated()) {
+            response.sendRedirect(request.getContextPath() + "/connexion");
+            return;
+        }
+        if (!user.hasRole(Role.ADMIN)) {
+            WebErrorSupport.handle(request, response, new SecurityException("ADMIN role required"));
+            return;
+        }
+
+        String path = request.getServletPath();
+        Map<String, String> values = new LinkedHashMap<>();
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        try {
+            if ("/admin/agences".equals(path)) {
+                handleCreateAgency(request, response, user, values, errors);
+                return;
+            }
+            if ("/admin/types-bien".equals(path)) {
+                handleCreatePropertyType(request, response, user, values, errors);
+                return;
+            }
+            String action = FormInputs.trimToNull(request.getParameter("action"));
+            if ("update-role".equals(action)) {
+                handleUpdateRole(request, response, user, values, errors);
+                return;
+            }
+            if ("toggle-active".equals(action)) {
+                handleToggleActive(request, response, user, errors);
+                return;
+            }
+            if ("create-user".equals(action)) {
+                handleCreateUser(request, response, user, values, errors);
+                return;
+            }
+            errors.put("global", "form.error.required");
+            forwardWithValidationError(request, response, user, values, errors);
+        } catch (RuntimeException ex) {
+            WebErrorSupport.handle(request, response, ex);
+        }
+    }
+
+    private void handleCreateUser(HttpServletRequest request, HttpServletResponse response,
+                                  CurrentUserView user, Map<String, String> values,
+                                  Map<String, String> errors) throws ServletException, IOException {
+        String keycloakId = capture(values, "keycloakId", request.getParameter("keycloakId"));
+        String login = capture(values, "login", request.getParameter("login"));
+        String email = capture(values, "email", request.getParameter("email"));
+        String nom = capture(values, "nom", request.getParameter("nom"));
+        String prenom = capture(values, "prenom", request.getParameter("prenom"));
+        String telephone = capture(values, "telephone", request.getParameter("telephone"));
+        String role = capture(values, "role", request.getParameter("role"));
+        String agenceRaw = capture(values, "agenceId", request.getParameter("agenceId"));
+
+        String validKeycloakId = FormInputs.optionalText("keycloakId", keycloakId, 100, errors);
+        String validLogin = FormInputs.requiredText("login", login, 100, errors);
+        String validEmail = FormInputs.email("email", email, true, errors);
+        String validNom = FormInputs.requiredText("nom", nom, 100, errors);
+        String validPrenom = FormInputs.requiredText("prenom", prenom, 100, errors);
+        String validTel = FormInputs.optionalText("telephone", telephone, 30, errors);
+        Long agenceId = FormInputs.longId("agenceId", agenceRaw, false, errors);
+
+        String validRole = FormInputs.trimToNull(role);
+        if (validRole == null || !ALL_ROLES.contains(validRole.toUpperCase())) {
+            errors.put("role", "admin.error.invalid_role");
+        } else {
+            validRole = validRole.toUpperCase();
+        }
+
+        if (!errors.isEmpty()) {
+            forwardWithValidationError(request, response, user, values, errors);
+            return;
+        }
+
+        AdminActionOutcome outcome = adminService.createUser(
+                user.subject(), user.role(),
+                new UserCreateRequest(validKeycloakId, validLogin, validEmail, validNom, validPrenom,
+                        validTel, validRole, agenceId),
+                clientIp(request));
+        FlashMessages.success(request,
+                outcome.clerkSynced() ? "admin.flash.user_created" : "admin.flash.user_created_local",
+                null);
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+    }
+
+    private void handleUpdateRole(HttpServletRequest request, HttpServletResponse response,
+                                  CurrentUserView user, Map<String, String> values,
+                                  Map<String, String> errors) throws ServletException, IOException {
+        Long userId = FormInputs.longId("userId", request.getParameter("userId"), true, errors);
+        Long agenceId = FormInputs.longId("agenceId", request.getParameter("agenceId"), false, errors);
+        String roleRaw = FormInputs.trimToNull(request.getParameter("role"));
+        if (roleRaw == null || !ALL_ROLES.contains(roleRaw.toUpperCase())) {
+            errors.put("role", "admin.error.invalid_role");
+        }
+        if (!errors.isEmpty() || userId == null || roleRaw == null) {
+            forwardWithValidationError(request, response, user, values, errors);
+            return;
+        }
+
+        AdminActionOutcome outcome = adminService.updateUserRoleAndAgency(
+                user.subject(), user.role(), userId, roleRaw.toUpperCase(), agenceId, clientIp(request));
+        if (outcome.clerkSynced()) {
+            FlashMessages.success(request, "admin.flash.role_updated_synced", null);
+        } else {
+            FlashMessages.info(request, "admin.flash.role_updated_local", outcome.clerkStatusCode());
+        }
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+    }
+
+    private void handleToggleActive(HttpServletRequest request, HttpServletResponse response,
+                                    CurrentUserView user, Map<String, String> errors)
+            throws ServletException, IOException {
+        Long userId = FormInputs.longId("userId", request.getParameter("userId"), true, errors);
+        boolean actif = "true".equalsIgnoreCase(FormInputs.trimToNull(request.getParameter("actif")));
+        if (!errors.isEmpty() || userId == null) {
+            forwardWithValidationError(request, response, user, Map.of(), errors);
+            return;
+        }
+        adminService.toggleUserActive(user.subject(), user.role(), userId, actif, clientIp(request));
+        FlashMessages.success(request, "admin.flash.status_updated", null);
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+    }
+
+    private void handleCreateAgency(HttpServletRequest request, HttpServletResponse response,
+                                    CurrentUserView user, Map<String, String> values,
+                                    Map<String, String> errors) throws ServletException, IOException {
+        String nom = capture(values, "agencyNom", request.getParameter("nom"));
+        String ville = capture(values, "agencyVille", request.getParameter("ville"));
+        String adresse = capture(values, "agencyAdresse", request.getParameter("adresse"));
+        String tel = capture(values, "agencyTelephone", request.getParameter("telephone"));
+        String emailRaw = capture(values, "agencyEmail", request.getParameter("email"));
+
+        String validNom = FormInputs.requiredText("agencyNom", nom, 150, errors);
+        String validVille = FormInputs.requiredText("agencyVille", ville, 100, errors);
+        String validAdresse = FormInputs.requiredText("agencyAdresse", adresse, 255, errors);
+        String validTel = FormInputs.optionalText("agencyTelephone", tel, 30, errors);
+        String validEmail = FormInputs.email("agencyEmail", emailRaw, false, errors);
+
+        if (!errors.isEmpty()) {
+            forwardWithValidationError(request, response, user, values, errors);
+            return;
+        }
+
+        adminService.createAgency(user.subject(), user.role(),
+                validNom, validVille, validAdresse, validTel, validEmail, clientIp(request));
+        FlashMessages.success(request, "admin.flash.agency_created", null);
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+    }
+
+    private void handleCreatePropertyType(HttpServletRequest request, HttpServletResponse response,
+                                          CurrentUserView user, Map<String, String> values,
+                                          Map<String, String> errors) throws ServletException, IOException {
+        String code = capture(values, "typeCode", request.getParameter("code"));
+        String libelle = capture(values, "typeLibelle", request.getParameter("libelle"));
+
+        String validCode = FormInputs.requiredText("typeCode", code, 50, errors);
+        if (validCode != null && !validCode.trim().toUpperCase().matches("^[A-Z0-9_]{2,50}$")) {
+            errors.put("typeCode", "admin.error.invalid_type_code");
+        }
+        String validLibelle = FormInputs.requiredText("typeLibelle", libelle, 100, errors);
+
+        if (!errors.isEmpty() || validCode == null) {
+            forwardWithValidationError(request, response, user, values, errors);
+            return;
+        }
+
+        adminService.createPropertyType(user.subject(), user.role(), validCode, validLibelle, clientIp(request));
+        FlashMessages.success(request, "admin.flash.type_created", null);
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+    }
+
+    private void forwardWithValidationError(HttpServletRequest request, HttpServletResponse response,
+                                            CurrentUserView user, Map<String, String> values,
+                                            Map<String, String> errors) throws ServletException, IOException {
+        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        request.setAttribute("hasValidationError", Boolean.TRUE);
+        request.setAttribute("formValues", values);
+        request.setAttribute("fieldErrors", errors);
+        populateReferenceModel(request, user);
+        request.getRequestDispatcher(VIEW_ADMIN).forward(request, response);
+    }
+
+    private void populateReferenceModel(HttpServletRequest request, CurrentUserView user) {
+        request.setAttribute("users", adminService.listUsers(user.subject(), user.role()));
+        request.setAttribute("agencies", adminService.listAgencies(user.subject(), user.role()));
+        request.setAttribute("propertyTypes", adminService.listPropertyTypes(user.subject(), user.role()));
+        request.setAttribute("auditLogs", adminService.listAuditLogs(user.subject(), user.role(), 50));
+        request.setAttribute("allRoles", ALL_ROLES);
+    }
+
+    private static String capture(Map<String, String> values, String key, String raw) {
+        values.put(key, FormInputs.safeEcho(raw));
+        return raw;
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int comma = forwarded.indexOf(',');
+            return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    private static CurrentUserView currentUser(HttpServletRequest request) {
+        Object attr = request.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER);
+        if (attr instanceof CurrentUserView view) {
+            return view;
+        }
+        return CurrentUserView.anonymous();
+    }
+}
