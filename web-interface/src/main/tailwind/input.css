@@ -9,10 +9,40 @@
 
   body {
     @apply bg-slate-50 text-slate-900 antialiased selection:bg-indigo-100 selection:text-indigo-900;
+    background-image:
+      radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.05) 0px, transparent 45%);
+    background-attachment: fixed;
+  }
+
+  a,
+  button,
+  input,
+  select,
+  textarea {
+    @apply transition-colors duration-150;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-indigo-600;
+  }
+}
+
+@layer components {
+  .ig-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5;
+  }
+
+  .ig-card-interactive {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md hover:shadow-indigo-900/10;
+  }
+
+  .ig-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/25 transition-all duration-150 hover:from-indigo-700 hover:to-indigo-800 hover:shadow-md hover:shadow-indigo-600/30 active:scale-[0.99];
+  }
+
+  .ig-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition-all duration-150 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.99];
   }
 }
 

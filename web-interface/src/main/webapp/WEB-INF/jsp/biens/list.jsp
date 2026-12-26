@@ -58,10 +58,17 @@
         </c:if>
 
         <form method="get" action="${ctx}/biens" aria-labelledby="filter-heading"
-              class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
-            <h2 id="filter-heading" class="text-base font-bold text-slate-900">
-                <fmt:message key="biens.filter.heading" />
-            </h2>
+              class="ig-card p-5 sm:p-6 space-y-5">
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700" aria-hidden="true">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8v6l-4 2v-8L3 4Z" />
+                    </svg>
+                </span>
+                <h2 id="filter-heading" class="text-base font-bold text-slate-900">
+                    <fmt:message key="biens.filter.heading" />
+                </h2>
+            </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <ui:field id="filter-ville" name="ville" label="${lblVille}"
@@ -102,12 +109,10 @@
             <input type="hidden" name="page" value="0" />
 
             <div class="flex flex-wrap items-center gap-3 pt-1">
-                <button type="submit"
-                        class="inline-flex items-center rounded-lg bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-indigo-800">
+                <button type="submit" class="ig-btn-primary">
                     <fmt:message key="biens.filter.submit" />
                 </button>
-                <a href="${ctx}/biens"
-                   class="inline-flex items-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+                <a href="${ctx}/biens" class="ig-btn-secondary">
                     <fmt:message key="biens.filter.reset" />
                 </a>
             </div>

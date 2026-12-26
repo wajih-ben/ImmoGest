@@ -25,13 +25,13 @@
     <fmt:message key="app.skip_to_content" />
 </a>
 
-<header class="border-b border-slate-200 bg-white shadow-xs">
+<header class="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md shadow-xs">
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex h-16 items-center justify-between gap-4">
             <div class="flex items-center gap-6">
                 <a href="${ctx}/accueil"
-                   class="flex items-center gap-2 rounded-md text-lg font-bold tracking-tight text-indigo-700 hover:text-indigo-800">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-700 text-sm font-extrabold text-white">IG</span>
+                   class="group flex items-center gap-2.5 rounded-lg text-lg font-bold tracking-tight text-slate-900 hover:text-indigo-700">
+                    <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-indigo-800 text-sm font-extrabold text-white shadow-sm shadow-indigo-600/30 transition-transform duration-150 group-hover:scale-105">IG</span>
                     <span><fmt:message key="app.name" /></span>
                 </a>
 
@@ -141,7 +141,7 @@
                     </c:when>
                     <c:otherwise>
                         <a href="${ctx}/connexion"
-                           class="hidden sm:inline-flex items-center rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-800">
+                           class="hidden sm:inline-flex items-center rounded-xl bg-gradient-to-b from-indigo-600 to-indigo-700 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/25 hover:from-indigo-700 hover:to-indigo-800">
                             <fmt:message key="nav.login" />
                         </a>
                     </c:otherwise>
@@ -291,11 +291,14 @@
     </div>
 </dialog>
 
-<footer class="mt-auto border-t border-slate-200 bg-white">
-    <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-        <span><fmt:message key="app.footer.rights" /></span>
+<footer class="mt-auto border-t border-slate-200/80 bg-white/80 backdrop-blur-xs">
+    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+        <div class="flex items-center gap-2">
+            <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-indigo-600 text-[10px] font-bold text-white">IG</span>
+            <span class="font-medium text-slate-600"><fmt:message key="app.footer.rights" /></span>
+        </div>
         <c:if test="${not empty correlationId}">
-            <span>ID: <c:out value="${correlationId}" /></span>
+            <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] text-slate-500">ID: <c:out value="${correlationId}" /></span>
         </c:if>
     </div>
 </footer>
