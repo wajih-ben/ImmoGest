@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ImmoGest · Démonstration interactive du parcours de location</title>
+  <style>
+    :root{
+      color-scheme:light;
+      --ink:#172527;--muted:#5d7072;--line:#dfe7e3;--paper:#f4f7f4;--white:#fff;
+      --green:#117b61;--green-dark:#0b5e4a;--green-soft:#e4f5ed;--green-line:#bfe6d4;
+      --navy:#132c35;--amber:#8f5313;--amber-soft:#fff3e0;--amber-line:#f3d7ae;
+      --red:#a52a1f;--red-soft:#fdeceb;--red-line:#f4c7c2;--blue:#1f5f99;--blue-soft:#e7f1fb;--blue-line:#c5dcf2;
+      --slate-soft:#eef2f0;--shadow:0 14px 38px rgba(18,45,42,.07);
+    }
+    *{box-sizing:border-box}
+    html{-webkit-text-size-adjust:100%}
+    body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+    button,input,select,textarea{font:inherit;color:inherit}
+    button{cursor:pointer}
+    h1,h2,h3,p,dl,dd,dt,ul,ol{margin:0}
+    ul,ol{padding:0;list-style:none}
+    svg{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .wrapper{max-width:1440px;margin:0 auto;padding:0 22px}
+
+    /* Header */
+    .topbar{background:radial-gradient(1200px 400px at 85% -60%,#245a52 0,transparent 60%),linear-gradient(120deg,var(--navy),#0f232b);color:#eaf4f1;padding:18px 0}
+    .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand-logo{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#48d8a9;color:#073b30;font-weight:900;font-size:22px}
+    .brand-name{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+    .brand-sub{font-size:12px;color:#a9c9c2}
+    .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.1);color:#d6ece6;border:1px solid rgba(255,255,255,.14)}
+    .btn-reset{border:1px solid rgba(255,255,255,.25);background:transparent;color:#eaf4f1;border-radius:9px;padding:8px 13px;font-size:12px;font-weight:700}
+    .btn-reset:hover{background:rgba(255,255,255,.12)}
+
+    /* Stepper */
+    .stepper-wrap{background:var(--white);border-bottom:1px solid var(--line)}
+    .stepper{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:12px 0;scrollbar-width:thin}
+    .step{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:5px 12px 5px 5px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+    .step:hover{border-color:#b7cfc6;color:var(--ink)}
+    .step-num{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--slate-soft);font-size:11px;font-weight:800}
+    .step.done{color:var(--green-dark);background:var(--green-soft);border-color:var(--green-line)}
+    .step.done .step-num{background:var(--green);color:#fff}
+    .step.done svg{width:13px;height:13px;stroke-width:2.6}
+    .step-sep{color:#b9c8c2;font-size:11px;flex:none}
+
+    /* Workspace */
+    .workspace{display:grid;grid-template-columns:210px minmax(0,1fr) 320px;gap:18px;padding:22px 0 48px;align-items:start}
+    .role-nav{position:sticky;top:14px;display:grid;gap:6px}
+    .nav-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;padding:0 10px 4px}
+    .role-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid transparent;background:transparent;border-radius:11px;padding:9px 10px;transition:background .15s,border-color .15s}
+    .role-btn:hover{background:#e9f0ec}
+    .role-btn[aria-current="true"]{background:var(--white);border-color:var(--line);box-shadow:var(--shadow)}
+    .role-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--slate-soft);color:#41615a;flex:none}
+    .role-btn[aria-current="true"] .role-ic{background:var(--green);color:#fff}
+    .role-name{display:block;font-size:13px;font-weight:800;line-height:1.25}
+    .role-sub{display:block;font-size:10.5px;color:var(--muted);line-height:1.3}
+    .role-code{display:block;font-size:9px;font-weight:800;letter-spacing:.08em;color:#3c7a68}
+    .nav-note{margin-top:8px;padding:10px;border-radius:10px;background:#eaf1ed;color:#4b6660;font-size:11px;line-height:1.45}
+
+    .scene{min-width:0;display:grid;gap:14px}
+    .scene-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+    .eyebrow{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--green);font-weight:800}
+    h1{font-size:clamp(24px,2.6vw,34px);line-height:1.15;letter-spacing:-.035em;margin:4px 0 6px}
+    h2{font-size:20px;letter-spacing:-.02em}
+    h3{font-size:16px;letter-spacing:-.015em}
+    .lead{color:var(--muted);font-size:13.5px;max-width:720px}
+    .muted{color:var(--muted)}
+    .hint{font-size:11.5px;color:var(--muted);line-height:1.45}
+    .role-avatar{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--green-soft);color:var(--green-dark);border:1px solid var(--green-line);flex:none}
+
+    /* Cards */
+    .card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);animation:rise .22s ease both}
+    @keyframes rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+    .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+    .info-card p{margin-top:4px;font-size:13px}
+    .stack{display:grid;gap:10px}
+
+    /* Flash / banner */
+    .flash{border-radius:11px;padding:10px 13px;font-size:13px;font-weight:600;border:1px solid var(--green-line);background:var(--green-soft);color:var(--green-dark)}
+    .flash.error{border-color:var(--red-line);background:var(--red-soft);color:var(--red)}
+    .flash.warn{border-color:var(--amber-line);background:var(--amber-soft);color:var(--amber)}
+    .flash[hidden]{display:none}
+    .next-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(120deg,#13333b,#1b4b47);color:#eaf6f2;border-radius:15px;padding:12px 15px;box-shadow:var(--shadow)}
+    .next-banner.complete{background:linear-gradient(120deg,#0d5c47,#117b61)}
+    .next-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.12);flex:none}
+    .next-txt{flex:1;min-width:190px}
+    .next-kicker{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#9fd6c5;font-weight:800}
+    .next-txt strong{font-size:13.5px;line-height:1.3}
+    .next-banner .btn{background:#fff;border-color:#fff;color:#12363a}
+    .next-banner .btn:hover{background:#e9f6f1}
+
+    /* Buttons */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #cbd9d3;background:#fff;color:#20423a;border-radius:9px;padding:9px 14px;font-size:13px;font-weight:700;line-height:1.2;transition:filter .12s,background .12s;min-height:38px}
+    .btn:hover{background:#f2f7f4}
+    .btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+    .btn.primary:hover{background:var(--green-dark)}
+    .btn.ghost{background:transparent;border-color:#d3ddd8;color:#3d5a53}
+    .btn.danger{background:#fff;border-color:var(--red-line);color:var(--red)}
+    .btn:focus-visible,.role-btn:focus-visible,.step:focus-visible,.tab:focus-visible,.link-btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(17,123,97,.35);outline-offset:2px}
+    .actions{display:flex;flex-wrap:wrap;align-items:flex-end;gap:9px;margin-top:14px}
+    .link-btn{border:0;background:none;padding:0;color:var(--green-dark);font-size:11px;font-weight:800;text-decoration:underline}
+
+    /* Badges */
+    .badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 9px;font-size:10.5px;font-weight:800;letter-spacing:.015em;white-space:nowrap}
+    .b-green{background:var(--green-soft);color:var(--green-dark)}
+    .b-amber{background:var(--amber-soft);color:var(--amber)}
+    .b-red{background:var(--red-soft);color:var(--red)}
+    .b-blue{background:var(--blue-soft);color:var(--blue)}
+    .b-slate{background:var(--slate-soft);color:#4d615c}
+
+    /* Property */
+    .prop-card{overflow:hidden;padding:0}
+    .prop-visual{position:relative;height:104px;background:radial-gradient(300px 140px at 85% 0,rgba(72,216,169,.35),transparent 70%),linear-gradient(120deg,#173842,#22584f);display:flex;align-items:flex-end;justify-content:space-between;padding:14px 18px;color:#dff3ec}
+    .prop-visual .bg-ic{position:absolute;right:20px;top:6px;color:rgba(255,255,255,.22)}
+    .prop-visual .bg-ic svg{width:78px;height:78px;stroke-width:1.1}
+    .prop-body{padding:16px 18px 18px}
+    .prop-top{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    .prop-top p{font-size:12.5px;margin-top:2px}
+    .prop-rent{font-size:21px;font-weight:800;letter-spacing:-.03em;text-align:right;color:var(--green-dark)}
+    .prop-rent small{display:block;font-size:10.5px;color:var(--muted);font-weight:600;letter-spacing:0}
+    .prop-grid,.detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+    .detail-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .prop-grid>div,.detail-grid>div{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:#fbfdfc}
+    dt{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+    dd{margin-top:2px;font-size:12.5px;font-weight:700;overflow-wrap:anywhere}
+
+    /* Forms */
+    .field{display:grid;gap:5px;margin-top:10px}
+    .field label,.field-label{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:#445b56;font-weight:800}
+    .field input,.field select,.field textarea,form textarea,.force-form textarea{width:100%;border:1px solid #cbd9d3;border-radius:9px;padding:9px 11px;background:#fff;font-size:13px}
+    .field input:focus,.field select:focus,.field textarea:focus,form textarea:focus{border-color:#54b892;box-shadow:0 0 0 3px rgba(17,123,97,.13);outline:none}
+    .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+    .grid2 .span2{grid-column:1/-1}
+    .check{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink)}
+    .check input{width:17px;height:17px;accent-color:var(--green)}
+    .rule-hint{margin-top:12px;border-radius:10px;padding:9px 11px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#f7faf8;color:#3f5a54}
+    .rule-hint.ok{border-color:var(--green-line);background:var(--green-soft);color:var(--green-dark)}
+    .rule-hint.warn{border-color:var(--amber-line);background:var(--amber-soft);color:var(--amber)}
+    .rule-hint.bad{border-color:var(--red-line);background:var(--red-soft);color:var(--red)}
+    .force-form{display:grid;gap:7px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+    .force-form textarea{resize:vertical;min-height:56px}
+    .force-form .btn{justify-self:start}
+
+    /* Slot list */
+    .slot{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:#fff}
+    .slot + .slot{margin-top:8px}
+    .slot.conflict{border-style:dashed;background:#fdf8f1}
+    .slot-name{font-size:13px;font-weight:700}
+    .slot-note{display:block;font-size:11px;color:var(--muted)}
+
+    /* Applications */
+    .app-card{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#fcfefd}
+    .app-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+    .app-meta{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+    /* Offer */
+    .offer-card{border-color:var(--amber-line);background:linear-gradient(180deg,#fffdf9,#fff)}
+    .offer-count{font-size:13px;margin:6px 0 4px}
+    .offer-count strong{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:19px;letter-spacing:.02em;color:var(--amber)}
+
+    /* Timeline */
+    .timeline{display:grid;gap:0;margin-top:10px}
+    .tl-item{position:relative;display:flex;gap:11px;padding:0 0 12px}
+    .tl-dot{width:18px;height:18px;border-radius:50%;border:2px solid #cfdad5;background:#fff;flex:none;display:grid;place-items:center;font-size:9px;font-weight:900;color:transparent;margin-top:1px}
+    .tl-item.done .tl-dot{background:var(--green);border-color:var(--green);color:#fff}
+    .tl-item.done .tl-dot svg{width:11px;height:11px;stroke-width:2.8}
+    .tl-item:not(:last-child):before{content:"";position:absolute;left:8px;top:19px;bottom:1px;width:2px;background:#dbe5e1}
+    .tl-item.done:not(:last-child):before{background:var(--green-line)}
+    .tl-label{font-size:12.5px;font-weight:700;color:var(--muted)}
+    .tl-item.done .tl-label{color:var(--ink)}
+    .tl-sub{font-size:10.5px;color:var(--muted);display:block}
+
+    /* Right rail */
+    .rail{position:sticky;top:14px;min-width:0}
+    .rail-card{padding:0;overflow:hidden}
+    .tabs{display:flex;border-bottom:1px solid var(--line);background:#fafcfb}
+    .tab{flex:1;border:0;background:none;padding:11px 6px;font-size:11px;font-weight:800;color:var(--muted);border-bottom:2px solid transparent}
+    .tab[aria-selected="true"]{color:var(--green-dark);border-bottom-color:var(--green);background:#fff}
+    .tab .count{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:999px;background:var(--amber-soft);color:var(--amber);font-size:9.5px;margin-left:4px;padding:0 4px}
+    .rail-body{padding:12px;max-height:calc(100vh - 160px);overflow:auto}
+    .rail-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .feed{display:grid;gap:8px}
+    .feed-item{display:flex;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px}
+    .feed-item.unread{background:#fbfefc;border-color:#cfe7dc}
+    .feed-dot{width:8px;height:8px;border-radius:50%;background:#b9c9c3;margin-top:5px;flex:none}
+    .feed-item.unread .feed-dot{background:var(--green)}
+    .feed-item.warn .feed-dot{background:#d38b2c}
+    .feed-item.danger .feed-dot{background:#c7382b}
+    .feed-item p{line-height:1.4;overflow-wrap:anywhere}
+    .feed-meta{display:flex;justify-content:space-between;gap:8px;margin-top:4px;font-size:10px;color:var(--muted)}
+    .evt-name{display:inline-block;font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--green-soft);color:var(--green-dark);border-radius:5px;padding:2px 6px;margin-bottom:3px}
+    .audit-actor{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--slate-soft);color:#42605a;border-radius:5px;padding:2px 6px;margin-bottom:3px}
+    .empty-note{font-size:12px;color:var(--muted);padding:10px 2px}
+    .noscript-note{padding:20px}
+
+    /* Toast */
+    .toast{position:fixed;right:16px;bottom:16px;z-index:50;max-width:340px;background:#102831;color:#eaf6f2;border-radius:12px;padding:11px 14px;font-size:13px;font-weight:600;box-shadow:0 14px 34px rgba(10,30,28,.3);opacity:0;transition:opacity .25s;pointer-events:none}
+    .toast.error{background:#8f231b}
+
+    /* Footer */
+    .foot{padding:0 0 26px;text-align:center;font-size:11px;color:#7b8f8a}
+
+    /* Responsive */
+    @media (max-width:1180px){
+      .workspace{grid-template-columns:190px minmax(0,1fr)}
+      .rail{grid-column:1/-1;position:static}
+      .rail-body{max-height:320px}
+    }
+    @media (max-width:820px){
+      .wrapper{padding:0 14px}
+      .workspace{grid-template-columns:1fr;gap:12px;padding-top:14px}
+      .role-nav{position:static;display:flex;overflow-x:auto;gap:6px;padding-bottom:4px}
+      .nav-title,.nav-note{display:none}
+      .role-btn{width:auto;flex:none;border-color:var(--line);background:#fff}
+      .role-sub,.role-code{display:none}
+      .prop-grid,.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .grid2{grid-template-columns:1fr}
+      .scene-head .role-avatar{display:none}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrapper topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true">I</span>
+        <div>
+          <div class="brand-name">ImmoGest</div>
+          <div class="brand-sub">Démonstration interactive · le cycle de vie d’une location</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill">Simulation locale — aucune écriture serveur</span>
+        <button type="button" class="btn-reset" id="resetBtn">Recommencer la démo</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="stepper-wrap">
+    <div class="wrapper">
+      <nav class="stepper" id="stepper" aria-label="Étapes du parcours de démonstration"></nav>
+    </div>
+  </div>
+
+  <div class="wrapper">
+    <div class="workspace">
+      <nav class="role-nav" id="roleNav" aria-label="Changer de rôle"></nav>
+      <main class="scene" id="scene" aria-live="polite"></main>
+      <aside class="rail" id="rail" aria-label="Notifications, événements et audit"></aside>
+    </div>
+  </div>
+  <footer class="foot">Démo pédagogique ImmoGest — données fictives conservées dans l’onglet (sessionStorage). Les règles RM-01 à RM-08 sont illustrées sans backend.</footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="wrapper noscript-note">Cette démonstration nécessite JavaScript pour simuler le parcours.</div>
+  </noscript>
+
+  <script>
+  (() => {
+    'use strict';
+    // ------------------------------------------------------------------ icônes & rôles
+    const ICON = {
+      home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
+      owner: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12 20 3"/><path d="M16 7l3 3"/><path d="M13.5 9.5 16 12"/></svg>',
+      agent: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h3M8 17h6"/></svg>',
+      tenant: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>',
+      manager: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+      accountant: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg>',
+      technician: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2.1 2.1 0 0 1-3-3l8.4-8.4"/><path d="M14.7 6.3 12 3.6"/></svg>',
+      check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+      clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+      alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5"/><path d="M12 17h.01"/></svg>'
+    };
+    const ROLES = {
+      owner: { code: 'PROPRIETAIRE', label: 'Propriétaire', sub: 'Publie et suit son bien', icon: 'owner' },
+      agent: { code: 'AGENT_VISITE', label: 'Agent de visite', sub: 'Planifie les visites', icon: 'agent' },
+      tenant: { code: 'LOCATAIRE', label: 'Locataire', sub: 'Candidature, bail, incident', icon: 'tenant' },
+      manager: { code: 'GESTIONNAIRE', label: 'Gestionnaire', sub: 'Candidatures, offre 72 h', icon: 'manager' },
+      accountant: { code: 'COMPTABLE', label: 'Comptable', sub: 'Loyers, quittance, garantie', icon: 'accountant' },
+      technician: { code: 'TECHNICIEN', label: 'Technicien', sub: 'Devis et interventions', icon: 'technician' }
+    };
+    const ROLE_ORDER = ['owner', 'agent', 'tenant', 'manager', 'accountant', 'technician'];
+    const SEVERE = ['Dégât des eaux', 'Fuite de gaz', 'Panne électrique'];
+    const KEY = 'immogest_demo_parcours_v1';
+    let railTab = 'notifications';
+    let pendingFlash = null;
+    let flashTimer = null;
+
+    // ------------------------------------------------------------------ utilitaires
+    const $ = (id) => document.getElementById(id);
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const money = (n) => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(Number(n) || 0) + ' MAD';
+    const pad = (n) => String(n).padStart(2, '0');
+    const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const todayISO = () => isoDate(new Date());
+    const addDaysISO = (iso, days) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + days); return isoDate(d); };
+    const addYearsISO = (iso, years) => { const d = new Date(iso + 'T00:00:00'); d.setFullYear(d.getFullYear() + years); return isoDate(d); };
+    const nowISO = () => new Date().toISOString();
+    const hhmmss = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const frDateTime = (iso) => new Date(iso).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const periodLabel = (d = new Date()) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(d);
+    const dayLabel = (d) => new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).format(d);
+
+    function fmtRemaining(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    }
+
+    // ------------------------------------------------------------------ état
+    function initialState() {
+      const today = todayISO();
+      return {
+        v: 1,
+        role: 'owner',
+        property: {
+          title: 'Appartement Agdal', city: 'Rabat', district: 'Agdal', surface: 76, rooms: 3,
+          rent: 4500, charges: 300, diagExpiry: addYearsISO(today, 1), status: 'BROUILLON', version: 1
+        },
+        visit: null,
+        applications: [],
+        offer: null,
+        lease: null,
+        rent: { status: 'A_EMETTRE', mode: null, paidAt: null, receipt: null, period: null },
+        incident: null,
+        notifications: [],
+        events: [],
+        audit: [],
+        nextAppId: 101,
+        nextReceipt: 1
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        if (saved && saved.v === 1 && saved.property && Array.isArray(saved.applications) && Array.isArray(saved.events)) return saved;
+      } catch (e) { /* stockage indisponible */ }
+      return initialState();
+    }
+    let state = loadState();
+    function saveState() {
+      try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* mémoire seule */ }
+    }
+
+    // ------------------------------------------------------------------ journalisation
+    function audit(actor, action, entity) {
+      state.audit.unshift({ at: nowISO(), actor, action, entity });
+      state.audit = state.audit.slice(0, 40);
+    }
+    function event(name, detail) {
+      state.events.unshift({ at: nowISO(), name, detail });
+      state.events = state.events.slice(0, 30);
+    }
+    function notify(to, text, kind = 'info') {
+      state.notifications.unshift({ at: nowISO(), to, text, kind, read: false });
+      state.notifications = state.notifications.slice(0, 40);
+    }
+
+    // ------------------------------------------------------------------ messages
+    function setFlash(msg, kind = 'ok') {
+      const el = $('flash');
+      if (!el) return;
+      el.hidden = false;
+      el.className = 'flash ' + kind;
+      el.textContent = msg;
+      clearTimeout(flashTimer);
+    }
+    function flashAndRender(msg, kind = 'ok') {
+      pendingFlash = { msg, kind };
+      render();
+    }
+    function toast(msg, kind = 'info') {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast' + (kind === 'error' ? ' error' : '');
+      t.style.opacity = '1';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { t.style.opacity = '0'; }, 3200);
+    }
+
+    // ------------------------------------------------------------------ actions métier
+    const findApp = (id) => state.applications.find((a) => a.id === Number(id));
+    const eligible = (a) => a && (a.status === 'SOUMISE' || a.status === 'FORCEE');
+
+    function visitSlots() {
+      const mk = (days, hour, conflict) => {
+        const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0);
+        return { id: `D${days}-${hour}`, at: d.toISOString(), label: `${dayLabel(d)} · ${hour}h00`, conflict: !!conflict };
+      };
+      return [mk(1, 10, true), mk(1, 14, false), mk(2, 11, false), mk(2, 16, false)];
+    }
+
+    function publishProperty(form) {
+      const fd = new FormData(form);
+      const title = String(fd.get('title') || '').trim();
+      const city = String(fd.get('city') || '').trim();
+      const district = String(fd.get('district') || '').trim();
+      const surface = Number(fd.get('surface'));
+      const rooms = Number(fd.get('rooms'));
+      const rent = Number(fd.get('rent'));
+      const charges = Number(fd.get('charges'));
+      const diag = String(fd.get('diagExpiry') || '');
+      if (!title || !city || !district || !Number.isFinite(surface) || surface <= 0 || !Number.isInteger(rooms) || rooms < 1
+          || !Number.isFinite(rent) || rent <= 0 || !Number.isFinite(charges) || charges < 0) {
+        setFlash('Vérifie le titre, la ville, le quartier, la surface, les pièces et les montants.', 'error'); return;
+      }
+      if (!diag || diag < todayISO()) {
+        setFlash('Diagnostic obligatoire expiré : mise en location refusée (RM-04). Choisis une date future.', 'error'); return;
+      }
+      const p = state.property;
+      Object.assign(p, { title, city, district, surface, rooms, rent, charges, diagExpiry: diag, status: 'DISPONIBLE' });
+      p.version += 1;
+      audit('Propriétaire', 'Publication du bien', `bien #12 · ${title}`);
+      event('BienPublie', `bien #12 · ${title} · ${city}`);
+      notify('Gestionnaire', `Nouveau bien publié : ${title} (${city}) — ${money(rent)}/mois.`);
+      notify('Agent de visite', `Bien à faire visiter : ${title} (${city}).`);
+      flashAndRender('Bien publié ! L’agent de visite peut maintenant planifier une visite.');
+    }
+
+    function planVisit(slotId) {
+      const slot = visitSlots().find((s) => s.id === slotId);
+      if (!slot) return;
+      if (state.property.status !== 'DISPONIBLE' || state.visit) return;
+      if (slot.conflict) {
+        setFlash('Conflit de planning (F-08 / RM-06) : l’agent a déjà une visite sur ce créneau pour un autre bien. Choisis un autre créneau.', 'error');
+        return;
+      }
+      state.visit = { id: slot.id, at: slot.at, label: slot.label, status: 'PLANIFIEE', report: '' };
+      audit('Agent de visite', 'Planification de visite', `bien #12 · ${slot.label}`);
+      event('VisitePlanifiee', `bien #12 · ${slot.label}`);
+      notify('Locataire', `Visite confirmée : ${slot.label} — ${state.property.title}.`);
+      notify('Gestionnaire', `Visite planifiée par l’agent : ${slot.label}.`);
+      flashAndRender(`Visite planifiée : ${slot.label}. Saisis le compte rendu après la visite.`);
+    }
+
+    function saveVisitReport(form) {
+      const report = String(new FormData(form).get('report') || '').trim();
+      if (report.length < 5) { setFlash('Le compte rendu doit contenir au moins quelques mots.', 'error'); return; }
+      if (!state.visit) return;
+      state.visit.report = report;
+      state.visit.status = 'REALISEE';
+      audit('Agent de visite', 'Compte rendu de visite', `bien #12 · ${state.visit.label}`);
+      event('CompteRenduVisite', `bien #12 · visite réalisée`);
+      notify('Gestionnaire', `Compte rendu de visite reçu : « ${report.slice(0, 90)}${report.length > 90 ? '…' : ''} ».`);
+      flashAndRender('Compte rendu enregistré. Les candidatures peuvent être examinées.');
+    }
+
+    function addApplication(key, name, income, guarantor) {
+      const p = state.property;
+      const blocked = !guarantor && p.rent > income * 0.33;
+      const app = {
+        id: state.nextAppId++, key, name, income, guarantor,
+        status: blocked ? 'BLOQUEE_SOLVABILITE' : 'SOUMISE', forcedReason: null
+      };
+      state.applications.push(app);
+      audit('Locataire', 'Dépôt de candidature', `candidature #${app.id} · ${name}`);
+      event('CandidatureDeposee', `candidature #${app.id} · ${name} · ${blocked ? 'BLOQUEE_SOLVABILITE' : 'SOUMISE'}`);
+      notify('Gestionnaire', `Nouvelle candidature de ${name} (${money(income)}, ${guarantor ? 'avec garant' : 'sans garant'})${blocked ? ' — bloquée par la règle des 33 %.' : ' — à examiner.'}`, blocked ? 'warn' : 'info');
+      return app;
+    }
+
+    function submitYassine(form) {
+      if (state.applications.some((a) => a.key === 'yassine')) return;
+      const fd = new FormData(form);
+      const income = Number(fd.get('income'));
+      const guarantor = fd.has('guarantor');
+      if (!Number.isFinite(income) || income <= 0) { setFlash('Saisis des revenus mensuels strictement positifs.', 'error'); return; }
+      const app = addApplication('yassine', 'Yassine Idrissi', income, guarantor);
+      if (app.status === 'BLOQUEE_SOLVABILITE') {
+        flashAndRender('Candidature bloquée : le loyer dépasse 33 % des revenus sans garant (RM-02). Le gestionnaire peut la forcer avec un motif.', 'warn');
+      } else {
+        flashAndRender('Candidature soumise. Passe à la vue Gestionnaire pour l’examiner.');
+      }
+    }
+
+    function applySara() {
+      if (state.applications.some((a) => a.key === 'sara') || state.property.status !== 'DISPONIBLE') return;
+      const app = addApplication('sara', 'Sara El Amrani', 18000, true);
+      flashAndRender(`Candidature de Sara El Amrani déposée (#${app.id}, 18 000 MAD, avec garant).`);
+    }
+
+    function forceApp(form) {
+      const fd = new FormData(form);
+      const app = findApp(fd.get('appId'));
+      const reason = String(fd.get('reason') || '').trim();
+      if (!app || app.status !== 'BLOQUEE_SOLVABILITE') return;
+      if (reason.length < 5) { setFlash('Un motif de forçage est obligatoire (RM-02).', 'error'); return; }
+      app.status = 'FORCEE';
+      app.forcedReason = reason;
+      audit('Gestionnaire', 'Forçage de candidature', `candidature #${app.id} · ${app.name} · motif : ${reason}`);
+      event('CandidatureForcee', `candidature #${app.id} · ${app.name}`);
+      notify('Propriétaire', `Alerte : candidature de ${app.name} forcée par le gestionnaire. Motif : ${reason}`, 'warn');
+      flashAndRender('Candidature forcée avec justification. Le propriétaire a été alerté (RM-02).', 'warn');
+    }
+
+    function assignApp(appId) {
+      const app = findApp(appId);
+      const p = state.property;
+      if (!eligible(app) || p.status !== 'DISPONIBLE' || state.offer || state.lease) return;
+      p.status = 'RESERVE'; p.version += 1;
+      app.status = 'RETENUE';
+      for (const other of state.applications) {
+        if (other.id !== app.id && eligible(other)) {
+          other.status = 'LISTE_ATTENTE';
+          notify(other.name, 'Placé sur liste d’attente : une offre de 48 h vous sera proposée si la signature n’aboutit pas.', 'warn');
+        }
+      }
+      state.offer = { appId: app.id, hours: 72, round: 1, expiresAt: Date.now() + 72 * 3600 * 1000 };
+      audit('Gestionnaire', 'Attribution du bien — offre 72 h', `bien #12 · candidature #${app.id} · ${app.name} · verrou @Version v${p.version}`);
+      event('OffreAttribuee', `candidature #${app.id} · ${app.name} · 72 h`);
+      notify(app.name, `Offre de location : ${p.title}. Tu as 72 h pour signer le bail (RM-01).`);
+      notify('Propriétaire', `Le gestionnaire a attribué ${p.title} à ${app.name} (offre 72 h).`);
+      flashAndRender(`${app.name} est retenu : le bien est réservé 72 h pour la signature du bail.`);
+    }
+
+    function expireOffer() {
+      const offer = state.offer;
+      if (!offer) return;
+      const winner = findApp(offer.appId);
+      const p = state.property;
+      if (winner) {
+        winner.status = 'PERDUE';
+        notify(winner.name, 'Délai expiré : le logement est perdu et l’offre passe au candidat suivant (RM-01).', 'danger');
+      }
+      event('OffreExpiree', `candidature #${winner ? winner.id : '—'} · ${winner ? winner.name : ''}`);
+      audit('Gestionnaire', 'Expiration du délai de signature', `candidature #${winner ? winner.id : '—'} · ${winner ? winner.name : ''}`);
+      const next = state.applications.find((a) => a.status === 'LISTE_ATTENTE');
+      if (next) {
+        next.status = 'RETENUE';
+        state.offer = { appId: next.id, hours: 48, round: 2, expiresAt: Date.now() + 48 * 3600 * 1000 };
+        event('ReaffectationOffre', `candidature #${next.id} · ${next.name} · 48 h`);
+        notify(next.name, `Nouvelle offre de 48 h : ${p.title}. Signe le bail avant l’expiration (RM-01).`);
+        notify('Gestionnaire', `Délai expiré : l’offre est réattribuée automatiquement à ${next.name} (48 h).`);
+        flashAndRender(`Délai de ${offer.hours} h expiré : l’offre passe automatiquement à ${next.name} pour 48 h (RM-01).`, 'warn');
+      } else {
+        state.offer = null;
+        if (p.status === 'RESERVE') { p.status = 'DISPONIBLE'; p.version += 1; }
+        notify('Gestionnaire', 'Délai expiré sans candidat suivant : le bien redevient disponible.', 'warn');
+        flashAndRender('Délai expiré : aucune candidature en liste d’attente, le bien redevient disponible.', 'warn');
+      }
+    }
+
+    function signLease(who) {
+      const offer = state.offer;
+      if (!offer) return;
+      const app = findApp(offer.appId);
+      const p = state.property;
+      if (!app) return;
+      if (p.diagExpiry < todayISO()) {
+        setFlash('Signature impossible : le diagnostic obligatoire du bien est expiré (RM-04).', 'error'); return;
+      }
+      if (Date.now() > offer.expiresAt) { expireOffer(); return; }
+      const start = todayISO();
+      const ref = `BAIL-${new Date().getFullYear()}-042`;
+      state.lease = {
+        ref, appId: app.id, tenant: app.name, start, end: addYearsISO(start, 1),
+        rent: p.rent, charges: p.charges, deposit: Math.round(p.rent * 2), status: 'ACTIF', signedAt: nowISO()
+      };
+      app.status = 'SIGNEE';
+      p.status = 'LOUE'; p.version += 1;
+      state.offer = null;
+      state.rent = { status: 'A_EMETTRE', mode: null, paidAt: null, receipt: null, period: null };
+      const actor = who === 'sara' ? 'Gestionnaire (simulation Sara)' : 'Locataire';
+      audit(actor, 'Signature électronique du bail', `${ref} · ${app.name}`);
+      event('BailSigne', `${ref} · ${app.name} · ${money(p.rent)}/mois`);
+      notify('Comptable', `Bail ${ref} actif : émets l’appel de loyer de ${periodLabel()}.`);
+      notify('Propriétaire', `Bail ${ref} signé avec ${app.name} pour ${p.title}.`);
+      notify('Agent de visite', `Visite clôturée : le bien est loué.`);
+      flashAndRender(`Bail ${ref} signé par ${app.name}. Le bien est désormais loué.`);
+    }
+
+    function emitRent() {
+      if (state.lease?.status !== 'ACTIF' || state.rent.status !== 'A_EMETTRE') return;
+      state.rent.status = 'EMIS';
+      state.rent.period = periodLabel();
+      const total = state.lease.rent + state.lease.charges;
+      audit('Comptable', 'Émission de l’appel de loyer', `${state.rent.period} · ${money(total)}`);
+      event('LoyerEmis', `${state.rent.period} · ${money(total)}`);
+      notify('Locataire', `Avis d’échéance ${state.rent.period} : ${money(total)} à régler (loyer + charges).`);
+      flashAndRender(`Avis d’échéance émis pour ${state.rent.period} : ${money(total)}.`);
+    }
+
+    function payRent() {
+      if (!['EMIS', 'IMPAYE'].includes(state.rent.status)) return;
+      const modeEl = $('payMode');
+      const mode = modeEl ? modeEl.value : 'Virement';
+      const year = new Date().getFullYear();
+      state.rent.status = 'PAYE';
+      state.rent.mode = mode;
+      state.rent.paidAt = nowISO();
+      state.rent.receipt = `QUIT-${year}-${String(state.nextReceipt++).padStart(4, '0')}`;
+      const total = state.lease.rent + state.lease.charges;
+      audit('Comptable', 'Encaissement du loyer', `${state.rent.period} · ${state.rent.receipt} · ${mode}`);
+      event('LoyerPaye', `quittance ${state.rent.receipt} · ${money(total)} · ${mode}`);
+      notify('Locataire', `Paiement reçu — quittance ${state.rent.receipt} disponible.`);
+      notify('Propriétaire', `Loyer encaissé : relevé de gestion disponible (net à reverser).`);
+      flashAndRender(`Loyer encaissé par ${mode}. Quittance ${state.rent.receipt} générée (F-24).`);
+    }
+
+    function declareUnpaid() {
+      if (state.rent.status !== 'EMIS') return;
+      state.rent.status = 'IMPAYE';
+      audit('Comptable', 'Déclaration d’impayé', `${state.rent.period}`);
+      event('LoyerImpaye', `${state.rent.period} · relance envoyée`);
+      notify('Locataire', `Relance : le loyer de ${state.rent.period} est impayé.`, 'warn');
+      notify('Propriétaire', `Impayé signalé pour ${state.rent.period} — vérification Garantie loyers (RM-03).`, 'warn');
+      flashAndRender('Impayé enregistré et relance envoyée. Tu peux encaisser ou interroger la Garantie loyers (SOAP).', 'warn');
+    }
+
+    function activateGuarantee() {
+      if (state.rent.status !== 'IMPAYE') return;
+      const total = state.lease.rent + state.lease.charges;
+      state.rent.status = 'GARANTIE';
+      audit('Comptable', 'Appel SOAP Garantie loyers', `${state.rent.period} · ${money(total)}`);
+      event('GarantieLoyersActive', `SOAP Garantie loyers · ${money(total)} pris en charge`);
+      notify('Propriétaire', `Impayé couvert par la Garantie loyers (plafond annuel 24 000 MAD) — ${money(total)}.`);
+      flashAndRender('Prise en charge accordée par le service SOAP Garantie loyers (plafond annuel 24 000 MAD).', 'warn');
+    }
+
+    function declareIncident(form) {
+      if (state.lease?.status !== 'ACTIF' || (state.incident && state.incident.status !== 'CLOTURE')) return;
+      const title = String(new FormData(form).get('title') || '');
+      if (!title) { setFlash('Choisis un type d’incident.', 'error'); return; }
+      const severe = SEVERE.includes(title);
+      const id = `INC-${new Date().getFullYear()}-115`;
+      state.incident = { id, title, severe, status: 'DECLARE', quote: null, ownerApproved: false, createdAt: nowISO(), tech: 'Omar Benali' };
+      audit('Locataire', 'Déclaration d’incident', `${id} · ${title}${severe ? ' · GRAVE' : ''}`);
+      event('IncidentDeclare', `${id} · ${title}${severe ? ' · GRAVE' : ''}`);
+      if (severe) {
+        notify('Gestionnaire', `URGENT (< 1 min) : ${title} — ${state.property.title} (${id}).`, 'danger');
+        notify('Technicien', `URGENT (< 1 min) : astreinte déclenchée pour « ${title} » (${id}).`, 'danger');
+      } else {
+        notify('Gestionnaire', `Nouvel incident déclaré : ${title} (${id}).`, 'warn');
+      }
+      flashAndRender(severe
+        ? 'Incident grave : gestionnaire et technicien d’astreinte alertés immédiatement (RM-05).'
+        : 'Incident déclaré : le technicien doit le qualifier.', severe ? 'warn' : 'ok');
+    }
+
+    function qualifyIncident() {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'DECLARE') return;
+      inc.status = 'QUALIFIE';
+      audit('Technicien', 'Qualification de l’incident', `${inc.id} · ${inc.title}`);
+      event('IncidentQualifie', `${inc.id} · ${inc.title}`);
+      notify('Gestionnaire', `Incident ${inc.id} qualifié par le technicien.`);
+      flashAndRender('Incident qualifié. Établis un devis d’intervention.');
+    }
+
+    function submitQuote(form) {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'QUALIFIE') return;
+      const amount = Number(new FormData(form).get('amount'));
+      if (!Number.isFinite(amount) || amount <= 0) { setFlash('Saisis un montant de devis valide.', 'error'); return; }
+      inc.quote = amount;
+      if (amount > 5000) {
+        inc.status = 'EN_ATTENTE_ACCORD';
+        inc.ownerApproved = false;
+        audit('Technicien', 'Soumission d’un devis', `${inc.id} · ${money(amount)} · accord propriétaire requis`);
+        event('DevisSoumis', `${inc.id} · ${money(amount)} · accord propriétaire requis`);
+        notify('Propriétaire', `Devis de ${money(amount)} (> 5 000 MAD) à valider pour l’incident ${inc.id} — devis concurrent requis (RM-04).`, 'warn');
+        notify('Gestionnaire', `Devis ${money(amount)} soumis pour ${inc.id} — en attente du propriétaire.`, 'warn');
+        flashAndRender('Devis > 5 000 MAD : accord du propriétaire et devis concurrent obligatoires (RM-04).', 'warn');
+      } else {
+        inc.status = 'AFFECTE';
+        inc.ownerApproved = true;
+        audit('Technicien', 'Soumission d’un devis', `${inc.id} · ${money(amount)} · validé automatiquement`);
+        event('DevisSoumis', `${inc.id} · ${money(amount)} · validé (≤ 5 000 MAD)`);
+        notify('Gestionnaire', `Devis ${money(amount)} accepté (≤ 5 000 MAD) : intervention ordonnée pour ${inc.id}.`);
+        flashAndRender('Devis ≤ 5 000 MAD accepté automatiquement : intervention ordonnée.');
+      }
+    }
+
+    function approveQuote(ok) {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'EN_ATTENTE_ACCORD') return;
+      if (ok) {
+        inc.ownerApproved = true;
+        inc.status = 'AFFECTE';
+        audit('Propriétaire', 'Validation du devis', `${inc.id} · ${money(inc.quote)}`);
+        event('DevisValide', `${inc.id} · ${money(inc.quote)}`);
+        notify('Technicien', `Devis validé par le propriétaire : intervention ordonnée pour ${inc.id}.`);
+        notify('Gestionnaire', `Devis validé par le propriétaire (${inc.id}) — intervention ordonnée.`);
+        flashAndRender('Devis validé : le technicien peut réaliser l’intervention.');
+      } else {
+        const old = inc.quote;
+        inc.quote = null;
+        inc.status = 'QUALIFIE';
+        audit('Propriétaire', 'Refus du devis', `${inc.id} · ${money(old)}`);
+        event('DevisRefuse', `${inc.id} · ${money(old)} refusé`);
+        notify('Technicien', `Devis refusé par le propriétaire (${inc.id}) : soumets un nouveau devis.`, 'warn');
+        flashAndRender('Devis refusé : le technicien doit proposer un nouveau devis.', 'warn');
+      }
+    }
+
+    function resolveIncident() {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'AFFECTE') return;
+      inc.status = 'RESOLU';
+      audit('Technicien', 'Résolution de l’intervention', `${inc.id} · ${inc.title}`);
+      event('IncidentResolu', `${inc.id} · ${inc.title}`);
+      notify('Locataire', `Incident résolu : ${inc.title} (${inc.id}).`);
+      notify('Gestionnaire', `Intervention résolue pour ${inc.id}.`);
+      flashAndRender('Intervention marquée résolue. Tu peux clôturer l’incident.');
+    }
+
+    function closeIncident() {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'RESOLU') return;
+      inc.status = 'CLOTURE';
+      audit('Technicien', 'Clôture de l’incident', `${inc.id} · ${inc.title}`);
+      event('IncidentCloture', `${inc.id} · ${inc.title}`);
+      notify('Locataire', `Incident clôturé : ${inc.title} (${inc.id}).`);
+      notify('Propriétaire', `Incident clôturé (${inc.id}) — historique conservé (F-18).`);
+      flashAndRender('Incident clôturé. Le parcours de démonstration est complet !');
+    }
+
+    function resetDemo() {
+      state = initialState();
+      railTab = 'notifications';
+      pendingFlash = { msg: 'Démo remise à zéro. Commence par publier le bien.', kind: 'ok' };
+      render();
+    }
+
+    // ------------------------------------------------------------------ événements UI
+    const ACTIONS = {
+      role: (el) => { state.role = el.dataset.role; render(); },
+      'go-role': (el) => { state.role = el.dataset.role; render(); },
+      reset: () => resetDemo(),
+      'plan-visit': (el) => planVisit(el.dataset.slot),
+      'apply-sara': () => applySara(),
+      assign: (el) => assignApp(el.dataset.app),
+      'expire-offer': () => expireOffer(),
+      'sign-yassine': () => signLease('yassine'),
+      'sign-sara': () => signLease('sara'),
+      'approve-quote': () => approveQuote(true),
+      'reject-quote': () => approveQuote(false),
+      'emit-rent': () => emitRent(),
+      'pay-rent': () => payRent(),
+      'declare-unpaid': () => declareUnpaid(),
+      'activate-guarantee': () => activateGuarantee(),
+      'qualify-incident': () => qualifyIncident(),
+      'resolve-incident': () => resolveIncident(),
+      'close-incident': () => closeIncident(),
+      'rail-tab': (el) => { railTab = el.dataset.tab; render(); },
+      'mark-read': () => { state.notifications.forEach((n) => { n.read = true; }); render(); }
+    };
+
+    const SUBMITS = {
+      publish: (form) => publishProperty(form),
+      'visit-report': (form) => saveVisitReport(form),
+      'yassine-apply': (form) => submitYassine(form),
+      'force-app': (form) => forceApp(form),
+      quote: (form) => submitQuote(form),
+      incident: (form) => declareIncident(form)
+    };
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-action]');
+      if (!el) return;
+      const fn = ACTIONS[el.dataset.action];
+      if (fn) { e.preventDefault(); fn(el); }
+    });
+    document.addEventListener('submit', (e) => {
+      const form = e.target.closest('form[data-form]');
+      if (!form) return;
+      e.preventDefault();
+      const fn = SUBMITS[form.dataset.form];
+      if (fn) fn(form);
+    });
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'appIncome' || e.target.id === 'appGuarantor') updateSolvency();
+    });
+    document.getElementById('resetBtn').addEventListener('click', resetDemo);
+
+    // ------------------------------------------------------------------ libellés
+    const PROP_LABEL = { BROUILLON: 'Brouillon', DISPONIBLE: 'Disponible', RESERVE: 'Réservé — offre en cours', LOUE: 'Loué' };
+    const PROP_BADGE = { BROUILLON: 'b-slate', DISPONIBLE: 'b-green', RESERVE: 'b-amber', LOUE: 'b-blue' };
+    const APP_LABEL = {
+      SOUMISE: 'Soumise', BLOQUEE_SOLVABILITE: 'Bloquée — solvabilité', FORCEE: 'Forcée (motif validé)',
+      RETENUE: 'Retenue — offre en cours', LISTE_ATTENTE: 'Liste d’attente', PERDUE: 'Offre expirée', SIGNEE: 'Bail signé'
+    };
+    const APP_BADGE = {
+      SOUMISE: 'b-blue', BLOQUEE_SOLVABILITE: 'b-red', FORCEE: 'b-amber', RETENUE: 'b-green',
+      LISTE_ATTENTE: 'b-slate', PERDUE: 'b-slate', SIGNEE: 'b-blue'
+    };
+    const INC_LABEL = {
+      DECLARE: 'Déclaré', QUALIFIE: 'Qualifié', EN_ATTENTE_ACCORD: 'Accord propriétaire attendu',
+      AFFECTE: 'Intervention ordonnée', RESOLU: 'Résolu', CLOTURE: 'Clôturé'
+    };
+    const INC_BADGE = { DECLARE: 'b-red', QUALIFIE: 'b-amber', EN_ATTENTE_ACCORD: 'b-amber', AFFECTE: 'b-blue', RESOLU: 'b-green', CLOTURE: 'b-slate' };
+    const RENT_LABEL = { A_EMETTRE: 'Appel à émettre', EMIS: 'Avis d’échéance émis', PAYE: 'Payé', IMPAYE: 'Impayé', GARANTIE: 'Pris en charge — garantie' };
+    const RENT_BADGE = { A_EMETTRE: 'b-slate', EMIS: 'b-blue', PAYE: 'b-green', IMPAYE: 'b-red', GARANTIE: 'b-amber' };
+    const ACTOR = { owner: 'Propriétaire', agent: 'Agent de visite', tenant: 'Locataire', manager: 'Gestionnaire', accountant: 'Comptable', technician: 'Technicien' };
+
+    const ic = (name) => ICON[name] || '';
+    const roleAvatar = (role) => `<div class="role-avatar" aria-hidden="true">${ic(ROLES[role].icon)}</div>`;
+    const badge = (cls, text) => `<span class="badge ${cls}">${esc(text)}</span>`;
+    const infoCard = (title, text) => `<div class="card info-card"><h3>${esc(title)}</h3><p class="muted">${text}</p></div>`;
+    const flashHtml = (f) => `<div id="flash" class="flash${f ? ' ' + f.kind : ''}" role="status" aria-live="polite"${f ? '' : ' hidden'}>${f ? esc(f.msg) : ''}</div>`;
+
+    // ------------------------------------------------------------------ composants
+    function propertyCard() {
+      const p = state.property;
+      const diagOk = p.diagExpiry >= todayISO();
+      return `<div class="card prop-card">
+        <div class="prop-visual">
+          <span class="bg-ic">${ic('home')}</span>
+          ${badge(PROP_BADGE[p.status], PROP_LABEL[p.status])}
+          <span class="pill" style="background:rgba(255,255,255,.14)">Bien #12</span>
+        </div>
+        <div class="prop-body">
+          <div class="prop-top">
+            <div><h2>${esc(p.title)}</h2><p class="muted">${esc(p.city)} · ${esc(p.district)} · ${esc(p.surface)} m² · ${esc(p.rooms)} pièces</p></div>
+            <div class="prop-rent">${money(p.rent)}<small>/ mois + ${money(p.charges)} de charges</small></div>
+          </div>
+          <div class="prop-grid">
+            <div><dt>Statut</dt><dd>${esc(PROP_LABEL[p.status])}</dd></div>
+            <div><dt>Diagnostic technique</dt><dd>${esc(p.diagExpiry)} ${diagOk ? badge('b-green', 'Valide') : badge('b-red', 'Expiré')}</dd></div>
+            <div><dt>Loyer hors charges</dt><dd>${money(p.rent)}</dd></div>
+            <div><dt>Charges</dt><dd>${money(p.charges)} / mois</dd></div>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function leaseCard(title) {
+      const l = state.lease;
+      if (!l) return '';
+      return `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">${esc(title || 'Bail')}</span><h3>${esc(l.ref)}</h3></div>${badge('b-blue', 'Bail actif')}</div>
+        <div class="detail-grid">
+          <div><dt>Locataire</dt><dd>${esc(l.tenant)}</dd></div>
+          <div><dt>Période</dt><dd>${esc(l.start)} → ${esc(l.end)}</dd></div>
+          <div><dt>Loyer mensuel</dt><dd>${money(l.rent)} + ${money(l.charges)}</dd></div>
+          <div><dt>Dépôt de garantie</dt><dd>${money(l.deposit)}</dd></div>
+          <div><dt>Signature</dt><dd>${esc(frDateTime(l.signedAt))}</dd></div>
+          <div><dt>Révision annuelle</dt><dd>1 fois / an max (RM-06)</dd></div>
+        </div>
+      </div>`;
+    }
+
+    function offerSignCard(app) {
+      const o = state.offer;
+      return `<div class="card offer-card">
+        <div class="card-head"><div><span class="eyebrow">Offre de location — ${o.hours} h</span><h3>${esc(state.property.title)}</h3></div>${badge('b-amber', 'À signer avant expiration')}</div>
+        <p class="offer-count">Temps restant : <strong data-countdown="${o.expiresAt}">--:--:--</strong></p>
+        <p class="muted">Félicitations ${esc(app.name)} ! Le gestionnaire vous a attribué ce bien. Signez le bail dans le délai de ${o.hours} h ; sinon le logement est proposé au candidat suivant (RM-01).</p>
+        <div class="actions"><button type="button" class="btn primary" data-action="sign-yassine">Signer le bail électronique</button></div>
+      </div>`;
+    }
+
+    function appStatusCard(a) {
+      const ratio = a.income > 0 ? Math.round(state.property.rent / a.income * 100) : null;
+      let note = '';
+      if (a.status === 'BLOQUEE_SOLVABILITE') note = `<div class="rule-hint bad">Loyer > 33 % des revenus sans garant : candidature bloquée (RM-02). Le gestionnaire peut la forcer avec un motif.</div>`;
+      else if (a.status === 'FORCEE') note = `<div class="rule-hint warn">Forcée par le gestionnaire — motif : ${esc(a.forcedReason)}. Le propriétaire a été alerté.</div>`;
+      else if (a.status === 'LISTE_ATTENTE') note = `<div class="rule-hint">Liste d’attente : recevra une offre de 48 h si l’offre en cours expire (RM-01).</div>`;
+      else if (a.status === 'PERDUE') note = `<div class="rule-hint">Délai de signature expiré : le logement a été proposé au candidat suivant.</div>`;
+      else if (a.status === 'RETENUE') note = `<div class="rule-hint ok">Candidature retenue : offre de ${state.offer ? state.offer.hours : 72} h en cours pour signer le bail.</div>`;
+      else if (a.status === 'SIGNEE') note = `<div class="rule-hint ok">Bail signé : le locataire est en place.</div>`;
+      return `<div class="app-card">
+        <div class="app-head"><div><strong>${esc(a.name)}</strong><span class="muted"> · candidature #${a.id}</span></div>${badge(APP_BADGE[a.status], APP_LABEL[a.status])}</div>
+        <div class="app-meta">Revenus : ${money(a.income)} · Garant : ${a.guarantor ? 'oui' : 'non'} · Loyer = ${ratio === null ? '—' : ratio + ' %'} des revenus (seuil 33 %)</div>
+        ${note}
+      </div>`;
+    }
+
+    function yassineForm() {
+      return `<form class="card" data-form="yassine-apply" novalidate>
+        <div class="card-head"><div><span class="eyebrow">Étape 3 — candidature</span><h3>Votre dossier — Yassine Idrissi</h3></div>${badge('b-blue', 'Locataire')}</div>
+        <p class="muted">Renseignez vos revenus mensuels et votre garant : la règle de solvabilité (RM-02) bloque le dossier si le loyer dépasse 33 % des revenus sans garant.</p>
+        <div class="grid2">
+          <div class="field"><label for="appIncome">Revenus mensuels du foyer (MAD)</label><input id="appIncome" name="income" type="number" min="1" step="100" value="9000" required></div>
+          <div class="field"><span class="field-label">Garant</span><label class="check"><input id="appGuarantor" name="guarantor" type="checkbox"> J’ai un garant (caution)</label><span class="hint">Un garant lève le blocage des 33 %.</span></div>
+        </div>
+        <div id="solvencyHint" class="rule-hint" role="status"></div>
+        <div class="actions"><button type="submit" class="btn primary">Déposer ma candidature</button></div>
+      </form>`;
+    }
+
+    function saraSimCard() {
+      return `<div class="card info-card">
+        <div class="card-head"><div><span class="eyebrow">Liste d’attente — RM-01</span><h3>Simuler une seconde candidate</h3></div>${badge('b-slate', 'Démo')}</div>
+        <p class="muted">Pour démontrer la réattribution automatique après expiration des 72 h, ajoutez le dossier de Sara El Amrani (18 000 MAD, avec garant).</p>
+        <div class="actions"><button type="button" class="btn" data-action="apply-sara">Déposer le dossier de Sara</button></div>
+      </div>`;
+    }
+
+    function managerAppCard(a) {
+      const p = state.property;
+      const canForce = a.status === 'BLOQUEE_SOLVABILITE' && p.status === 'DISPONIBLE' && !state.lease;
+      const canAssign = eligible(a) && p.status === 'DISPONIBLE' && !state.offer && !state.lease;
+      let extra = '';
+      if (canForce) {
+        extra += `<form data-form="force-app" class="force-form">
+          <input type="hidden" name="appId" value="${a.id}">
+          <label class="field-label" for="forceReason-${a.id}">Justification obligatoire — le propriétaire est alerté (RM-02)</label>
+          <textarea id="forceReason-${a.id}" name="reason" rows="2" maxlength="500" placeholder="Ex. garant et épargne vérifiés, revenus stables…" required></textarea>
+          <button type="submit" class="btn">Forcer la candidature</button>
+        </form>`;
+      }
+      if (canAssign) extra += `<div class="actions"><button type="button" class="btn primary" data-action="assign" data-app="${a.id}">Attribuer et réserver 72 h</button></div>`;
+      return `<div class="app-card">
+        <div class="app-head"><div><strong>${esc(a.name)}</strong><span class="muted"> · candidature #${a.id}</span></div>${badge(APP_BADGE[a.status], APP_LABEL[a.status])}</div>
+        <div class="app-meta">Revenus : ${money(a.income)} · Garant : ${a.guarantor ? 'oui' : 'non'} · Loyer = ${a.income > 0 ? Math.round(p.rent / a.income * 100) + ' %' : '—'} des revenus</div>
+        ${a.status === 'FORCEE' ? `<div class="rule-hint warn">Motif du forçage : ${esc(a.forcedReason)}</div>` : ''}
+        ${a.status === 'BLOQUEE_SOLVABILITE' ? `<div class="rule-hint bad">Loyer > 33 % des revenus sans garant : dossier bloqué (RM-02).</div>` : ''}
+        ${a.status === 'LISTE_ATTENTE' ? `<div class="rule-hint">Liste d’attente : recevra une offre de 48 h si l’offre en cours expire.</div>` : ''}
+        ${extra}
+      </div>`;
+    }
+
+    function offerManagerCard() {
+      const o = state.offer;
+      const winner = findApp(o.appId);
+      if (!winner) return '';
+      return `<div class="card offer-card">
+        <div class="card-head"><div><span class="eyebrow">Offre en cours — ${o.hours} h</span><h3>${esc(winner.name)}</h3></div>${badge('b-amber', 'Candidature #' + winner.id)}</div>
+        <p class="offer-count">Temps restant pour signer : <strong data-countdown="${o.expiresAt}">--:--:--</strong></p>
+        <p class="muted">Si le délai expire, le candidat perd le logement et l’offre passe automatiquement au suivant sur liste d’attente (48 h) — RM-01.</p>
+        <div class="actions">
+          <button type="button" class="btn" data-action="expire-offer">Simuler l’expiration du délai</button>
+          ${winner.key === 'sara'
+            ? `<button type="button" class="btn primary" data-action="sign-sara">Sara signe son bail (simulation)</button>`
+            : `<span class="hint">Yassine signe le bail depuis la vue Locataire.</span>`}
+        </div>
+      </div>`;
+    }
+
+    const INC_RANK = { DECLARE: 1, QUALIFIE: 2, EN_ATTENTE_ACCORD: 2, AFFECTE: 4, RESOLU: 5, CLOTURE: 6 };
+    function incidentTimeline(inc) {
+      const steps = [['Déclaré', 1], ['Qualifié', 2], ['Devis validé', 3], ['Intervention ordonnée', 4], ['Résolu', 5], ['Clôturé', 6]];
+      const rank = INC_RANK[inc.status] || 0;
+      return `<div class="timeline">${steps.map(([label, n]) => `<div class="tl-item ${rank >= n ? 'done' : ''}"><span class="tl-dot">${ic('check')}</span><div><span class="tl-label">${esc(label)}</span></div></div>`).join('')}</div>`;
+    }
+
+    function incidentDetails(inc) {
+      return `<div class="detail-grid">
+        <div><dt>Incident</dt><dd>${esc(inc.id)} · ${esc(inc.title)}</dd></div>
+        <div><dt>Priorité</dt><dd>${inc.severe ? badge('b-red', 'Grave — alerte immédiate') : badge('b-slate', 'Standard')}</dd></div>
+        <div><dt>Technicien</dt><dd>${esc(inc.tech)}</dd></div>
+        ${inc.quote != null ? `<div><dt>Devis</dt><dd>${money(inc.quote)}</dd></div>` : ''}
+        ${inc.quote != null ? `<div><dt>Accord propriétaire</dt><dd>${inc.ownerApproved ? 'Validé' : (inc.quote > 5000 ? 'En attente' : 'Non requis (≤ 5 000 MAD)')}</dd></div>` : ''}
+        <div><dt>Statut</dt><dd>${badge(INC_BADGE[inc.status], INC_LABEL[inc.status])}</dd></div>
+      </div>`;
+    }
+
+    function incidentSummaryCard(title) {
+      const inc = state.incident;
+      if (!inc) return '';
+      return `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">${esc(title || 'Incident')}</span><h3>${esc(inc.id)} · ${esc(inc.title)}</h3></div>${badge(INC_BADGE[inc.status], INC_LABEL[inc.status])}</div>
+        ${incidentDetails(inc)}
+        ${incidentTimeline(inc)}
+      </div>`;
+    }
+
+    function ownerApprovalCard() {
+      const inc = state.incident;
+      if (!inc || inc.status !== 'EN_ATTENTE_ACCORD') return '';
+      return `<div class="card offer-card">
+        <div class="card-head"><div><span class="eyebrow">Accord du propriétaire requis</span><h3>Devis de ${money(inc.quote)}</h3></div>${badge('b-amber', 'RM-04 · > 5 000 MAD')}</div>
+        <p class="muted">${esc(inc.title)} (${esc(inc.id)}) — le devis dépasse 5 000 MAD. Validez-le pour ordonner l’intervention ; un devis concurrent est demandé.</p>
+        <div class="actions"><button type="button" class="btn primary" data-action="approve-quote">Valider le devis</button><button type="button" class="btn ghost" data-action="reject-quote">Refuser le devis</button></div>
+      </div>`;
+    }
+
+    function ownerStatementCard() {
+      const l = state.lease; const r = state.rent;
+      const fees = Math.round(l.rent * 0.075 * 100) / 100;
+      const net = Math.round((l.rent - fees) * 100) / 100;
+      return `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">Relevé de gestion — ${esc(r.period || periodLabel())}</span><h3>Loyer encaissé</h3></div>${badge('b-green', r.receipt || 'Quittancé')}</div>
+        <div class="detail-grid">
+          <div><dt>Loyer encaissé (hors charges)</dt><dd>${money(l.rent)}</dd></div>
+          <div><dt>Honoraires de gestion (7,5 %)</dt><dd>${money(fees)}</dd></div>
+          <div><dt>Net à reverser au propriétaire</dt><dd>${money(net)}</dd></div>
+        </div>
+      </div>`;
+    }
+
+    // ------------------------------------------------------------------ vues par rôle
+    function publishForm() {
+      const p = state.property;
+      return `<form class="card" data-form="publish" novalidate>
+        <div class="card-head"><div><span class="eyebrow">Étape 1 — mise en location</span><h3>Publier le bien</h3></div>${badge('b-slate', 'BROUILLON')}</div>
+        <p class="muted">Renseignez la fiche du bien. Un diagnostic obligatoire expiré bloque la mise en location (RM-04).</p>
+        <div class="grid2">
+          <div class="field span2"><label for="fTitle">Titre de l’annonce</label><input id="fTitle" name="title" type="text" maxlength="80" value="${esc(p.title)}" required></div>
+          <div class="field"><label for="fCity">Ville</label><input id="fCity" name="city" type="text" maxlength="60" value="${esc(p.city)}" required></div>
+          <div class="field"><label for="fDistrict">Quartier</label><input id="fDistrict" name="district" type="text" maxlength="60" value="${esc(p.district)}" required></div>
+          <div class="field"><label for="fSurface">Surface (m²)</label><input id="fSurface" name="surface" type="number" min="1" step="1" value="${esc(p.surface)}" required></div>
+          <div class="field"><label for="fRooms">Pièces</label><input id="fRooms" name="rooms" type="number" min="1" max="30" step="1" value="${esc(p.rooms)}" required></div>
+          <div class="field"><label for="fRent">Loyer mensuel hors charges (MAD)</label><input id="fRent" name="rent" type="number" min="1" step="50" value="${esc(p.rent)}" required></div>
+          <div class="field"><label for="fCharges">Charges mensuelles (MAD)</label><input id="fCharges" name="charges" type="number" min="0" step="10" value="${esc(p.charges)}" required></div>
+          <div class="field span2"><label for="fDiag">Expiration du diagnostic technique</label><input id="fDiag" name="diagExpiry" type="date" value="${esc(p.diagExpiry)}" required><span class="hint">Astuce démo : saisissez une date passée pour voir le refus RM-04.</span></div>
+        </div>
+        <div class="actions"><button type="submit" class="btn primary">Publier le bien</button></div>
+      </form>`;
+    }
+
+    function ownerView() {
+      const p = state.property;
+      let html = propertyCard();
+      if (p.status === 'BROUILLON') return html + publishForm();
+      const notes = [];
+      if (p.status === 'DISPONIBLE') notes.push('Votre bien est publié et visible des candidats et de l’agent de visite.');
+      if (p.status === 'RESERVE') notes.push('Une offre de location est en cours : le bien est réservé pendant le délai de signature.');
+      if (p.status === 'LOUE' && state.lease) notes.push(`Bail ${state.lease.ref} actif avec ${state.lease.tenant}.`);
+      html += infoCard('Statut du bien', esc(notes.join(' ')));
+      html += ownerApprovalCard();
+      if (state.lease?.status === 'ACTIF' && state.rent.status === 'PAYE') html += ownerStatementCard();
+      if (state.incident) {
+        html += `<details class="card info-card"><summary style="cursor:pointer;font-weight:700;font-size:13px">Suivi de l’incident ${esc(state.incident.id)} — ${esc(INC_LABEL[state.incident.status])}</summary>${incidentDetails(state.incident)}</details>`;
+      }
+      return html;
+    }
+
+    function agentSlotsHtml() {
+      return visitSlots().map((s) => `<div class="slot ${s.conflict ? 'conflict' : ''}">
+        <div><span class="slot-name">${esc(s.label)}</span><span class="slot-note">${s.conflict ? 'Créneau déjà réservé par l’agent sur un autre bien' : 'Créneau libre — bien #12'}</span></div>
+        ${s.conflict
+          ? `<button type="button" class="btn ghost" data-action="plan-visit" data-slot="${s.id}">Tester le conflit</button>`
+          : `<button type="button" class="btn primary" data-action="plan-visit" data-slot="${s.id}">Planifier</button>`}
+      </div>`).join('');
+    }
+
+    function agentView() {
+      const p = state.property; const v = state.visit;
+      let html = propertyCard();
+      if (v) {
+        html += `<div class="card">
+          <div class="card-head"><div><span class="eyebrow">Visite du bien #12</span><h3>${esc(v.label)}</h3></div>${badge(v.status === 'REALISEE' ? 'b-green' : 'b-blue', v.status === 'REALISEE' ? 'Compte rendu saisi' : 'Planifiée')}</div>
+          <p class="muted">Proposition de visite planifiée sans conflit d’agenda (F-06 / F-08). Maximum 10 visites par jour et par agent (RM-06).</p>
+          ${v.report
+            ? `<div class="rule-hint ok"><strong>Compte rendu :</strong> ${esc(v.report)}</div>`
+            : `<form data-form="visit-report" class="field" novalidate><label for="visitReport">Compte rendu de visite (état du bien, questions du candidat…)</label><textarea id="visitReport" name="report" rows="3" maxlength="600" required placeholder="Ex. Bien conforme à l’annonce, cuisine équipée, candidat très intéressé."></textarea><div class="actions"><button type="submit" class="btn primary">Enregistrer le compte rendu</button></div></form>`}
+        </div>`;
+        return html;
+      }
+      if (p.status === 'BROUILLON') return html + infoCard('Aucun créneau à planifier', 'Le propriétaire doit d’abord publier le bien.');
+      if (p.status !== 'DISPONIBLE') return html + infoCard('Le bien n’est plus disponible', 'Une offre est en cours ou le bien est déjà loué.');
+      html += `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">Étape 2 — planning des visites</span><h3>Choisir un créneau de visite</h3></div>${badge('b-blue', 'F-06 · F-08')}</div>
+        <p class="muted">Un agent ou un bien ne peut pas avoir deux visites au même moment. Testez le créneau en conflit pour voir le contrôle.</p>
+        <div class="stack" style="margin-top:12px">${agentSlotsHtml()}</div>
+      </div>`;
+      return html;
+    }
+
+    function tenantIncidentSection() {
+      const inc = state.incident;
+      if (inc) return incidentSummaryCard('Suivi de mon incident');
+      return `<form class="card" data-form="incident" novalidate>
+        <div class="card-head"><div><span class="eyebrow">Étape 7 — après la location</span><h3>Déclarer un incident</h3></div>${badge('b-blue', 'F-19 · RM-05')}</div>
+        <p class="muted">Un incident grave (dégât des eaux, fuite de gaz, panne électrique) alerte immédiatement le gestionnaire et le technicien d’astreinte.</p>
+        <div class="field"><label for="incidentTitle">Type d’incident</label>
+          <select id="incidentTitle" name="title" required>
+            <option value="">— Choisir —</option>
+            <option value="Dégât des eaux">Dégât des eaux (grave)</option>
+            <option value="Fuite de gaz">Fuite de gaz (grave)</option>
+            <option value="Panne électrique">Panne électrique (grave)</option>
+            <option value="Panne de chauffage">Panne de chauffage</option>
+            <option value="Serrure bloquée">Serrure bloquée</option>
+          </select>
+        </div>
+        <div class="actions"><button type="submit" class="btn primary">Déclarer l’incident</button></div>
+      </form>`;
+    }
+
+    function tenantView() {
+      const p = state.property;
+      let html = propertyCard();
+      if (state.lease?.status === 'ACTIF') {
+        html += leaseCard('Mon bail');
+        const r = state.rent;
+        html += `<div class="card info-card"><div class="card-head"><h3>Loyer — ${esc(r.period || periodLabel())}</h3>${badge(RENT_BADGE[r.status], RENT_LABEL[r.status])}</div><p class="muted">Le paiement et la quittance sont simulés depuis la vue Comptable.</p></div>`;
+        html += tenantIncidentSection();
+        return html;
+      }
+      if (p.status === 'BROUILLON') {
+        return html + infoCard('Le bien n’est pas encore publié', 'Le propriétaire doit d’abord publier l’annonce pour que vous puissiez candidater.');
+      }
+      if (state.offer) {
+        const winner = findApp(state.offer.appId);
+        if (winner && winner.key === 'yassine') html += offerSignCard(winner);
+        else if (winner) html += infoCard('Offre en cours pour un autre candidat', `Le bien est réservé à ${esc(winner.name)} pendant ${state.offer.hours} h. Vous restez sur liste d’attente : en cas d’expiration, l’offre vous sera réattribuée (48 h).`);
+      }
+      if (p.status === 'DISPONIBLE') {
+        const mine = state.applications.find((a) => a.key === 'yassine');
+        const sara = state.applications.find((a) => a.key === 'sara');
+        if (mine) html += appStatusCard(mine); else html += yassineForm();
+        if (sara) html += appStatusCard(sara); else html += saraSimCard();
+        return html;
+      }
+      if (p.status === 'RESERVE') {
+        html += `<div class="stack">${state.applications.map(appStatusCard).join('')}</div>`;
+      }
+      return html;
+    }
+
+    function managerView() {
+      const p = state.property;
+      let html = propertyCard();
+      if (p.status === 'BROUILLON') return html + infoCard('En attente du propriétaire', 'Le bien doit être publié avant de recevoir des candidatures.');
+      if (state.lease?.status === 'ACTIF') html += leaseCard('Bail actif');
+      else if (state.offer) html += offerManagerCard();
+      const apps = state.applications;
+      html += `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">Étape 4 — candidatures</span><h3>Candidatures (${apps.length})</h3></div>${badge('b-slate', 'Verrou @Version v' + p.version)}</div>
+        <p class="hint">Attribution unique protégée par verrouillage optimiste (RM-07) : si deux gestionnaires valident en même temps, une seule attribution réussit.</p>
+        ${apps.length
+          ? `<div class="stack" style="margin-top:10px">${apps.map(managerAppCard).join('')}</div>`
+          : `<p class="empty-note">Aucune candidature reçue. Passez à la vue Locataire pour en déposer une.</p>`}
+      </div>`;
+      if (state.incident) html += incidentSummaryCard('Incident en cours');
+      return html;
+    }
+
+    function rentActionsHtml() {
+      const r = state.rent;
+      if (r.status === 'A_EMETTRE') {
+        return `<div class="actions"><button type="button" class="btn primary" data-action="emit-rent">Émettre l’avis d’échéance</button><span class="hint">Appel de loyer mensuel automatique (F-22).</span></div>`;
+      }
+      if (r.status === 'EMIS') {
+        return `<div class="actions">
+          <div class="field" style="margin:0"><label for="payMode">Mode de paiement</label><select id="payMode"><option>Virement</option><option>Carte bancaire</option><option>Espèces</option></select></div>
+          <button type="button" class="btn primary" data-action="pay-rent">Encaisser le loyer</button>
+          <button type="button" class="btn ghost" data-action="declare-unpaid">Déclarer un impayé</button>
+        </div>`;
+      }
+      if (r.status === 'IMPAYE') {
+        return `<div class="rule-hint warn">Impayé enregistré : relance envoyée. Au-delà de 2 mois, procédure de recouvrement et blocage des nouvelles candidatures (RM-06).</div>
+        <div class="actions">
+          <div class="field" style="margin:0"><label for="payMode">Mode de paiement</label><select id="payMode"><option>Virement</option><option>Carte bancaire</option><option>Espèces</option></select></div>
+          <button type="button" class="btn primary" data-action="pay-rent">Encaisser le loyer</button>
+          <button type="button" class="btn" data-action="activate-guarantee">Activer la Garantie loyers (SOAP)</button>
+        </div>`;
+      }
+      return '';
+    }
+
+    function accountantView() {
+      if (!(state.lease?.status === 'ACTIF')) {
+        return infoCard('Aucun bail actif', 'La comptabilité démarre après la signature du bail. Terminez les étapes précédentes puis revenez ici.');
+      }
+      const l = state.lease; const r = state.rent; const total = l.rent + l.charges;
+      let html = leaseCard('Bail actif — base de facturation');
+      html += `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">Étape 6 — loyer ${esc(r.period || periodLabel())}</span><h3>${money(total)}</h3></div>${badge(RENT_BADGE[r.status], RENT_LABEL[r.status])}</div>
+        <div class="detail-grid">
+          <div><dt>Loyer hors charges</dt><dd>${money(l.rent)}</dd></div>
+          <div><dt>Charges</dt><dd>${money(l.charges)}</dd></div>
+          <div><dt>Total à payer</dt><dd>${money(total)}</dd></div>
+        </div>
+        ${rentActionsHtml()}
+        ${r.status === 'PAYE' ? `<div class="rule-hint ok"><strong>Quittance ${esc(r.receipt)}</strong> — ${esc(r.mode)}, ${esc(frDateTime(r.paidAt))}. Relevé propriétaire : honoraires 7,5 % (${money(Math.round(l.rent * 0.075 * 100) / 100)}), net à reverser ${money(Math.round((l.rent - l.rent * 0.075) * 100) / 100)}.</div>` : ''}
+        ${r.status === 'GARANTIE' ? `<div class="rule-hint warn">Impayé pris en charge par le service SOAP <strong>Garantie loyers</strong> (plafond annuel 24 000 MAD — RM-03).</div>` : ''}
+      </div>`;
+      return html;
+    }
+
+    function techActionsHtml(inc) {
+      switch (inc.status) {
+        case 'DECLARE':
+          return `<div class="actions"><button type="button" class="btn primary" data-action="qualify-incident">Qualifier l’incident</button></div>`;
+        case 'QUALIFIE':
+          return `<form data-form="quote" class="field" novalidate>
+            <label for="quoteAmount">Montant du devis (MAD)</label>
+            <input id="quoteAmount" name="amount" type="number" min="1" step="50" value="6500" required>
+            <span class="hint">Au-delà de 5 000 MAD : accord du propriétaire + devis concurrent obligatoires (RM-04).</span>
+            <div class="actions"><button type="submit" class="btn primary">Soumettre le devis</button></div>
+          </form>`;
+        case 'EN_ATTENTE_ACCORD':
+          return `<div class="rule-hint warn">Devis de ${money(inc.quote)} en attente d’accord du propriétaire (RM-04).</div>`;
+        case 'AFFECTE':
+          return `<div class="actions"><button type="button" class="btn primary" data-action="resolve-incident">Marquer l’intervention résolue</button></div>`;
+        case 'RESOLU':
+          return `<div class="actions"><button type="button" class="btn primary" data-action="close-incident">Clôturer l’incident</button></div>`;
+        case 'CLOTURE':
+          return `<div class="rule-hint ok">Incident clôturé. Historique et coûts conservés (F-18).</div>`;
+        default:
+          return '';
+      }
+    }
+
+    function technicianView() {
+      const inc = state.incident;
+      if (!inc || !(state.lease?.status === 'ACTIF')) {
+        return propertyCard() + infoCard('Aucune intervention affectée', 'Les interventions arrivent après la déclaration d’un incident par le locataire.');
+      }
+      return propertyCard() + `<div class="card">
+        <div class="card-head"><div><span class="eyebrow">Étape 7 — maintenance</span><h3>${esc(inc.id)} · ${esc(inc.title)}</h3></div>${badge(INC_BADGE[inc.status], INC_LABEL[inc.status])}</div>
+        ${incidentDetails(inc)}
+        ${techActionsHtml(inc)}
+        ${incidentTimeline(inc)}
+      </div>`;
+    }
+
+    // ------------------------------------------------------------------ progression, scène, rail
+    const VIEW_HEAD = {
+      owner: { title: 'Mon bien et mes loyers', intro: 'Publiez le bien avec un diagnostic valide, puis suivez les offres, les devis et votre relevé de gestion.' },
+      agent: { title: 'Planning des visites', intro: 'Choisissez un créneau sans conflit d’agenda et saisissez le compte rendu de la visite.' },
+      tenant: { title: 'Candidater, signer, déclarer', intro: 'Déposez votre dossier, signez votre bail dans le délai et déclarez un incident si nécessaire.' },
+      manager: { title: 'Candidatures et attribution', intro: 'Contrôlez la solvabilité, forcez un dossier avec motif, attribuez pour 72 h et gérez la liste d’attente.' },
+      accountant: { title: 'Loyers et quittances', intro: 'Émettez l’avis d’échéance, encaissez le loyer et générez la quittance ou activez la Garantie loyers (SOAP).' },
+      technician: { title: 'Incidents et interventions', intro: 'Qualifiez l’incident, soumettez un devis et respectez la règle des 5 000 MAD avant de résoudre puis clôturer.' }
+    };
+
+    function getSteps() {
+      const p = state.property;
+      return [
+        { id: 'publish', label: 'Publier le bien', role: 'owner', done: p.status !== 'BROUILLON' },
+        { id: 'visit', label: 'Planifier une visite', role: 'agent', done: !!state.visit },
+        { id: 'apply', label: 'Déposer une candidature', role: 'tenant', done: state.applications.length > 0 },
+        { id: 'assign', label: 'Attribuer le bien', role: 'manager', done: !!(state.offer || state.lease) },
+        { id: 'sign', label: 'Signer le bail', role: 'tenant', done: state.lease?.status === 'ACTIF' },
+        { id: 'rent', label: 'Encaisser un loyer', role: 'accountant', done: ['PAYE', 'GARANTIE'].includes(state.rent.status) },
+        { id: 'incident', label: 'Clôturer un incident', role: 'tenant', done: state.incident?.status === 'CLOTURE' }
+      ];
+    }
+
+    function nextAction() {
+      const steps = getSteps();
+      const i = steps.findIndex((s) => !s.done);
+      if (i === -1) return { done: true, text: 'Parcours complet : bien publié, visité, attribué, bail signé, loyer encaissé et incident clôturé.' };
+      const s = steps[i];
+      let role = s.role, text = s.label;
+      if (s.id === 'assign' && !state.offer) {
+        const elig = state.applications.some((a) => eligible(a));
+        const blocked = state.applications.some((a) => a.status === 'BLOQUEE_SOLVABILITE');
+        if (!state.applications.length) text = 'Attendre une candidature (vue Locataire)';
+        else if (!elig && blocked) text = 'Forcer la candidature bloquée avec un motif';
+        else text = 'Attribuer le bien et réserver 72 h';
+      }
+      if (s.id === 'sign' && state.offer) {
+        const winner = findApp(state.offer.appId);
+        if (winner && winner.key !== 'yassine') { role = 'manager'; text = 'Faire signer Sara (simulation) ou laisser expirer le délai'; }
+      }
+      if (s.id === 'rent') {
+        if (state.rent.status === 'A_EMETTRE') text = 'Émettre l’avis d’échéance';
+        else if (state.rent.status === 'EMIS') text = 'Encaisser le loyer ou déclarer un impayé';
+        else if (state.rent.status === 'IMPAYE') text = 'Encaisser ou activer la Garantie loyers';
+      }
+      if (s.id === 'incident') {
+        const inc = state.incident;
+        if (!inc) text = 'Déclarer un incident (vue Locataire)';
+        else if (inc.status === 'DECLARE') { role = 'technician'; text = 'Qualifier l’incident'; }
+        else if (inc.status === 'QUALIFIE') { role = 'technician'; text = 'Soumettre le devis d’intervention'; }
+        else if (inc.status === 'EN_ATTENTE_ACCORD') { role = 'owner'; text = 'Valider le devis > 5 000 MAD'; }
+        else if (inc.status === 'AFFECTE') { role = 'technician'; text = 'Marquer l’intervention résolue'; }
+        else if (inc.status === 'RESOLU') { role = 'technician'; text = 'Clôturer l’incident'; }
+      }
+      return { done: false, role, text };
+    }
+
+    function stepperHtml() {
+      return getSteps().map((s, i) => `<button type="button" class="step ${s.done ? 'done' : ''}" data-action="go-role" data-role="${s.role}" aria-label="Étape ${i + 1} : ${esc(s.label)}${s.done ? ' — terminée' : ''}"><span class="step-num">${s.done ? ic('check') : i + 1}</span><span>${esc(s.label)}</span></button>`).join('<span class="step-sep" aria-hidden="true">›</span>');
+    }
+
+    function roleNavHtml() {
+      return `<div class="nav-title">Acteurs</div>` + ROLE_ORDER.map((r) => `<button type="button" class="role-btn" data-action="role" data-role="${r}" aria-current="${state.role === r}">
+        <span class="role-ic">${ic(ROLES[r].icon)}</span>
+        <span><span class="role-code">${ROLES[r].code}</span><span class="role-name">${ROLES[r].label}</span><span class="role-sub">${esc(ROLES[r].sub)}</span></span>
+      </button>`).join('') + `<div class="nav-note">Chaque rôle ne voit que son périmètre : le contrôle d’accès RBAC est simulé.</div>`;
+    }
+
+    function sceneHtml(flash) {
+      const r = state.role;
+      const na = nextAction();
+      const banner = na.done
+        ? `<div class="next-banner complete"><span class="next-ic">${ic('check')}</span><div class="next-txt"><span class="next-kicker">Démonstration terminée</span><strong>${esc(na.text)}</strong></div><button type="button" class="btn" data-action="reset">Rejouer la démo</button></div>`
+        : `<div class="next-banner"><span class="next-ic">${ic('clock')}</span><div class="next-txt"><span class="next-kicker">Prochaine étape</span><strong>${esc(na.text)}</strong></div><button type="button" class="btn" data-action="go-role" data-role="${na.role}">Ouvrir la vue ${esc(ROLES[na.role].label)}</button></div>`;
+      const head = `<div class="scene-head"><div><div class="eyebrow">${ROLES[r].code} · ${ROLES[r].label}</div><h1>${esc(VIEW_HEAD[r].title)}</h1><p class="lead">${esc(VIEW_HEAD[r].intro)}</p></div>${roleAvatar(r)}</div>`;
+      const body = r === 'owner' ? ownerView() : r === 'agent' ? agentView() : r === 'tenant' ? tenantView() : r === 'manager' ? managerView() : r === 'accountant' ? accountantView() : technicianView();
+      return flashHtml(flash) + banner + head + body;
+    }
+
+    function railHtml() {
+      const n = state.notifications;
+      const unread = n.filter((x) => !x.read).length;
+      const tabs = [['notifications', 'Notifications', unread], ['events', 'Événements', 0], ['audit', 'Audit', 0]];
+      let body = '';
+      if (railTab === 'notifications') {
+        body = `<div class="rail-head"><span class="hint">${n.length} message(s) · ${unread} non lu(s)</span>${unread ? `<button type="button" class="link-btn" data-action="mark-read">Tout marquer lu</button>` : ''}</div>` + (n.length
+          ? `<ul class="feed">${n.map((x) => `<li class="feed-item ${x.read ? '' : 'unread'} ${x.kind}"><span class="feed-dot" aria-hidden="true"></span><div><p>${esc(x.text)}</p><div class="feed-meta"><span>→ ${esc(x.to)}</span><span>${hhmmss(x.at)}</span></div></div></li>`).join('')}</ul>`
+          : `<p class="empty-note">Aucune notification pour le moment.</p>`);
+      } else if (railTab === 'events') {
+        body = state.events.length
+          ? `<ul class="feed">${state.events.map((e) => `<li class="feed-item"><div><span class="evt-name">${esc(e.name)}</span><p>${esc(e.detail)}</p><div class="feed-meta"><span>Bus JMS simulé</span><span>${hhmmss(e.at)}</span></div></div></li>`).join('')}</ul>`
+          : `<p class="empty-note">Aucun événement métier pour le moment.</p>`;
+      } else {
+        body = state.audit.length
+          ? `<ul class="feed">${state.audit.map((a) => `<li class="feed-item"><div><span class="audit-actor">${esc(a.actor)}</span><p>${esc(a.action)}</p><p class="hint">${esc(a.entity)}</p><div class="feed-meta"><span>Journal en insertion seule</span><span>${hhmmss(a.at)}</span></div></div></li>`).join('')}</ul>`
+          : `<p class="empty-note">Aucune entrée d’audit pour le moment.</p>`;
+      }
+      return `<div class="card rail-card">
+        <div class="tabs" role="tablist">${tabs.map(([k, label, count]) => `<button type="button" class="tab" role="tab" aria-selected="${railTab === k}" data-action="rail-tab" data-tab="${k}">${label}${count ? `<span class="count">${count}</span>` : ''}</button>`).join('')}</div>
+        <div class="rail-body">${body}</div>
+      </div>`;
+    }
+
+    function updateSolvency() {
+      const incomeEl = $('appIncome'), guarEl = $('appGuarantor'), hint = $('solvencyHint');
+      if (!incomeEl || !hint) return;
+      const income = Number(incomeEl.value);
+      const guarantor = !!(guarEl && guarEl.checked);
+      const rent = state.property.rent;
+      if (!Number.isFinite(income) || income <= 0) {
+        hint.className = 'rule-hint';
+        hint.textContent = 'Saisis des revenus mensuels positifs pour vérifier la règle des 33 %.';
+        return;
+      }
+      const ratio = Math.round(rent / income * 1000) / 10;
+      const threshold = Math.round(income * 0.33 * 100) / 100;
+      if (rent > income * 0.33 && !guarantor) {
+        hint.className = 'rule-hint bad';
+        hint.textContent = `Loyer ${money(rent)} > 33 % de ${money(income)} (${money(threshold)}) sans garant → candidature bloquée (RM-02). Ajoute un garant ou augmente les revenus.`;
+      } else if (rent > income * 0.33) {
+        hint.className = 'rule-hint warn';
+        hint.textContent = `Loyer = ${ratio} % des revenus, mais un garant est présent : la candidature n’est pas bloquée (RM-02).`;
+      } else {
+        hint.className = 'rule-hint ok';
+        hint.textContent = `Loyer = ${ratio} % des revenus (≤ 33 %) : solvabilité vérifiée (RM-02).`;
+      }
+    }
+
+    function updateCountdowns() {
+      document.querySelectorAll('[data-countdown]').forEach((el) => {
+        el.textContent = fmtRemaining(Number(el.dataset.countdown) - Date.now());
+      });
+    }
+
+    function render() {
+      const f = pendingFlash;
+      pendingFlash = null;
+      $('roleNav').innerHTML = roleNavHtml();
+      $('stepper').innerHTML = stepperHtml();
+      $('scene').innerHTML = sceneHtml(f);
+      $('rail').innerHTML = railHtml();
+      saveState();
+      updateSolvency();
+      updateCountdowns();
+    }
+
+    render();
+    setInterval(updateCountdowns, 1000);
+
+
+
+
+
+
+
+
+  })();
+  </script>
+</body>
+</html>

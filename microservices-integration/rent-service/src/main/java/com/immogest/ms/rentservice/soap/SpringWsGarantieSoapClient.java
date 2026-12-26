@@ -13,6 +13,7 @@ import javax.xml.transform.stream.StreamResult;
 import javax.xml.transform.stream.StreamSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.ws.client.core.WebServiceTemplate;
@@ -35,6 +36,7 @@ public class SpringWsGarantieSoapClient implements GarantieSoapClient {
     private final CircuitBreaker circuitBreaker;
     private final Retry retry;
 
+    @Autowired
     public SpringWsGarantieSoapClient(
         @Value("${garantie.soap.url:http://localhost:8085/ws}") String soapUrl
     ) {

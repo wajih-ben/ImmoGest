@@ -1,0 +1,7 @@
+if (outcome != success) of /subsystem=messaging-activemq/server=default/jms-topic=ImmoGestEvents:read-resource
+    /subsystem=messaging-activemq/server=default/jms-topic=ImmoGestEvents:add(entries=["java:/jms/topic/ImmoGestEvents"])
+end-if
+
+if (outcome != success) of /subsystem=datasources/data-source=ImmoGestDS:read-resource
+    data-source add --name=ImmoGestDS --jndi-name=java:jboss/datasources/ImmoGestDS --driver-name=postgresql-42.7.4.jar --connection-url=${env.NEON_CORE_DB_URL} --user-name=${env.NEON_CORE_DB_USER} --password=${env.NEON_CORE_DB_PASSWORD} --jta=true --enabled=true --validate-on-match=true
+end-if

@@ -2,7 +2,6 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.dto.PropertyTypeDto;
 import com.immogest.core.entity.TypeBien;
-import jakarta.annotation.PostConstruct;
 import jakarta.annotation.security.PermitAll;
 import jakarta.ejb.Lock;
 import jakarta.ejb.LockType;
@@ -22,15 +21,13 @@ public class PropertyTypeCache {
     @PersistenceContext(unitName = "immogestPU")
     private EntityManager entityManager;
 
-    private List<PropertyTypeDto> types = List.of();
+    private List<PropertyTypeDto> types;
 
-    @PostConstruct
-    private void initialize() {
-        load();
-    }
-
-    @Lock(LockType.READ)
+    @Lock(LockType.WRITE)
     public List<PropertyTypeDto> list() {
+        if (types == null) {
+            load();
+        }
         return types;
     }
 

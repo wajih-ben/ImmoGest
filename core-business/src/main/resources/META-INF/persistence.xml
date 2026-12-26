@@ -7,6 +7,8 @@
         <jta-data-source>java:jboss/datasources/ImmoGestDS</jta-data-source>
         <properties>
             <property name="jakarta.persistence.schema-generation.database.action" value="none"/>
+            <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
+            <property name="hibernate.boot.allow_jdbc_metadata_access" value="false"/>
             <property name="hibernate.show_sql" value="false"/>
             <property name="hibernate.format_sql" value="true"/>
         </properties>
