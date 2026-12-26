@@ -4,6 +4,25 @@ server:
 spring:
   application:
     name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: maintenance-service
+          uri: lb://maintenance-service
+          predicates:
+            - Path=/api/v1/maintenance/**
+        - id: incident-service
+          uri: lb://incident-service
+          predicates:
+            - Path=/api/v1/incidents/**
+        - id: rent-service
+          uri: lb://rent-service
+          predicates:
+            - Path=/api/v1/rents/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/api/v1/notifications/**
   security:
     oauth2:
       resourceserver:
