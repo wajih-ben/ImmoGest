@@ -98,6 +98,8 @@ class CoreControllersTest {
         listener.contextInitialized(new ServletContextEvent(context));
 
         verify(sessionCookie).setHttpOnly(true);
+        // S-13 : profil HTTPS inactif par defaut, demo HTTP preservee.
+        verify(sessionCookie).setSecure(false);
         verify(sessionCookie).setAttribute("SameSite", "Lax");
 
         verify(context).setAttribute(AppLifecycleListener.ATTR_CLERK_PUBLISHABLE_KEY, "pk_test_demo123");

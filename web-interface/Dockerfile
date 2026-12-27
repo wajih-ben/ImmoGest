@@ -53,6 +53,7 @@ ENV MAINTENANCE_SERVICE_BASE_URL=http://maintenance-service:8081 \
 USER root
 RUN mkdir -p /opt/immogest
 COPY web-interface/src/main/wildfly/setup.cli /opt/immogest/setup.cli
+COPY web-interface/src/main/wildfly/setup-https.cli /opt/immogest/setup-https.cli
 COPY web-interface/docker-entrypoint.sh /opt/immogest/docker-entrypoint.sh
 COPY --from=build /build/web-interface/target/immogest/WEB-INF/lib/postgresql-42.7.4.jar $JBOSS_HOME/standalone/deployments/postgresql-42.7.4.jar
 COPY --from=build /build/web-interface/target/immogest.war $JBOSS_HOME/standalone/deployments/immogest.war
@@ -60,7 +61,7 @@ RUN chmod +x /opt/immogest/docker-entrypoint.sh \
     && chown -R jboss:jboss /opt/immogest $JBOSS_HOME
 USER jboss
 
-EXPOSE 8080 9990
+EXPOSE 8080 8443 9990
 HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=5 \
     CMD curl -s -o /dev/null http://localhost:8080/immogest/ || exit 1
 ENTRYPOINT ["/opt/immogest/docker-entrypoint.sh"]

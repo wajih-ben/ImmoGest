@@ -86,6 +86,47 @@ class FilterChainSecurityTest {
     }
 
     @Test
+    void securityHeadersFilterAddsSecureAndHstsOnlyOnHttps() throws Exception {
+        SecurityHeadersFilter filter = new SecurityHeadersFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        when(req.isSecure()).thenReturn(true);
+        doAnswer(inv -> {
+            ((HttpServletResponse) inv.getArgument(1))
+                    .addHeader("Set-Cookie", "JSESSIONID=test; path=/immogest; HttpOnly");
+            return null;
+        }).when(chain).doFilter(any(), any());
+
+        filter.doFilter(req, res, chain);
+
+        verify(res).setHeader("Strict-Transport-Security",
+                "max-age=31536000; includeSubDomains");
+        verify(res).addHeader("Set-Cookie",
+                "JSESSIONID=test; path=/immogest; HttpOnly; SameSite=Lax; Secure");
+    }
+
+    @Test
+    void securityHeadersFilterKeepsHttpDemoWithoutSecureOrHsts() throws Exception {
+        SecurityHeadersFilter filter = new SecurityHeadersFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        when(req.isSecure()).thenReturn(false);
+        doAnswer(inv -> {
+            ((HttpServletResponse) inv.getArgument(1))
+                    .addHeader("Set-Cookie", "JSESSIONID=test; path=/immogest; HttpOnly");
+            return null;
+        }).when(chain).doFilter(any(), any());
+
+        filter.doFilter(req, res, chain);
+
+        verify(res, never()).setHeader(eq("Strict-Transport-Security"), anyString());
+        verify(res).addHeader("Set-Cookie",
+                "JSESSIONID=test; path=/immogest; HttpOnly; SameSite=Lax");
+    }
+
+    @Test
     void loggingFilterExecutesChain() throws Exception {
         RequestLoggingFilter filter = new RequestLoggingFilter();
         HttpServletRequest req = mock(HttpServletRequest.class);

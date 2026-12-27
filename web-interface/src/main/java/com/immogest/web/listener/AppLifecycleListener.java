@@ -41,10 +41,13 @@ public class AppLifecycleListener implements ServletContextListener, HttpSession
         // S-10 : cookie de session HttpOnly + SameSite=Lax (la session ne part
         // pas sur les POST cross-site, ce qui renforce le jeton CSRF). Pose en
         // code car le parseur WildFly 31 rejette <attribute> dans web.xml.
-        // Secure n'est pas force : il casserait la demo locale en http.
+        // S-13 : Secure uniquement quand le profil HTTPS est active
+        // (IMMOGEST_HTTPS_ENABLED), sinon il casserait la demo HTTP locale.
+        // SecurityHeadersFilter ajoute aussi Secure sur les reponses HTTPS.
         jakarta.servlet.SessionCookieConfig sessionCookie = context.getSessionCookieConfig();
         if (sessionCookie != null) {
             sessionCookie.setHttpOnly(true);
+            sessionCookie.setSecure(config.httpsEnabled());
             sessionCookie.setAttribute("SameSite", "Lax");
         }
         String publishableKey = config.clerkPublishableKey();

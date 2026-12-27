@@ -64,6 +64,18 @@ public final class WebAppConfig {
         return issuer == null ? null : issuer + "/.well-known/jwks.json";
     }
 
+    /**
+     * S-13 : profil HTTPS local active explicitement
+     * (docker-compose.https.yml). Faux par defaut pour ne pas casser la
+     * demonstration HTTP locale : cookie Secure et HSTS ne sont alors
+     * poses que sur les requetes reellement HTTPS.
+     */
+    public boolean httpsEnabled() {
+        String value = lookup.apply("IMMOGEST_HTTPS_ENABLED");
+        return value != null && ("true".equalsIgnoreCase(value)
+                || "1".equals(value) || "yes".equalsIgnoreCase(value));
+    }
+
     public boolean isClerkConfigured() {
         return clerkPublishableKey() != null;
     }

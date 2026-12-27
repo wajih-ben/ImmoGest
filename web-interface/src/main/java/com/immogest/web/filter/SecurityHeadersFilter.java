@@ -50,10 +50,13 @@ public class SecurityHeadersFilter implements Filter {
             if (httpReq.isSecure()) {
                 httpRes.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
             }
-            // S-13 : SameSite=Lax sur les cookies que nous emettons. WildFly 31
-            // ignore SessionCookieConfig.setAttribute et rejette <attribute>
-            // dans web.xml, donc on reecrit l'en-tete Set-Cookie ici.
-            SameSiteResponseWrapper wrapped = new SameSiteResponseWrapper(httpRes);
+            // S-13 : SameSite=Lax sur les cookies que nous emettons, plus
+            // Secure quand la requete est reellement HTTPS (HSTS ci-dessus).
+            // En HTTP local, ni Secure ni HSTS : la demo n'est pas cassee.
+            // WildFly 31 ignore SessionCookieConfig.setAttribute et rejette
+            // <attribute> dans web.xml, donc on reecrit Set-Cookie ici.
+            SameSiteResponseWrapper wrapped =
+                    new SameSiteResponseWrapper(httpRes, httpReq.isSecure());
             chain.doFilter(req, wrapped);
             wrapped.applySameSiteToPendingCookies();
             return;
@@ -62,32 +65,52 @@ public class SecurityHeadersFilter implements Filter {
     }
 
     static String withSameSite(String setCookieValue) {
-        if (setCookieValue == null
-                || setCookieValue.toLowerCase(Locale.ROOT).contains("samesite=")) {
-            return setCookieValue;
+        return withCookieAttributes(setCookieValue, false);
+    }
+
+    /** Ajoute SameSite=Lax, et Secure si la requete est HTTPS (S-13). */
+    static String withCookieAttributes(String setCookieValue, boolean secure) {
+        if (setCookieValue == null) {
+            return null;
         }
-        return setCookieValue + "; SameSite=Lax";
+        String lower = setCookieValue.toLowerCase(Locale.ROOT);
+        String result = setCookieValue;
+        if (!lower.contains("samesite=")) {
+            result += "; SameSite=Lax";
+        }
+        if (secure && !lower.contains("; secure") && !lower.endsWith("secure")) {
+            result += "; Secure";
+        }
+        return result;
     }
 
     private static final class SameSiteResponseWrapper extends HttpServletResponseWrapper {
-        SameSiteResponseWrapper(HttpServletResponse response) {
+        private final boolean secure;
+
+        SameSiteResponseWrapper(HttpServletResponse response, boolean secure) {
             super(response);
+            this.secure = secure;
         }
 
         @Override
         public void addHeader(String name, String value) {
-            super.addHeader(name, "Set-Cookie".equalsIgnoreCase(name) ? withSameSite(value) : value);
+            super.addHeader(name, "Set-Cookie".equalsIgnoreCase(name)
+                    ? withCookieAttributes(value, secure) : value);
         }
 
         @Override
         public void setHeader(String name, String value) {
-            super.setHeader(name, "Set-Cookie".equalsIgnoreCase(name) ? withSameSite(value) : value);
+            super.setHeader(name, "Set-Cookie".equalsIgnoreCase(name)
+                    ? withCookieAttributes(value, secure) : value);
         }
 
         @Override
         public void addCookie(Cookie cookie) {
             if (cookie.getAttribute("SameSite") == null) {
                 cookie.setAttribute("SameSite", "Lax");
+            }
+            if (secure) {
+                cookie.setSecure(true);
             }
             super.addCookie(cookie);
         }
@@ -104,7 +127,7 @@ public class SecurityHeadersFilter implements Filter {
             java.util.List<String> rewritten = new ArrayList<>();
             boolean changed = false;
             for (String cookie : cookies) {
-                String value = withSameSite(cookie);
+                String value = withCookieAttributes(cookie, secure); 
                 changed |= !value.equals(cookie);
                 rewritten.add(value);
             }

@@ -1,0 +1,16 @@
+# S-13 : profil HTTPS local (docker-compose.https.yml uniquement).
+# Le keystore auto-signe est genere localement par l'entrypoint dans le
+# conteneur (jamais commite, jamais dans l'image) ; le mot de passe vient
+# de l'environnement IMMOGEST_HTTPS_KEYSTORE_PASSWORD.
+if (outcome != success) of /subsystem=elytron/key-store=immogestHttps:read-resource
+    /subsystem=elytron/key-store=immogestHttps:add(path=immogest-https.p12, relative-to=jboss.server.config.dir, credential-reference={clear-text=${env.IMMOGEST_HTTPS_KEYSTORE_PASSWORD}}, type=PKCS12)
+end-if
+if (outcome != success) of /subsystem=elytron/key-manager=immogestHttps:read-resource
+    /subsystem=elytron/key-manager=immogestHttps:add(key-store=immogestHttps, credential-reference={clear-text=${env.IMMOGEST_HTTPS_KEYSTORE_PASSWORD}})
+end-if
+if (outcome != success) of /subsystem=elytron/server-ssl-context=immogestHttps:read-resource
+    /subsystem=elytron/server-ssl-context=immogestHttps:add(key-manager=immogestHttps, protocols=["TLSv1.2", "TLSv1.3"])
+end-if
+if (outcome != success) of /subsystem=undertow/server=default-server/https-listener=https:read-resource
+    /subsystem=undertow/server=default-server/https-listener=https:add(socket-binding=https, ssl-context=immogestHttps)
+end-if

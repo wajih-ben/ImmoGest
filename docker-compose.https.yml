@@ -1,0 +1,14 @@
+# S-13 : profil HTTPS local du point d'entree web (WildFly, port 8443).
+# Activation explicite, la demonstration HTTP locale reste inchangee :
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+#   https://localhost:8443/immogest/   (certificat auto-signe local,
+#   genere dans le conteneur au premier demarrage, jamais commite)
+# Le mot de passe du keystore ci-dessous est une valeur de DEMO locale,
+# a changer via IMMOGEST_HTTPS_KEYSTORE_PASSWORD pour tout usage reel.
+services:
+  web:
+    environment:
+      IMMOGEST_HTTPS_ENABLED: "true"
+      IMMOGEST_HTTPS_KEYSTORE_PASSWORD: ${IMMOGEST_HTTPS_KEYSTORE_PASSWORD:-immogest-https-demo-change-me}
+    ports:
+      - "8443:8443"
