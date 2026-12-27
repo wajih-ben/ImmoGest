@@ -194,6 +194,41 @@ autorité.
 Limite connue : le contrôle explicite de l'audience (`aud`) du jeton n'est
 pas démontré dans la configuration actuelle, voir S-03 dans la traçabilité.
 
+**S-04 — Appels service-à-service (rôle technique dédié).**
+
+Clerk, dans l'application de développement actuelle, ne fournit pas de
+client machine `client_credentials` sans créer une application et un
+secret supplémentaires. L'équivalent interne retenu, assumé comme tel,
+est un jeton technique dédié :
+
+- variable d'environnement `IMMOGEST_SERVICE_TOKEN`, jamais codée en dur
+  ni commitée avec une valeur réelle (`.env.example` et Compose ne
+  contiennent qu'une valeur de démonstration `change-me`) ;
+- en-tête `X-Immogest-Service-Token`, comparé en temps constant ;
+- rôle technique distinct `ROLE_SERVICE`, qui n'est aucun des sept rôles
+  métier, accordé uniquement sur deux endpoints internes précis, ceux
+  que le cœur appelle réellement (`LeaseIntegrationClient`) :
+  `GET /api/v1/maintenance/diagnostics/biens/{id}/eligibility` et
+  `POST /api/v1/rents/schedules` ;
+- jeton absent : la propagation du JWT utilisateur reste le chemin
+  habituel, inchangée ; jeton faux, ou jeton présenté sur tout autre
+  endpoint : `401` ;
+- le client du cœur envoie le jeton technique en plus du JWT utilisateur
+  propagé, uniquement si la variable est présente dans l'environnement.
+
+Preuves : tests unitaires du filtre dans maintenance (5) et rent (4),
+puis au runtime, services reconstruits et healthy : eligibility sans
+jeton `401`, mauvais jeton `401`, jeton de démonstration `200`, même
+jeton sur `/interventions` `401` ; rent schedules sans jeton `401`,
+mauvais jeton `401`, jeton de démonstration avec corps invalide `400`
+(authentification franchie, validation métier, aucune création).
+
+Limite honnête : ce n'est pas le flux OAuth2 `client_credentials`
+formel (pas de jeton signé à durée courte émis par le fournisseur
+d'identité) ; c'est un secret partagé d'environnement, à faire tourner
+et à remplacer par un vrai client machine si l'équipe crée une
+application Clerk/Keycloak dédiée.
+
 ### 3.5 Rate limiting et corrélation à la gateway
 
 - Limite de **100 requêtes par minute** par utilisateur authentifié, avec
@@ -307,9 +342,40 @@ Vérifié sur la page servie :
   cookie, les appels API Bearer en étant exemptés ;
 - cookie de session `HttpOnly` et `SameSite=Lax`.
 
-Limites connues : pas de HSTS ni de cookie `Secure`, la démonstration se
-faisant en HTTP local ; le HTTPS de bout en bout n'est pas démontré
-(S-12/S-13 partiels).
+**S-13 — Profil HTTPS local.** Un override Compose dédié,
+[`docker-compose.https.yml`](../docker-compose.https.yml), active le
+HTTPS au point d'entrée web sans toucher à la démonstration HTTP par
+défaut :
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+# https://localhost:8443/immogest/  (certificat auto-signé local)
+```
+
+- le certificat auto-signé est généré localement dans le conteneur au
+  premier démarrage (`keytool`, SAN `localhost`/`127.0.0.1`), jamais
+  commité ni présent dans l'image ; le mot de passe du keystore vient de
+  `IMMOGEST_HTTPS_KEYSTORE_PASSWORD` (valeur de démonstration dans
+  l'override, à changer) ; le listener HTTPS WildFly/Elytron est déclaré
+  par `web-interface/src/main/wildfly/setup-https.cli` ;
+- sur une requête réellement HTTPS : en-tête
+  `Strict-Transport-Security: max-age=31536000; includeSubDomains`
+  (S-12) et attribut `Secure` ajouté aux cookies émis, en plus de
+  `HttpOnly` et `SameSite=Lax` ; le cookie de session est aussi posé
+  `Secure` quand `IMMOGEST_HTTPS_ENABLED=true` ;
+- en HTTP local (profil par défaut) : ni HSTS ni `Secure`, la
+  démonstration n'est pas cassée.
+
+Preuves au runtime, web reconstruit avec l'override :
+`https://localhost:8443/immogest/connexion` répond `200` avec HSTS et
+cookie de session `secure; HttpOnly`, et la même page en HTTP répond
+toujours `200`. Tests unitaires : Secure+HSTS uniquement en HTTPS,
+aucun des deux en HTTP.
+
+Limite honnête : certificat auto-signé local (accepté par l'exigence),
+HTTPS au point d'entrée web seulement ; les appels internes Compose
+restent en HTTP sur le réseau privé, et la gateway n'a pas de listener
+HTTPS propre.
 
 ### 5.4 Swagger et Prometheus protégés
 
@@ -320,15 +386,53 @@ Prometheus ne scrape les services que via un jeton interne dédié, accepté
 uniquement depuis le réseau privé Compose ; depuis l'hôte, même avec ce
 jeton de démonstration, l'accès est refusé.
 
-### 5.5 Limites de sécurité assumées
+### 5.5 S-15 — Upload sécurisé des documents de bien
+
+Le seul endpoint d'upload réel est celui des documents de bien
+(F-04/F-14, `POST /gestion/documents`, authentifié : en anonyme,
+redirection `302` vers la connexion). La validation est faite côté
+serveur, en profondeur :
+
+- taille maximale **10 Mo**, imposée à trois niveaux :
+  `@MultipartConfig` (`maxFileSize`/`maxRequestSize`), contrôle servlet
+  et lecture bornée dans `DocumentStorage` (`readNBytes(MAX + 1)`) ;
+- **type réel lu dans le contenu** (magic bytes PDF `%PDF-`, JPEG
+  `FF D8 FF`, PNG) : seuls PDF, JPEG et PNG sont acceptés, et le MIME
+  réel doit correspondre à la fois au MIME déclaré et à l'extension du
+  nom d'origine — un exécutable renommé `.pdf`, un script HTML renommé
+  `.png`, une extension `.php` ou double `.pdf.exe` sont refusés ;
+- **renommage aléatoire** : le fichier est stocké sous un nom `UUID`
+  avec l'extension du type réel, jamais sous le nom fourni (le nom
+  d'origine, nettoyé de tout chemin, ne sert qu'aux métadonnées) ;
+- **stockage hors racine web** : `UPLOAD_STORAGE_DIR`, soit
+  `/app/uploads` sur volume Docker dédié en Compose, jamais servi en
+  statique ; le téléchargement repasse par le service privé, qui
+  vérifie que le chemin réel reste dans le répertoire de stockage
+  (anti-traversée et anti-lien symbolique) et sert en pièce jointe avec
+  `nosniff` et `Cache-Control: private, no-store`.
+
+Preuves : `DocumentStorageTest` (10 tests : renommage aléatoire,
+MIME/extension incohérents, exécutable et HTML renommés, extensions
+dangereuses et doubles, fichier vide, plus de 10 Mo, JPEG/PNG valides,
+lecture bornée, chemin hors stockage refusé) et tests servlet
+(4 tests, dont refus au-delà de 10 Mo avant tout appel métier).
+
+Limite honnête : la détection repose sur les magic bytes d'en-tête,
+sans analyse antivirus ni validation structurelle complète du PDF ou
+des images (un fichier polyglotte commençant par un en-tête valide
+n'est pas détecté).
+
+### 5.6 Limites de sécurité assumées
 
 - **S-03** : audience JWT non prouvée comme contrôle explicite.
-- **S-04** : pas de flux `client_credentials` service-à-service démontré ;
-  la propagation du JWT utilisateur et le jeton interne de scrape ne le
-  remplacent pas formellement.
-- **S-12/S-13** : HSTS, HTTPS et cookie `Secure` non démontrés en local.
-- **S-15** : upload sécurisé non prouvé : pas de contrôle MIME réel, de
-  limite de taille ni de renommage aléatoire démontrés dans le code audité.
+- **S-04** : équivalent interne par jeton technique d'environnement et
+  rôle `ROLE_SERVICE` sur deux endpoints précis (section 3.4), pas le
+  flux OAuth2 `client_credentials` formel d'un client machine.
+- **S-12/S-13** : HTTPS démontré au point d'entrée web en profil local
+  auto-signé (section 5.3) ; appels internes Compose en HTTP privé,
+  pas de listener HTTPS sur la gateway.
+- **S-15** : upload sécurisé démontré (section 5.5) ; détection par
+  magic bytes d'en-tête, sans antivirus ni validation structurelle.
 - **S-10/S-11** : échappement des sorties et requêtes paramétrées largement
   présents, sans preuve d'exhaustivité absolue.
 
@@ -520,6 +624,8 @@ MAINTENANCE_SERVICE_BASE_URL, INCIDENT_SERVICE_BASE_URL,
 RENT_SERVICE_BASE_URL, API_GATEWAY_BASE_URL
 EUREKA_URL, GARANTIE_SOAP_URL
 IMMOGEST_SCRAPE_TOKEN, GRAFANA_ADMIN_USER, GRAFANA_ADMIN_PASSWORD
+IMMOGEST_SERVICE_TOKEN  # S-04, jeton technique service-a-service
+IMMOGEST_HTTPS_ENABLED, IMMOGEST_HTTPS_KEYSTORE_PASSWORD  # S-13
 IMMOGEST_TAG            # compose prod uniquement
 ```
 
@@ -546,6 +652,13 @@ docker compose down
 Ne pas ajouter `-v` sauf décision explicite de tout réinitialiser :
 `-v` supprime les volumes, donc les données locales RabbitMQ, uploads,
 Prometheus et Grafana.
+
+Variante HTTPS locale du point d'entrée web (S-13, certificat
+auto-signé généré dans le conteneur, `https://localhost:8443/immogest/`) :
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+```
 
 Variante images publiées :
 
@@ -592,7 +705,7 @@ démonstration donne la séquence complète.
 | S-01 | Partiel, écart validé | Clerk OIDC/JWT, feu vert prof avant démarrage | Des références Keycloak subsistent dans la documentation partagée |
 | S-02 | OK | Mécanisme Jakarta Security, `@DeclareRoles`, `@RolesAllowed`, 401 runtime | Pas le mécanisme OIDC standard, équivalent fonctionnel |
 | S-03 | Partiel | Resource servers JWT, signature/issuer/expiration/rôle | Audience non prouvée |
-| S-04 | Manquant | Propagation JWT, jeton interne de scrape | Pas de `client_credentials` démontré |
+| S-04 | OK, équivalent interne | Jeton technique d'environnement, `ROLE_SERVICE` sur eligibility + schedules, 401/200/400 runtime, tests 5+4 | Pas le flux `client_credentials` formel, secret partagé à faire tourner |
 | S-05 | OK | Clerk : 15 caractères, lockout 5/1 h, Device Trust vu au login réel | Configuration dans Clerk, pas dans Git |
 | S-06 | OK | RBAC serveur, 403 LOCATAIRE validé | — |
 | S-07 | OK | ManagerAccess, délégation, refus journalisé | Scénario connecté à rejouer si le jury demande |
@@ -600,10 +713,10 @@ démonstration donne la séquence complète.
 | S-09 | OK | CSRF formulaires et API cookie, 403 prouvé | — |
 | S-10 | Partiel | Échappement largement présent dans les JSP | Exhaustivité non prouvée |
 | S-11 | OK avec réserve | Requêtes paramétrées | Un grep ne prouve pas l'absence totale de JPQL dynamique risqué |
-| S-12 | Partiel | CSP, nosniff, frame, referrer, permissions, COOP | HSTS absent en HTTP local |
-| S-13 | Partiel | Cookie HttpOnly, SameSite=Lax | HTTPS et cookie Secure non démontrés |
+| S-12 | OK | CSP, nosniff, frame, referrer, permissions, COOP, HSTS sur requête HTTPS | HSTS volontairement absent en HTTP local |
+| S-13 | OK, profil local | `docker-compose.https.yml`, certificat auto-signé généré dans le conteneur, HTTPS 200 + HSTS + cookie Secure prouvés, HTTP par défaut inchangé | Auto-signé local, interne Compose en HTTP privé, gateway sans HTTPS |
 | S-14 | OK | Rate limit 100/min, 429 à la 101e, Retry-After | — |
-| S-15 | Manquant / non prouvé | Stockage hors racine web plausible | MIME, taille, renommage non démontrés |
+| S-15 | OK | Magic bytes PDF/JPEG/PNG, MIME réel = déclaré = extension, ≤ 10 Mo à 3 niveaux, renommage UUID, `/app/uploads` hors racine web, tests 10+4 | Magic bytes d'en-tête seulement, pas d'antivirus |
 | S-16 | OK | `.gitignore` durci, historique Git scanné sans secret réel | Rotations OpenAI/broker côté coéquipier en attente |
 | S-17 | OK | Journal insert-only prouvé, F-34, capture audit | — |
 | S-18 | Non OK | Scans en place, seuils honnêtes, rapports en artefacts | Scans rouges, voir section 6.4 |
@@ -663,9 +776,10 @@ Les huit captures E4 sont versionnées dans [`screen/E4/`](../screen/E4/) :
   soutenance**, et les messages les contenant supprimés quand c'est
   possible. Les rotations OpenAI et broker restent à la charge du
   coéquipier propriétaire.
-- Les valeurs de démonstration Grafana et du jeton de scrape présentes dans
-  `.env.example` sont des valeurs de démo locales, à changer pour tout
-  usage réel.
+- Les valeurs de démonstration Grafana, du jeton de scrape, du jeton
+  technique S-04 et du mot de passe keystore S-13 présentes dans
+  `.env.example` et les fichiers Compose sont des valeurs de démo
+  locales `change-me`, à changer pour tout usage réel.
 - L'historique Git a été scanné : seul `.env.example` a été commité parmi
   les fichiers sensibles, aucun secret réel trouvé.
 
@@ -679,11 +793,13 @@ Par priorité soutenance :
    ajout de `NVD_API_KEY` par le propriétaire du dépôt, re-scan complet.
 2. **Machine vierge D-10** : tester un clone propre avec environnement
    minimal documenté, ou assumer formellement les prérequis cloud.
-3. **S-04** : implémenter `client_credentials` ou justifier formellement
-   l'équivalence retenue.
-4. **S-13/S-12** : profil HTTPS local, cookie `Secure`, HSTS.
-5. **S-15** : upload sécurisé complet, MIME réel, limite de taille,
-   renommage aléatoire, ou documenter l'absence d'upload.
+3. **S-04** : équivalent interne démontré (jeton technique +
+   `ROLE_SERVICE`) ; passage éventuel à un vrai client machine
+   `client_credentials` si l'équipe crée l'application dédiée.
+4. **S-13/S-12** : profil HTTPS local démontré ; certificat reconnu et
+   HTTPS interne/gateway seulement si un déploiement réel l'exige.
+5. **S-15** : upload sécurisé démontré ; antivirus et validation
+   structurelle des fichiers en durcissement ultérieur.
 6. **F-33** : câbler provision/déprovision Clerk dans l'interface.
 7. **Process Git D-02/D-03/D-05** : `develop`, PR obligatoires,
    Issues/Kanban, ou assumer l'écart d'équipe par écrit.
@@ -696,4 +812,6 @@ Ce qui est assumable tel quel, à condition de le dire clairement : Clerk au
 lieu de Keycloak avec le feu vert du prof, le direct sur `main` comme choix
 d'équipe autorisé, et les scans rouges comme dette de dépendances documentée
 avec rapports et plan. Ce qui ne doit jamais être prétendu : un scan vert,
-une machine vierge prouvée, ou un HTTPS démontré.
+une machine vierge prouvée, un flux `client_credentials` formel, ou un
+HTTPS de production à certificat reconnu — le HTTPS démontré est le
+profil local auto-signé de la section 5.3.
