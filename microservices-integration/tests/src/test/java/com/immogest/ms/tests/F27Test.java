@@ -16,13 +16,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.netflix.eureka.server.EnableEurekaServer;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
 @ExtendWith(FeatureReportExtension.class)
@@ -59,7 +59,7 @@ class F27Test {
         MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/rents/loyers").build());
 
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
-        GatewayFilterChain chain = ex -> {
+        WebFilterChain chain = ex -> {
             forwarded.set(ex);
             return Mono.empty();
         };
@@ -84,7 +84,7 @@ class F27Test {
         );
 
         AtomicReference<ServerWebExchange> forwarded = new AtomicReference<>();
-        GatewayFilterChain chain = ex -> {
+        WebFilterChain chain = ex -> {
             forwarded.set(ex);
             return Mono.empty();
         };
@@ -114,7 +114,7 @@ class F27Test {
     void rateLimitFilter_blocksAboveLimit() {
         Clock fixedClock = Clock.fixed(Instant.parse("2026-12-27T12:00:00Z"), ZoneOffset.UTC);
         RateLimitFilter filter = new RateLimitFilter(100, fixedClock);
-        GatewayFilterChain chain = ex -> Mono.empty();
+        WebFilterChain chain = ex -> Mono.empty();
 
         for (int i = 0; i < 100; i++) {
             MockServerWebExchange exchange = MockServerWebExchange.from(
