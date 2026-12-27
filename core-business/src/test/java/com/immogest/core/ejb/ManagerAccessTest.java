@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditTrailService;
 import com.immogest.core.entity.Appartement;
 import com.immogest.core.entity.Utilisateur;
 import jakarta.ejb.SessionContext;
@@ -13,43 +14,89 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+/** S-07 : portefeuille du gestionnaire, refus journalise, delegation, ADMIN. */
 class ManagerAccessTest {
+
     @Test
-    void acceptsOnlyTheManagersOwnProperty() {
-        EntityManager entityManager = mock(EntityManager.class);
-        SessionContext context = mock(SessionContext.class);
-        when(context.getCallerPrincipal()).thenReturn(() -> "manager-sub");
-        Utilisateur current = manager(7L);
-        queryReturns(entityManager, current);
-        ManagerAccess access = new ManagerAccess(entityManager, context);
+    void ownPropertyIsAcceptedWithoutAudit() {
+        Fixture f = fixture(manager(7L, "GESTIONNAIRE"), 0L);
+        Appartement own = propertyOf(manager(7L, "GESTIONNAIRE"));
 
-        Appartement own = new Appartement();
-        own.setGestionnaire(manager(7L));
-        Appartement other = new Appartement();
-        other.setGestionnaire(manager(8L));
+        assertDoesNotThrow(() -> f.access().requireDirectPortfolio(own));
+        verify(f.audit(), never()).record(anyString(), anyString(), anyString(), any(), anyString());
+    }
 
-        assertDoesNotThrow(() -> access.requireDirectPortfolio(own));
-        assertThrows(SecurityException.class, () -> access.requireDirectPortfolio(other));
+    @Test
+    void otherManagersPropertyIsRefusedAndJournalised() {
+        Fixture f = fixture(manager(7L, "GESTIONNAIRE"), 0L);
+        Appartement other = propertyOf(manager(8L, "GESTIONNAIRE"));
+
+        assertThrows(SecurityException.class, () -> f.access().requireDirectPortfolio(other));
+        verify(f.audit()).record(eq("manager-sub"), eq("ACCES_REFUSE"), eq("BIEN"),
+                isNull(), contains("S-07"));
+    }
+
+    @Test
+    void delegatedPortfolioIsAccepted() {
+        Fixture f = fixture(manager(7L, "GESTIONNAIRE"), 1L);
+        Appartement delegated = propertyOf(manager(8L, "GESTIONNAIRE"));
+
+        assertDoesNotThrow(() -> f.access().requireDirectPortfolio(delegated));
+        verify(f.audit(), never()).record(anyString(), anyString(), anyString(), any(), anyString());
+    }
+
+    @Test
+    void adminIsNotBlockedByPortfolioRule() {
+        Fixture f = fixture(manager(1L, "ADMIN"), 0L);
+        Appartement other = propertyOf(manager(8L, "GESTIONNAIRE"));
+
+        assertDoesNotThrow(() -> f.access().requireDirectPortfolio(other));
+        verify(f.audit(), never()).record(anyString(), anyString(), anyString(), any(), anyString());
+    }
+
+    private record Fixture(ManagerAccess access, AuditTrailService audit) {
     }
 
     @SuppressWarnings("unchecked")
-    private void queryReturns(EntityManager entityManager, Utilisateur manager) {
-        TypedQuery<Utilisateur> query = mock(TypedQuery.class);
-        when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(query);
-        when(query.setParameter(eq("principal"), any())).thenReturn(query);
-        when(query.setMaxResults(1)).thenReturn(query);
-        when(query.getResultList()).thenReturn(List.of(manager));
+    private Fixture fixture(Utilisateur caller, long activeDelegations) {
+        EntityManager entityManager = mock(EntityManager.class);
+        SessionContext context = mock(SessionContext.class);
+        AuditTrailService audit = mock(AuditTrailService.class);
+        when(context.getCallerPrincipal()).thenReturn(() -> "manager-sub");
+
+        TypedQuery<Utilisateur> userQuery = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(userQuery);
+        when(userQuery.setParameter(eq("principal"), any())).thenReturn(userQuery);
+        when(userQuery.setMaxResults(1)).thenReturn(userQuery);
+        when(userQuery.getResultList()).thenReturn(List.of(caller));
+
+        TypedQuery<Long> delegationQuery = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(delegationQuery);
+        when(delegationQuery.setParameter(anyString(), any())).thenReturn(delegationQuery);
+        when(delegationQuery.getSingleResult()).thenReturn(activeDelegations);
+
+        return new Fixture(new ManagerAccess(entityManager, context, audit), audit);
     }
 
-    private Utilisateur manager(long id) {
+    private Appartement propertyOf(Utilisateur gestionnaire) {
+        Appartement bien = new Appartement();
+        bien.setGestionnaire(gestionnaire);
+        return bien;
+    }
+
+    private Utilisateur manager(long id, String role) {
         Utilisateur manager = mock(Utilisateur.class);
         when(manager.getId()).thenReturn(id);
         when(manager.getActif()).thenReturn(true);
-        when(manager.getRole()).thenReturn("GESTIONNAIRE");
+        when(manager.getRole()).thenReturn(role);
         return manager;
     }
 }

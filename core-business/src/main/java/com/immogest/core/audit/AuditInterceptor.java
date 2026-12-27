@@ -3,6 +3,7 @@ package com.immogest.core.audit;
 import com.immogest.core.entity.JournalAudit;
 import jakarta.annotation.Priority;
 import jakarta.annotation.Resource;
+import jakarta.ejb.EJB;
 import jakarta.ejb.EJBAccessException;
 import jakarta.ejb.SessionContext;
 import jakarta.interceptor.AroundInvoke;
@@ -30,12 +31,20 @@ public class AuditInterceptor {
     @Resource
     private SessionContext sessionContext;
 
+    @EJB
+    private AuditTrailService auditTrail;
+
     public AuditInterceptor() {
     }
 
     AuditInterceptor(EntityManager entityManager, SessionContext sessionContext) {
+        this(entityManager, sessionContext, null);
+    }
+
+    AuditInterceptor(EntityManager entityManager, SessionContext sessionContext, AuditTrailService auditTrail) {
         this.entityManager = entityManager;
         this.sessionContext = sessionContext;
+        this.auditTrail = auditTrail;
     }
 
     @AroundInvoke
@@ -55,9 +64,18 @@ public class AuditInterceptor {
                     method.getDeclaringClass().getSimpleName() + "." + method.getName());
             return result;
         } catch (SecurityException | EJBAccessException ex) {
-            persistEntry(login, "ACCES_REFUSE", entite, entiteId,
-                    method.getDeclaringClass().getSimpleName() + "." + method.getName()
-                            + " : " + ex.getMessage());
+            // Trace en transaction separee : elle survit au rollback du refus.
+            String details = method.getDeclaringClass().getSimpleName() + "." + method.getName()
+                    + " : " + ex.getMessage();
+            if (auditTrail != null) {
+                try {
+                    auditTrail.record(login, "ACCES_REFUSE", entite, entiteId, details);
+                } catch (RuntimeException auditFailure) {
+                    ex.addSuppressed(auditFailure);
+                }
+            } else {
+                persistEntry(login, "ACCES_REFUSE", entite, entiteId, details);
+            }
             throw ex;
         }
     }
