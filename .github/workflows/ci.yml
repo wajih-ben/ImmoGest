@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build et tests (Java 21)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: JDK 21 Temurin + cache Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Node (Tailwind CSS de web-interface)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web-interface/package-lock.json
+
+      - name: Dependances npm de web-interface
+        working-directory: web-interface
+        run: npm ci
+
+      # Aucun secret requis : les tests qui exigent une base Neon
+      # (EntityMappingTest, BienRepositoryIntegrationTest) se desactivent
+      # d'eux-memes via Assumptions quand la variable est absente.
+      # JaCoCo echoue le build si la couverture du core passe sous 60 %
+      # (check configure dans core-business/pom.xml).
+      - name: Build Maven + tests + couverture
+        run: ./mvnw -B verify
+
+      - name: Rapport JaCoCo du core
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-core-report
+          path: core-business/target/site/jacoco/
+          if-no-files-found: ignore
