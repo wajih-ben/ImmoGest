@@ -124,7 +124,7 @@ class PortfolioDelegationServiceTest {
             throw new AssertionError(e);
         }
         u.setLogin(login);
-        u.setKeycloakId(login);
+        u.setClerkId(login);
         u.setNom(nom);
         u.setPrenom(prenom);
         u.setRole("GESTIONNAIRE");

@@ -39,7 +39,7 @@ class ApplicationDraftServiceTest {
 
     @BeforeEach
     void setup() throws Exception {
-        Principal principal = () -> "candidate-keycloak-id";
+        Principal principal = () -> "candidate-clerk-id";
         when(context.getCallerPrincipal()).thenReturn(principal);
         when(entityManager.createQuery(anyString(), eq(Candidat.class))).thenReturn(candidateQuery);
         when(candidateQuery.setParameter(anyString(), any())).thenReturn(candidateQuery);

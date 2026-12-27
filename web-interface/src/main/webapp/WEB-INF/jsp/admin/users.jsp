@@ -24,7 +24,7 @@
 <fmt:message key="admin.types.libelle" var="lblTypeLibelle" />
 <fmt:message key="admin.users.confirm_deactivate" var="confirmDeactivateMsg" />
 
-<c:if test="${not empty fieldErrors['keycloakId']}"><fmt:message key="${fieldErrors['keycloakId']}" var="errClerkId" /></c:if>
+<c:if test="${not empty fieldErrors['clerkId']}"><fmt:message key="${fieldErrors['clerkId']}" var="errClerkId" /></c:if>
 <c:if test="${not empty fieldErrors['login']}"><fmt:message key="${fieldErrors['login']}" var="errLogin" /></c:if>
 <c:if test="${not empty fieldErrors['email']}"><fmt:message key="${fieldErrors['email']}" var="errEmail" /></c:if>
 <c:if test="${not empty fieldErrors['nom']}"><fmt:message key="${fieldErrors['nom']}" var="errNom" /></c:if>
@@ -116,8 +116,8 @@
                                         </td>
                                         <td class="px-4 py-3 text-xs font-mono text-ink-secondary">
                                             <c:choose>
-                                                <c:when test="${not empty u.keycloakId()}">
-                                                    <c:out value="${u.keycloakId()}" />
+                                                <c:when test="${not empty u.clerkId()}">
+                                                    <c:out value="${u.clerkId()}" />
                                                 </c:when>
                                                 <c:otherwise>
                                                     <span class="text-ink-muted"><fmt:message key="admin.users.no_clerk_id" /></span>
@@ -201,8 +201,8 @@
                               value="${formValues['prenom']}" error="${errPrenom}" />
                     <ui:field id="new-user-nom" name="nom" label="${lblNom}" required="true"
                               value="${formValues['nom']}" error="${errNom}" />
-                    <ui:field id="new-user-clerk-id" name="keycloakId" label="${lblClerkId}"
-                              value="${formValues['keycloakId']}" error="${errClerkId}" />
+                    <ui:field id="new-user-clerk-id" name="clerkId" label="${lblClerkId}"
+                              value="${formValues['clerkId']}" error="${errClerkId}" />
                     <ui:field id="new-user-tel" name="telephone" label="${lblTelephone}"
                               value="${formValues['telephone']}" error="${errTelephone}" />
                     <div class="space-y-1.5">

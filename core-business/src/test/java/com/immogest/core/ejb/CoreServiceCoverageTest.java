@@ -277,7 +277,7 @@ class CoreServiceCoverageTest {
 
         Utilisateur mgr = new Utilisateur();
         setId(mgr, 7L);
-        mgr.setKeycloakId("user_mgr7");
+        mgr.setClerkId("user_mgr7");
         when(access.current()).thenReturn(mgr);
 
         Proprietaire owner = new Proprietaire();

@@ -30,7 +30,7 @@ FROM (VALUES
 WHERE NOT EXISTS (SELECT 1 FROM residence r WHERE r.nom = v.nom);
 
 -- 3. Comptes staff (1 ADMIN demo si absent + 5 employes couvrant les roles)
-INSERT INTO utilisateur (keycloak_id, login, email, nom, prenom, telephone, role, actif, agence_id)
+INSERT INTO utilisateur (clerk_id, login, email, nom, prenom, telephone, role, actif, agence_id)
 VALUES
     ('seed_admin_demo', 'admin.demo@immogest.ma', 'admin.demo@immogest.ma', 'Alami', 'Karim', '+212600000001', 'ADMIN', TRUE, (SELECT id FROM agence ORDER BY id LIMIT 1)),
     ('seed_gest_1', 'gestionnaire1@immogest.ma', 'gestionnaire1@immogest.ma', 'Bennani', 'Salma', '+212600000002', 'GESTIONNAIRE', TRUE, (SELECT id FROM agence ORDER BY id LIMIT 1)),
@@ -54,7 +54,7 @@ BEGIN
     FOR i IN 1..30 LOOP
         v_email := format('proprietaire%s@immogest.ma', i);
 
-        INSERT INTO utilisateur (keycloak_id, login, email, nom, prenom, telephone, role, actif, agence_id)
+        INSERT INTO utilisateur (clerk_id, login, email, nom, prenom, telephone, role, actif, agence_id)
         VALUES (
             format('seed_prop_%s', i),
             v_email,
@@ -110,7 +110,7 @@ BEGIN
     FOR i IN 1..80 LOOP
         v_email := format('locataire%s@immogest.ma', i);
 
-        INSERT INTO utilisateur (keycloak_id, login, email, nom, prenom, telephone, role, actif, agence_id)
+        INSERT INTO utilisateur (clerk_id, login, email, nom, prenom, telephone, role, actif, agence_id)
         VALUES (
             format('seed_loc_%s', i),
             v_email,

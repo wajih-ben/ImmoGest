@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS agence (
 
 CREATE TABLE IF NOT EXISTS utilisateur (
     id              BIGSERIAL PRIMARY KEY,
-    keycloak_id     VARCHAR(100) UNIQUE,
+    clerk_id     VARCHAR(100) UNIQUE,
     login           VARCHAR(100) NOT NULL UNIQUE,
     email           VARCHAR(150) NOT NULL UNIQUE,
     nom             VARCHAR(100) NOT NULL,

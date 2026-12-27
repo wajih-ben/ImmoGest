@@ -142,7 +142,7 @@ public class ApplicationDraftService {
         }
         List<Candidat> candidates = entityManager.createQuery("""
                         SELECT c FROM Candidat c JOIN c.utilisateur u
-                        WHERE (u.keycloakId = :principal OR u.login = :principal) AND u.actif = true
+                        WHERE (u.clerkId = :principal OR u.login = :principal) AND u.actif = true
                         """, Candidat.class)
                 .setParameter("principal", principal).setMaxResults(1).getResultList();
         if (candidates.isEmpty()) {

@@ -25,17 +25,17 @@ public class LocalUserProfileService {
         existing = findBySubject(user.subject());
         if (!existing.isEmpty()) return view(user, existing.get(0));
         @SuppressWarnings("unchecked")
-        List<Object[]> matches = em.createNativeQuery("SELECT keycloak_id, actif FROM utilisateur WHERE LOWER(email) = LOWER(:email) FOR UPDATE")
+        List<Object[]> matches = em.createNativeQuery("SELECT clerk_id, actif FROM utilisateur WHERE LOWER(email) = LOWER(:email) FOR UPDATE")
                 .setParameter("email", profile.email()).getResultList();
         if (!matches.isEmpty()) {
             Object[] account = matches.get(0);
             if (!Boolean.TRUE.equals(account[1]) || (account[0] != null && !account[0].toString().isBlank()))
                 throw new SecurityException("Account cannot be linked automatically");
-            em.createNativeQuery("UPDATE utilisateur SET keycloak_id = :sub WHERE LOWER(email) = LOWER(:email) AND (keycloak_id IS NULL OR BTRIM(keycloak_id) = '')")
+            em.createNativeQuery("UPDATE utilisateur SET clerk_id = :sub WHERE LOWER(email) = LOWER(:email) AND (clerk_id IS NULL OR BTRIM(clerk_id) = '')")
                     .setParameter("sub", user.subject()).setParameter("email", profile.email()).executeUpdate();
         } else {
             em.createNativeQuery("""
-                    INSERT INTO utilisateur (keycloak_id, login, email, nom, prenom, role, actif)
+                    INSERT INTO utilisateur (clerk_id, login, email, nom, prenom, role, actif)
                     VALUES (:sub, :sub, :email, :nom, :prenom, :role, true)
                     """).setParameter("sub", user.subject()).setParameter("email", profile.email())
                     .setParameter("nom", fit(profile.lastName())).setParameter("prenom", fit(profile.firstName()))
@@ -50,7 +50,7 @@ public class LocalUserProfileService {
 
     @SuppressWarnings("unchecked")
     private List<Object[]> findBySubject(String subject) {
-        return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE keycloak_id = :sub")
+        return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE clerk_id = :sub")
                 .setParameter("sub", subject).setMaxResults(1).getResultList();
     }
     private static String fit(String value) { return value == null ? "" : value.substring(0, Math.min(100, value.length())); }

@@ -156,7 +156,7 @@ public class PortfolioDelegationService {
             throw new SecurityException("Caller identity is missing");
         }
         List<Utilisateur> users = entityManager.createQuery(
-                        "SELECT u FROM Utilisateur u WHERE u.keycloakId = :principal", Utilisateur.class)
+                        "SELECT u FROM Utilisateur u WHERE u.clerkId = :principal", Utilisateur.class)
                 .setParameter("principal", principal)
                 .setMaxResults(1)
                 .getResultList();

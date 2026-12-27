@@ -43,7 +43,7 @@ class VisitSchedulingServiceTest {
 
     @BeforeEach
     void setup() {
-        Principal principal = () -> "agent-keycloak-id";
+        Principal principal = () -> "agent-clerk-id";
         when(context.getCallerPrincipal()).thenReturn(principal);
         when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(userQuery);
         when(userQuery.setParameter(anyString(), any())).thenReturn(userQuery);

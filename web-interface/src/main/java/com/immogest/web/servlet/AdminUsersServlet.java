@@ -132,7 +132,7 @@ public class AdminUsersServlet extends HttpServlet {
     private void handleCreateUser(HttpServletRequest request, HttpServletResponse response,
                                   CurrentUserView user, Map<String, String> values,
                                   Map<String, String> errors) throws ServletException, IOException {
-        String keycloakId = capture(values, "keycloakId", request.getParameter("keycloakId"));
+        String clerkId = capture(values, "clerkId", request.getParameter("clerkId"));
         String login = capture(values, "login", request.getParameter("login"));
         String email = capture(values, "email", request.getParameter("email"));
         String nom = capture(values, "nom", request.getParameter("nom"));
@@ -141,7 +141,7 @@ public class AdminUsersServlet extends HttpServlet {
         String role = capture(values, "role", request.getParameter("role"));
         String agenceRaw = capture(values, "agenceId", request.getParameter("agenceId"));
 
-        String validKeycloakId = FormInputs.optionalText("keycloakId", keycloakId, 100, errors);
+        String validClerkId = FormInputs.optionalText("clerkId", clerkId, 100, errors);
         String validLogin = FormInputs.requiredText("login", login, 100, errors);
         String validEmail = FormInputs.email("email", email, true, errors);
         String validNom = FormInputs.requiredText("nom", nom, 100, errors);
@@ -163,7 +163,7 @@ public class AdminUsersServlet extends HttpServlet {
 
         AdminActionOutcome outcome = adminService.createUser(
                 user.subject(), user.role(),
-                new UserCreateRequest(validKeycloakId, validLogin, validEmail, validNom, validPrenom,
+                new UserCreateRequest(validClerkId, validLogin, validEmail, validNom, validPrenom,
                         validTel, validRole, agenceId),
                 clientIp(request));
         FlashMessages.success(request,

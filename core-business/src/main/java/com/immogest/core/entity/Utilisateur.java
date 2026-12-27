@@ -12,8 +12,8 @@ public class Utilisateur {
     @Column(name = "id")
     private Long id;
 
-    @Column(name = "keycloak_id")
-    private String keycloakId;
+    @Column(name = "clerk_id")
+    private String clerkId;
 
     @Column(name = "login", nullable = false)
     private String login;
@@ -47,12 +47,12 @@ public class Utilisateur {
         return id;
     }
 
-    public String getKeycloakId() {
-        return keycloakId;
+    public String getClerkId() {
+        return clerkId;
     }
 
-    public void setKeycloakId(String keycloakId) {
-        this.keycloakId = keycloakId;
+    public void setClerkId(String clerkId) {
+        this.clerkId = clerkId;
     }
 
     public String getLogin() {

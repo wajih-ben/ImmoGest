@@ -7,7 +7,7 @@ WHERE NOT EXISTS (SELECT 1 FROM agence LIMIT 1);
 
 -- clerk_user_id = id Clerk (ex. user_2abc...) ; login souvent = email
 INSERT INTO utilisateur (
-    keycloak_id, login, email, nom, prenom, telephone, role, actif, agence_id
+    clerk_id, login, email, nom, prenom, telephone, role, actif, agence_id
 )
 VALUES (
     'user_REMPLACER',
@@ -21,6 +21,6 @@ VALUES (
     (SELECT id FROM agence ORDER BY id LIMIT 1)
 )
 ON CONFLICT (email) DO UPDATE SET
-    keycloak_id = EXCLUDED.keycloak_id,
+    clerk_id = EXCLUDED.clerk_id,
     role = 'ADMIN',
     actif = TRUE;

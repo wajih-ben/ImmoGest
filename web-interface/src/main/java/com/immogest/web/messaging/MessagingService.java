@@ -344,7 +344,7 @@ public class MessagingService {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery("""
                 SELECT id, prenom, nom FROM utilisateur
-                WHERE (keycloak_id = :sub OR login = :sub) AND actif = true
+                WHERE (clerk_id = :sub OR login = :sub) AND actif = true
                 """)
                 .setParameter("sub", subject)
                 .setMaxResults(1)

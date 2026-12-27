@@ -56,7 +56,7 @@ public class LeaseSigningService {
                 && (correlationId.length() > 128 || correlationId.contains("\r") || correlationId.contains("\n"))) {
             throw new IllegalArgumentException("Invalid lease signature request");
         }
-        String principal = managerAccess.current().getKeycloakId();
+        String principal = managerAccess.current().getClerkId();
         if (principal == null || !principal.equals(jwtSubject(clerkJwt))) {
             throw new SecurityException("JWT subject does not match the manager");
         }

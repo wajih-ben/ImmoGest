@@ -24,7 +24,7 @@ public class AdminConsoleService {
 
     public record AdminUserDto(
             long id,
-            String keycloakId,
+            String clerkId,
             String login,
             String email,
             String nom,
@@ -64,7 +64,7 @@ public class AdminConsoleService {
     }
 
     public record UserCreateRequest(
-            String keycloakId,
+            String clerkId,
             String login,
             String email,
             String nom,
@@ -100,7 +100,7 @@ public class AdminConsoleService {
         requireAdmin(actorSubject, actorRole);
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT u.id, u.keycloak_id, u.login, u.email, u.nom, u.prenom,
+                SELECT u.id, u.clerk_id, u.login, u.email, u.nom, u.prenom,
                        u.telephone, u.role, u.actif, u.agence_id, a.nom, u.created_at
                 FROM utilisateur u
                 LEFT JOIN agence a ON a.id = u.agence_id
@@ -219,22 +219,22 @@ public class AdminConsoleService {
                 SELECT COUNT(*) FROM utilisateur
                 WHERE LOWER(login) = LOWER(:login)
                    OR LOWER(email) = LOWER(:email)
-                   OR (:kid IS NOT NULL AND keycloak_id = :kid)
+                   OR (:kid IS NOT NULL AND clerk_id = :kid)
                 """)
                 .setParameter("login", req.login())
                 .setParameter("email", req.email())
-                .setParameter("kid", req.keycloakId())
+                .setParameter("kid", req.clerkId())
                 .getSingleResult();
         if (duplicateCount != null && duplicateCount.longValue() > 0) {
             throw new IllegalStateException("A user with this login, email or Clerk ID already exists");
         }
 
         Number id = (Number) entityManager.createNativeQuery("""
-                INSERT INTO utilisateur (keycloak_id, login, email, nom, prenom, telephone, role, actif, agence_id)
+                INSERT INTO utilisateur (clerk_id, login, email, nom, prenom, telephone, role, actif, agence_id)
                 VALUES (:kid, :login, :email, :nom, :prenom, :tel, :role, TRUE, :agenceId)
                 RETURNING id
                 """)
-                .setParameter("kid", req.keycloakId())
+                .setParameter("kid", req.clerkId())
                 .setParameter("login", req.login())
                 .setParameter("email", req.email())
                 .setParameter("nom", req.nom())
@@ -245,7 +245,7 @@ public class AdminConsoleService {
                 .getSingleResult();
         long userId = id.longValue();
 
-        ClerkAdminClient.SyncResult sync = clerkClient.syncUserRole(req.keycloakId(), normalizedRole);
+        ClerkAdminClient.SyncResult sync = clerkClient.syncUserRole(req.clerkId(), normalizedRole);
         insertAudit(actorSubject, "CREATION", "UTILISATEUR", userId,
                 "role=" + normalizedRole + ", clerkSync=" + sync.statusCode(), actorIp);
         return new AdminActionOutcome(userId, sync.synced(), sync.statusCode());
@@ -264,8 +264,8 @@ public class AdminConsoleService {
         }
 
         Object[] existing = findUserTarget(userId);
-        String targetKeycloakId = str(existing[0]);
-        if (Objects.equals(actorSubject, targetKeycloakId) && !Role.ADMIN.equals(newRole)) {
+        String targetClerkId = str(existing[0]);
+        if (Objects.equals(actorSubject, targetClerkId) && !Role.ADMIN.equals(newRole)) {
             throw new IllegalStateException("An administrator cannot revoke their own ADMIN role");
         }
 
@@ -279,7 +279,7 @@ public class AdminConsoleService {
                 .setParameter("id", userId)
                 .executeUpdate();
 
-        ClerkAdminClient.SyncResult sync = clerkClient.syncUserRole(targetKeycloakId, newRole);
+        ClerkAdminClient.SyncResult sync = clerkClient.syncUserRole(targetClerkId, newRole);
         insertAudit(actorSubject, "MODIFICATION", "UTILISATEUR", userId,
                 "role=" + newRole + ", agenceId=" + agenceId + ", clerkSync=" + sync.statusCode(), actorIp);
         return new AdminActionOutcome(userId, sync.synced(), sync.statusCode());
@@ -291,8 +291,8 @@ public class AdminConsoleService {
             throw new IllegalArgumentException("Invalid user ID");
         }
         Object[] existing = findUserTarget(userId);
-        String targetKeycloakId = str(existing[0]);
-        if (Objects.equals(actorSubject, targetKeycloakId) && !actif) {
+        String targetClerkId = str(existing[0]);
+        if (Objects.equals(actorSubject, targetClerkId) && !actif) {
             throw new IllegalStateException("An administrator cannot deactivate their own account");
         }
 
@@ -362,7 +362,7 @@ public class AdminConsoleService {
     private Object[] findUserTarget(long userId) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery(
-                "SELECT keycloak_id, role FROM utilisateur WHERE id = :id")
+                "SELECT clerk_id, role FROM utilisateur WHERE id = :id")
                 .setParameter("id", userId)
                 .setMaxResults(1)
                 .getResultList();
