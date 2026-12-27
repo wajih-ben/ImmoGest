@@ -86,16 +86,87 @@ Attendu : 100 réponses `200`, puis `429` avec `Retry-After`. Attendre la fin
 de la fenêtre d'une minute avant de montrer un appel gateway normal, sinon
 il répondra encore `429`.
 
-## Étape 6 — En-têtes et cookie
+## Étape 6 — S-04, jeton technique service-à-service
 
-Montrer les en-têtes de la page dans les outils navigateur ou par curl :
-CSP, `nosniff`, `X-Frame-Options: DENY`, referrer, permissions, COOP, et
-cookie de session `HttpOnly; SameSite=Lax`.
+Préparer avant la démonstration, hors écran, la variable PowerShell
+`$ServiceToken` avec la valeur locale de `IMMOGEST_SERVICE_TOKEN`. Ne jamais
+afficher ni taper cette valeur devant le jury ; les commandes ci-dessous ne
+montrent que le nom de la variable.
 
-Limite à dire spontanément : pas de HSTS ni de cookie `Secure` en HTTP
-local, HTTPS non démontré.
+```powershell
+$Eligibility = "http://localhost:8081/api/v1/maintenance/diagnostics/biens/1/eligibility"
+curl.exe -s -o NUL -w "%{http_code}" $Eligibility
+curl.exe -s -o NUL -w "%{http_code}" -H "X-Immogest-Service-Token: mauvais-jeton" $Eligibility
+curl.exe -s -o NUL -w "%{http_code}" -H "X-Immogest-Service-Token: $ServiceToken" $Eligibility
+curl.exe -s -o NUL -w "%{http_code}" -H "X-Immogest-Service-Token: $ServiceToken" http://localhost:8081/api/v1/maintenance/interventions
+```
 
-## Étape 7 — Observabilité
+Attendu : `401` sans jeton, `401` avec un mauvais jeton, `200` avec le bon
+jeton sur l'endpoint interne d'éligibilité, puis `401` avec le même bon jeton
+sur un autre endpoint. Le rôle technique `ROLE_SERVICE` est donc limité aux
+deux endpoints internes prévus, éligibilité diagnostics et création
+d'échéancier de loyer.
+
+Limite à dire spontanément : c'est un équivalent interne par secret
+d'environnement, pas le flux OAuth2 `client_credentials` formel avec jeton
+signé de courte durée.
+
+## Étape 7 — En-têtes, cookie et profil HTTPS S-13
+
+Montrer d'abord les en-têtes de la page HTTP dans les outils navigateur ou
+par curl : CSP, `nosniff`, `X-Frame-Options: DENY`, referrer, permissions,
+COOP, et cookie de session `HttpOnly; SameSite=Lax`. En HTTP local, ni HSTS
+ni cookie `Secure`, pour ne pas casser la démonstration par défaut.
+
+Activer ensuite le profil HTTPS local :
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+curl.exe -k -s -D - -o NUL https://localhost:8443/immogest/connexion
+```
+
+Attendu : page `200` sur `https://localhost:8443/immogest/connexion`,
+certificat auto-signé local à accepter dans le navigateur, en-tête
+`Strict-Transport-Security` présent et cookie émis avec `Secure`, en plus de
+`HttpOnly` et `SameSite=Lax`.
+
+Retour au profil HTTP par défaut avant de continuer :
+
+```powershell
+docker compose up -d --force-recreate web
+docker compose ps web
+```
+
+Attendu : web de nouveau `Up (healthy)` et page HTTP
+`http://localhost:8080/immogest/connexion` en `200`, sans HSTS ni `Secure`.
+Limite à dire : HTTPS démontré au point d'entrée web avec certificat
+auto-signé local ; les appels internes Compose restent en HTTP sur le réseau
+privé et la gateway n'a pas de listener HTTPS propre.
+
+## Étape 8 — S-15, upload sécurisé
+
+Préparer deux fichiers de démonstration non sensibles : un fichier texte
+inoffensif renommé en `.pdf`, et un vrai petit PDF ou PNG valide. Connecté
+avec un rôle autorisé à gérer les documents d'un bien, ouvrir l'écran
+d'upload des documents du bien (`POST /gestion/documents`).
+
+1. Envoyer le fichier texte renommé `.pdf` : attendu, refus côté serveur,
+   car le type réel lu dans le contenu ne correspond ni au MIME déclaré ni
+   à l'extension.
+2. Envoyer le PDF ou PNG valide : attendu, acceptation si la taille reste
+   sous 10 Mo.
+3. Vérifier le stockage hors racine web et le renommage aléatoire :
+
+```powershell
+docker compose exec web ls -lt /app/uploads
+```
+
+Attendu : le fichier accepté apparaît sous un nom `UUID` avec l'extension du
+type réel, jamais sous le nom d'origine ; le fichier dangereux refusé n'y
+apparaît pas. Limite à dire : détection par magic bytes d'en-tête, sans
+antivirus ni validation structurelle complète.
+
+## Étape 9 — Observabilité
 
 1. Générer quelques appels applicatifs avant d'ouvrir Grafana, pour remplir
    latence et erreurs.
@@ -118,7 +189,7 @@ n'était que des healthchecks et montrer la capture
    vert.
 3. Tag `v0.3.0` et les 8 images GHCR publiées par le workflow Release.
 
-## Étape 9 — Arrêt propre
+## Étape 11 — Arrêt propre
 
 ```powershell
 docker compose down
@@ -141,3 +212,12 @@ Sans `-v` : les volumes et les données sont conservés.
   et environnement complet requis, machine vierge non prouvée.
 - **Où sont les secrets ?** Hors Git, dans l'environnement local ; rotation
   et révocation des clés de démonstration après la soutenance.
+- **Les appels entre services sont-ils authentifiés ?** Oui, par jeton
+  technique d'environnement et rôle `ROLE_SERVICE` limité à deux endpoints
+  internes ; équivalent interne assumé, pas `client_credentials` formel.
+- **Le HTTPS est-il démontré ?** Oui, en profil local auto-signé sur le
+  port 8443, avec HSTS et cookie `Secure` ; la démo par défaut reste en HTTP
+  local et l'interne Compose en HTTP privé.
+- **Un fichier dangereux renommé peut-il passer l'upload ?** Non : type réel
+  lu dans le contenu, taille maximale 10 Mo, renommage UUID et stockage hors
+  racine web ; limite, magic bytes sans antivirus.

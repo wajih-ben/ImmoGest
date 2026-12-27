@@ -72,7 +72,9 @@ security-devops/
 Les éléments E4 ne vivent pas uniquement dans ce dossier : les workflows
 sont dans [`.github/workflows/`](../.github/workflows/), les fichiers Compose
 à la racine ([`docker-compose.yml`](../docker-compose.yml),
-[`docker-compose.prod.yml`](../docker-compose.prod.yml)), les Dockerfile dans
+[`docker-compose.prod.yml`](../docker-compose.prod.yml),
+[`docker-compose.https.yml`](../docker-compose.https.yml) pour le profil
+HTTPS local S-13), les Dockerfile dans
 chaque module, et le code de sécurité dans `core-business`, `web-interface`
 et `microservices-integration`.
 
