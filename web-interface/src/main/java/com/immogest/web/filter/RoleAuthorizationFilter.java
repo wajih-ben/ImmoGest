@@ -46,6 +46,11 @@ public class RoleAuthorizationFilter implements Filter {
         }
 
         String path = normalizedPath(httpReq);
+        if ("/admin/notifications/relay".equals(path)
+                && com.immogest.web.servlet.NotificationRelayServlet.hasValidRelayKey(httpReq)) {
+            chain.doFilter(req, res);
+            return;
+        }
         Set<String> requiredRoles = requiredRolesFor(path);
         if (requiredRoles == null) {
             chain.doFilter(req, res);

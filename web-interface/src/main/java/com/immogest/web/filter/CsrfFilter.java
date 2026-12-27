@@ -40,6 +40,11 @@ public class CsrfFilter implements Filter {
             return;
         }
 
+        if (isInternalRelayRequest(httpReq)) {
+            chain.doFilter(req, res);
+            return;
+        }
+
         HttpSession session = httpReq.getSession(false);
         String candidate = extractCandidateToken(httpReq);
         if (!CsrfTokens.isValid(session, candidate)) {
@@ -76,5 +81,15 @@ public class CsrfFilter implements Filter {
             }
         }
         return null;
+    }
+
+    private static boolean isInternalRelayRequest(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String ctx = request.getContextPath();
+        String path = (ctx != null && !ctx.isEmpty() && uri != null && uri.startsWith(ctx))
+                ? uri.substring(ctx.length())
+                : uri;
+        return "/admin/notifications/relay".equals(path)
+                && com.immogest.web.servlet.NotificationRelayServlet.hasValidRelayKey(request);
     }
 }

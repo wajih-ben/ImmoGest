@@ -24,6 +24,7 @@ import java.util.Map;
 @WebServlet("/admin/notifications/relay")
 public class NotificationRelayServlet extends HttpServlet {
 
+    public static final String RELAY_KEY_HEADER = "X-ImmoGest-Relay-Key";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Override
@@ -74,6 +75,9 @@ public class NotificationRelayServlet extends HttpServlet {
     }
 
     private static boolean requireAdmin(HttpServletRequest request, HttpServletResponse response) throws IOException {
+        if (hasValidRelayKey(request)) {
+            return true;
+        }
         Object attr = request.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER);
         CurrentUserView user = attr instanceof CurrentUserView view ? view : CurrentUserView.anonymous();
         if (!user.authenticated()) {
@@ -85,6 +89,24 @@ public class NotificationRelayServlet extends HttpServlet {
             return false;
         }
         return true;
+    }
+
+    public static boolean hasValidRelayKey(HttpServletRequest request) {
+        if (request == null) {
+            return false;
+        }
+        String expected = System.getenv("IMMOGEST_INTERNAL_RELAY_KEY");
+        if (expected == null || expected.isBlank()) {
+            return false;
+        }
+        String provided = request.getHeader(RELAY_KEY_HEADER);
+        if (provided == null || provided.isBlank()) {
+            return false;
+        }
+        return java.security.MessageDigest.isEqual(
+                expected.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                provided.trim().getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
     }
 
     private static void writeJson(HttpServletResponse response, int status, Map<String, Object> body)
