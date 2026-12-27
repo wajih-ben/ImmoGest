@@ -275,6 +275,73 @@ public class AdminConsoleService {
         return new AdminActionOutcome(userId, sync.synced(), sync.statusCode());
     }
 
+    /**
+     * F-33 provisioning (0.76): creates the Clerk account (role already in
+     * public_metadata) and the local utilisateur row carrying its clerk_id.
+     * If the local insert fails, the just-created Clerk account is deleted
+     * as compensation so the two sides never drift apart silently. The
+     * password transits once to Clerk and is never stored or audited.
+     */
+    public AdminActionOutcome provisionUser(String actorSubject, String actorRole,
+                                            UserCreateRequest req, String password,
+                                            String actorIp) {
+        requireAdmin(actorSubject, actorRole);
+        if (req == null) {
+            throw new IllegalArgumentException("User payload required");
+        }
+        String normalizedRole = normalizeRoleOrThrow(req.role());
+        requireText(req.login(), "login", 100);
+        requireEmail(req.email(), "email");
+        requireText(req.nom(), "nom", 100);
+        requireText(req.prenom(), "prenom", 100);
+        ClerkAdminClient.CreatedUser created = clerkClient.createUser(
+                req.email(), req.prenom(), req.nom(), password, normalizedRole);
+        if (!created.created()) {
+            throw new IllegalStateException("Clerk account creation failed: "
+                    + created.statusCode());
+        }
+        try {
+            return createUser(actorSubject, actorRole,
+                    new UserCreateRequest(created.clerkId(), req.login(), req.email(),
+                            req.nom(), req.prenom(), req.telephone(), normalizedRole,
+                            req.agenceId()),
+                    actorIp);
+        } catch (RuntimeException ex) {
+            clerkClient.deleteUser(created.clerkId());
+            throw ex;
+        }
+    }
+
+    /**
+     * Removes a provisioned account on both sides: Clerk first (a failure
+     * there keeps the local row, so nothing is half-deleted), then the local
+     * row, audited. An administrator can never deprovision themselves.
+     */
+    public void deprovisionUser(String actorSubject, String actorRole, long userId,
+                                String actorIp) {
+        requireAdmin(actorSubject, actorRole);
+        if (userId <= 0) {
+            throw new IllegalArgumentException("Invalid user ID");
+        }
+        Object[] existing = findUserTarget(userId);
+        String targetClerkId = str(existing[0]);
+        if (Objects.equals(actorSubject, targetClerkId)) {
+            throw new IllegalStateException("An administrator cannot delete their own account");
+        }
+        if (targetClerkId != null && !targetClerkId.isBlank()) {
+            ClerkAdminClient.SyncResult deleted = clerkClient.deleteUser(targetClerkId);
+            if (!deleted.synced()) {
+                throw new IllegalStateException("Clerk account deletion failed: "
+                        + deleted.statusCode());
+            }
+        }
+        entityManager.createNativeQuery("DELETE FROM utilisateur WHERE id = :id")
+                .setParameter("id", userId)
+                .executeUpdate();
+        insertAudit(actorSubject, "SUPPRESSION", "UTILISATEUR", userId,
+                "deprovisioned", actorIp);
+    }
+
     public AdminActionOutcome updateUserRoleAndAgency(String actorSubject, String actorRole,
                                                       long userId, String newRoleRaw, Long agenceId,
                                                       String actorIp) {
