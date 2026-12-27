@@ -1,11 +1,13 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditTrailService;
 import com.immogest.core.dto.DelegationDto;
 import com.immogest.core.entity.DelegationPortefeuille;
 import com.immogest.core.entity.JournalAudit;
 import com.immogest.core.entity.Utilisateur;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.RolesAllowed;
+import jakarta.ejb.EJB;
 import jakarta.ejb.SessionContext;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
@@ -33,12 +35,21 @@ public class PortfolioDelegationService {
     @Resource
     private SessionContext sessionContext;
 
+    @EJB
+    private AuditTrailService auditTrail;
+
     public PortfolioDelegationService() {
     }
 
     PortfolioDelegationService(EntityManager entityManager, SessionContext sessionContext) {
+        this(entityManager, sessionContext, null);
+    }
+
+    PortfolioDelegationService(EntityManager entityManager, SessionContext sessionContext,
+                               AuditTrailService auditTrail) {
         this.entityManager = entityManager;
         this.sessionContext = sessionContext;
+        this.auditTrail = auditTrail;
     }
 
     public DelegationDto createDelegation(
@@ -71,6 +82,24 @@ public class PortfolioDelegationService {
         Utilisateur source = requireActiveManager(sourceManagerId);
         Utilisateur target = requireActiveManager(targetManagerId);
 
+        // 0.78: one portfolio cannot be delegated to two managers at once.
+        // Overlapping active delegations from the same source are refused;
+        // a delegate may still cover several different sources.
+        Long overlaps = entityManager.createQuery(
+                        "SELECT COUNT(d) FROM DelegationPortefeuille d "
+                                + "WHERE d.gestionnaireSource.id = :sourceId "
+                                + "AND d.active = true "
+                                + "AND d.dateDebut <= :dateFin AND d.dateFin >= :dateDebut",
+                        Long.class)
+                .setParameter("sourceId", sourceManagerId)
+                .setParameter("dateDebut", dateDebut)
+                .setParameter("dateFin", dateFin)
+                .getSingleResult();
+        if (overlaps != null && overlaps > 0L) {
+            throw new IllegalStateException(
+                    "Une delegation active chevauche deja cette periode pour ce gestionnaire");
+        }
+
         DelegationPortefeuille delegation = new DelegationPortefeuille();
         delegation.setGestionnaireSource(source);
         delegation.setGestionnaireCible(target);
@@ -80,6 +109,7 @@ public class PortfolioDelegationService {
         delegation.setActive(Boolean.TRUE);
 
         entityManager.persist(delegation);
+        entityManager.flush();
         recordAudit(caller.getLogin(), delegation.getId(),
                 "Delegation " + source.getLogin() + " -> " + target.getLogin()
                         + " (" + dateDebut + " .. " + dateFin + ")");
@@ -98,6 +128,9 @@ public class PortfolioDelegationService {
         if (!"ADMIN".equals(caller.getRole())
                 && !Objects.equals(caller.getId(), delegation.getGestionnaireSource().getId())) {
             throw new SecurityException("Seul le gestionnaire source ou un admin peut revoquer");
+        }
+        if (!Boolean.TRUE.equals(delegation.getActive())) {
+            throw new IllegalStateException("Delegation deja revoquee : " + delegationId);
         }
         delegation.setActive(Boolean.FALSE);
         recordAudit(caller.getLogin(), delegation.getId(), "Revocation delegation #" + delegationId);
@@ -175,6 +208,13 @@ public class PortfolioDelegationService {
     }
 
     private void recordAudit(String login, Long delegationId, String details) {
+        // 0.78: durable audit through AuditTrailService (REQUIRES_NEW);
+        // direct persist only as unit-test fallback when not injected.
+        if (auditTrail != null) {
+            auditTrail.record(login, "DELEGATION", "DELEGATION_PORTEFEUILLE",
+                    delegationId, details);
+            return;
+        }
         JournalAudit audit = new JournalAudit();
         audit.setUtilisateurLogin(login != null && !login.isBlank() ? login : "system");
         audit.setAction("DELEGATION");

@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditTrailService;
 import com.immogest.core.dto.DelegationDto;
 import com.immogest.core.entity.Appartement;
 import com.immogest.core.entity.DelegationPortefeuille;
@@ -42,8 +43,10 @@ class PortfolioDelegationServiceTest {
         mockCallerLookup(em, source);
         when(em.find(Utilisateur.class, 7L)).thenReturn(source);
         when(em.find(Utilisateur.class, 8L)).thenReturn(target);
+        mockOverlapCount(em, 0L);
+        AuditTrailService audit = mock(AuditTrailService.class);
 
-        PortfolioDelegationService service = new PortfolioDelegationService(em, ctx);
+        PortfolioDelegationService service = new PortfolioDelegationService(em, ctx, audit);
         LocalDate start = LocalDate.of(2026, 5, 1);
         LocalDate end = LocalDate.of(2026, 5, 15);
 
@@ -52,7 +55,8 @@ class PortfolioDelegationServiceTest {
         assertEquals(7L, created.gestionnaireSourceId());
         assertEquals(8L, created.gestionnaireCibleId());
         verify(em).persist(any(DelegationPortefeuille.class));
-        verify(em).persist(any(JournalAudit.class));
+        verify(audit).record(eq("mgr_source"), eq("DELEGATION"),
+                eq("DELEGATION_PORTEFEUILLE"), any(), anyString());
 
         DelegationPortefeuille stored = new DelegationPortefeuille();
         stored.setId(50L);
@@ -65,6 +69,44 @@ class PortfolioDelegationServiceTest {
 
         DelegationDto revoked = service.revokeDelegation(50L);
         assertFalse(revoked.active());
+        verify(audit, org.mockito.Mockito.times(2)).record(eq("mgr_source"),
+                eq("DELEGATION"), eq("DELEGATION_PORTEFEUILLE"), any(), anyString());
+        // Revoking twice is refused, not silently accepted.
+        assertThrows(IllegalStateException.class, () -> service.revokeDelegation(50L));
+    }
+
+    @Test
+    void rejectsOverlappingActiveDelegationFromSameSource() {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        when(ctx.getCallerPrincipal()).thenReturn(() -> "mgr_source");
+        Utilisateur source = manager(7L, "mgr_source", "Alami", "Nadia");
+        Utilisateur target = manager(8L, "mgr_target", "Bennani", "Youssef");
+        mockCallerLookup(em, source);
+        when(em.find(Utilisateur.class, 7L)).thenReturn(source);
+        when(em.find(Utilisateur.class, 8L)).thenReturn(target);
+        mockOverlapCount(em, 1L);
+
+        PortfolioDelegationService service = new PortfolioDelegationService(em, ctx);
+        assertThrows(IllegalStateException.class, () -> service.createDelegation(
+                7L, 8L, LocalDate.of(2026, 5, 10), LocalDate.of(2026, 5, 20), "Overlap"));
+    }
+
+    @Test
+    void rejectsInactiveTargetManager() {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        when(ctx.getCallerPrincipal()).thenReturn(() -> "mgr_source");
+        Utilisateur source = manager(7L, "mgr_source", "Alami", "Nadia");
+        Utilisateur target = manager(8L, "mgr_target", "Bennani", "Youssef");
+        target.setActif(false);
+        mockCallerLookup(em, source);
+        when(em.find(Utilisateur.class, 7L)).thenReturn(source);
+        when(em.find(Utilisateur.class, 8L)).thenReturn(target);
+
+        PortfolioDelegationService service = new PortfolioDelegationService(em, ctx);
+        assertThrows(IllegalArgumentException.class, () -> service.createDelegation(
+                7L, 8L, LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 10), "Inactive"));
     }
 
     @Test
@@ -103,6 +145,14 @@ class PortfolioDelegationServiceTest {
         delegatedBien.setGestionnaire(source);
 
         assertDoesNotThrow(() -> access.requireDirectPortfolio(delegatedBien));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void mockOverlapCount(EntityManager em, long count) {
+        TypedQuery<Long> query = mock(TypedQuery.class);
+        when(em.createQuery(anyString(), eq(Long.class))).thenReturn(query);
+        when(query.setParameter(anyString(), any())).thenReturn(query);
+        when(query.getSingleResult()).thenReturn(count);
     }
 
     @SuppressWarnings("unchecked")
