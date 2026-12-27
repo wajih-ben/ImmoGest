@@ -31,6 +31,9 @@
         <spring.boot.version>3.3.5</spring.boot.version>
         <spring.cloud.version>2023.0.3</spring.cloud.version>
         <springdoc.version>2.6.0</springdoc.version>
+        <!-- Correctif CVE-2026-75595 (CRITICAL, netty-handler) detectee par
+             Trivy en 0.86 : 4.1.114.Final -> 4.1.137.Final, meme ligne 4.1. -->
+        <netty.version>4.1.137.Final</netty.version>
     </properties>
 
     <dependencyManagement>

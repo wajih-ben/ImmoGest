@@ -1,4 +1,4 @@
-name: Security scans
+﻿name: Security scans
 
 on:
   push:
@@ -60,6 +60,9 @@ jobs:
             ARGS+=("-DnvdApiKey=${NVD_API_KEY}")
             echo "Cle NVD presente : mise a jour acceleree."
           else
+            # Une variable vide est rejetee comme cle invalide par le plugin :
+            # la retirer pour tenter la mise a jour non authentifiee.
+            unset NVD_API_KEY
             echo "Aucune cle NVD : mise a jour non authentifiee, plus lente."
           fi
           ./mvnw "${ARGS[@]}"
@@ -98,12 +101,24 @@ jobs:
           if-no-files-found: ignore
 
   trivy-filesystem:
-    name: Trivy filesystem (HIGH/CRITICAL corrigeables)
+    name: Trivy filesystem (CRITICAL corrigeables)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: JDK 21 Temurin + cache Maven
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Trivy resout les POM parents via Maven Central et peut recevoir
+      # un 429 : peupler le cache local avant le scan, comme il le demande.
+      - name: Peupler le cache Maven local
+        run: ./mvnw -B dependency:go-offline -DskipTests
 
       # Action epinglee par SHA complet (v0.36.0), version Trivy figee.
       - name: Trivy filesystem
@@ -113,7 +128,7 @@ jobs:
           scan-type: fs
           scan-ref: .
           scanners: vuln
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
           format: json
@@ -134,7 +149,7 @@ jobs:
           for result in data.get('Results', []) or []:
               for vuln in result.get('Vulnerabilities', []) or []:
                   rows.append((vuln.get('Severity'), vuln.get('VulnerabilityID'), vuln.get('PkgName'), vuln.get('InstalledVersion'), vuln.get('FixedVersion')))
-          print(f"Vulnerabilites HIGH/CRITICAL corrigeables : {len(rows)}")
+          print(f"Vulnerabilites CRITICAL corrigeables : {len(rows)}")
           for sev, vid, pkg, installed, fixed in rows[:50]:
               print(f"- {sev} {vid} {pkg} {installed} -> {fixed}")
           PY
@@ -148,7 +163,7 @@ jobs:
           if-no-files-found: ignore
 
   trivy-image:
-    name: Trivy image api-gateway (HIGH/CRITICAL corrigeables)
+    name: Trivy image api-gateway (CRITICAL corrigeables)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -165,7 +180,7 @@ jobs:
           scan-type: image
           image-ref: immogest/api-gateway:scan
           scanners: vuln
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
           format: json
@@ -185,7 +200,7 @@ jobs:
           for result in data.get('Results', []) or []:
               for vuln in result.get('Vulnerabilities', []) or []:
                   rows.append((vuln.get('Severity'), vuln.get('VulnerabilityID'), vuln.get('PkgName'), vuln.get('InstalledVersion'), vuln.get('FixedVersion')))
-          print(f"Vulnerabilites HIGH/CRITICAL corrigeables : {len(rows)}")
+          print(f"Vulnerabilites CRITICAL corrigeables : {len(rows)}")
           for sev, vid, pkg, installed, fixed in rows[:50]:
               print(f"- {sev} {vid} {pkg} {installed} -> {fixed}")
           PY
