@@ -1,4 +1,29 @@
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll('.ig-desktop-nav a, [data-mobile-menu-panel] nav > a').forEach((link) => {
+    if (new URL(link.href).pathname === window.location.pathname || (new URL(link.href).pathname.endsWith('/admin/utilisateurs') && window.location.pathname.includes('/admin/'))) link.setAttribute('aria-current', 'page');
+  });
+  document.querySelectorAll('[data-search-page-size]').forEach((select) => {
+    select.addEventListener('change', () => { if (select.form) select.form.requestSubmit(); });
+  });
+  const beginNavigation = () => {
+    document.body.classList.add('is-navigating');
+    document.querySelector('main')?.setAttribute('aria-busy', 'true');
+  };
+  window.addEventListener('pageshow', () => {
+    document.body.classList.remove('is-navigating');
+    document.querySelector('main')?.removeAttribute('aria-busy');
+    document.querySelectorAll('form[data-confirmed]').forEach(form => delete form.dataset.confirmed);
+  });
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey
+        || event.shiftKey || event.altKey || link.hasAttribute('download') || link.target === '_blank') return;
+    const url = new URL(link.href);
+    if (url.origin === location.origin && (url.pathname !== location.pathname || url.search !== location.search)) beginNavigation();
+  });
+  document.addEventListener('submit', event => {
+    if (!event.defaultPrevented && !event.target.action.includes('/export') && event.target.target !== '_blank') beginNavigation();
+  });
   const menuBtn = document.querySelector("[data-mobile-menu-toggle]");
   const menuPanel = document.querySelector("[data-mobile-menu-panel]");
   if (menuBtn && menuPanel) {
@@ -6,6 +31,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const expanded = menuBtn.getAttribute("aria-expanded") === "true";
       menuBtn.setAttribute("aria-expanded", String(!expanded));
       menuPanel.classList.toggle("hidden", expanded);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+        menuBtn.setAttribute('aria-expanded', 'false'); menuPanel.classList.add('hidden'); menuBtn.focus();
+      }
     });
   }
 
@@ -24,16 +54,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const proceedBtn = modal.querySelector("[data-confirm-proceed]");
     const cancelBtn = modal.querySelector("[data-confirm-cancel]");
     let pendingForm = null;
+    let pendingSubmitter = null;
 
-    document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    document.querySelectorAll("form[data-confirm], form:has([data-confirm])").forEach((form) => {
       form.addEventListener("submit", (event) => {
         if (form.dataset.confirmed === "true") {
           return;
         }
         event.preventDefault();
         pendingForm = form;
+        pendingSubmitter = event.submitter;
         if (msgEl) {
-          msgEl.textContent = form.dataset.confirm || "";
+          msgEl.textContent = (pendingSubmitter && pendingSubmitter.dataset.confirm) || form.dataset.confirm || "";
         }
         modal.showModal();
       });
@@ -43,15 +75,21 @@ document.addEventListener("DOMContentLoaded", () => {
       proceedBtn.addEventListener("click", () => {
         if (pendingForm) {
           pendingForm.dataset.confirmed = "true";
-          pendingForm.submit();
+          pendingForm.requestSubmit(pendingSubmitter || undefined);
         }
         modal.close();
       });
     }
 
+    modal.addEventListener("close", () => {
+      if (pendingSubmitter) pendingSubmitter.focus();
+      pendingForm = null;
+      pendingSubmitter = null;
+    });
     if (cancelBtn) {
       cancelBtn.addEventListener("click", () => {
         pendingForm = null;
+        pendingSubmitter = null;
         modal.close();
       });
     }

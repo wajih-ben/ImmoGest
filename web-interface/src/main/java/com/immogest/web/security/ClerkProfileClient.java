@@ -1,0 +1,53 @@
+package com.immogest.web.security;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.immogest.web.config.WebAppConfig;
+import java.net.URI;
+import java.net.http.*;
+import java.time.Duration;
+
+/** Retrieves identity only from the authenticated Clerk Backend API, never browser fields. */
+public class ClerkProfileClient {
+    public record Profile(String subject, String email, String firstName, String lastName) {}
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private static final ObjectMapper JSON = new ObjectMapper();
+
+    public Profile fetch(String subject) {
+        String secret = new WebAppConfig().clerkSecretKey();
+        if (secret == null || subject == null || !subject.matches("user_[A-Za-z0-9]{1,95}")) {
+            throw new ProfileUnavailableException();
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.clerk.com/v1/users/" + subject))
+                    .header("Authorization", "Bearer " + secret).timeout(Duration.ofSeconds(5)).GET().build();
+            HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) throw new ProfileUnavailableException();
+            return parse(subject, JSON.readTree(response.body()));
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new ProfileUnavailableException();
+        } catch (java.io.IOException ex) {
+            throw new ProfileUnavailableException();
+        }
+    }
+
+    static Profile parse(String subject, JsonNode data) {
+        if (!subject.equals(data.path("id").asText()) || data.path("banned").asBoolean()
+                || data.path("locked").asBoolean()) throw new SecurityException("Account unavailable");
+        String primaryId = data.path("primary_email_address_id").asText();
+        for (JsonNode email : data.path("email_addresses")) {
+            if (primaryId.equals(email.path("id").asText())
+                    && "verified".equals(email.path("verification").path("status").asText())) {
+                String address = email.path("email_address").asText().trim();
+                if (address.isBlank() || address.length() > 150 || !address.contains("@")) break;
+                return new Profile(subject, address, data.path("first_name").asText(""), data.path("last_name").asText(""));
+            }
+        }
+        throw new ProfileUnavailableException();
+    }
+
+    public static class ProfileUnavailableException extends RuntimeException {
+        public ProfileUnavailableException() { super("Account profile temporarily unavailable"); }
+    }
+}

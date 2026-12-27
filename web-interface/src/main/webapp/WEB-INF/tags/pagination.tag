@@ -7,6 +7,9 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
+<fmt:setLocale value="${not empty sessionScope['immogest.locale'] ? sessionScope['immogest.locale'] : 'fr'}" />
+<fmt:setBundle basename="i18n.messages" />
+
 <c:set var="effectiveSize" value="${pageSize > 0 ? pageSize : 20}" />
 <c:set var="totalPages" value="${total <= 0 ? 1 : ((total + effectiveSize - 1) - ((total + effectiveSize - 1) % effectiveSize)) / effectiveSize}" />
 <c:set var="hasPrev" value="${page > 0}" />

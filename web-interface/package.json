@@ -5,13 +5,17 @@
   "description": "Assets Tailwind CSS v4 pour l'interface web ImmoGest (E2)",
   "scripts": {
     "build:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --minify",
-    "watch:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --watch"
+    "watch:css": "tailwindcss -i ./src/main/tailwind/input.css -o ./src/main/webapp/assets/css/app.css --watch",
+    "build:auth": "esbuild ./src/main/js/clerk-locales.js --bundle --format=iife --target=es2020 --outfile=./src/main/webapp/assets/js/clerk-locales.js --minify",
+    "build": "npm run build:auth && npm run build:css"
   },
   "devDependencies": {
+    "@clerk/localizations": "^4.30.0",
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/instrument-sans": "^6.0.0",
     "@fontsource/newsreader": "^6.0.0",
     "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5"
   }
 }

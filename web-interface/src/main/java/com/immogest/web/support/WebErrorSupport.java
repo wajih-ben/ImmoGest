@@ -22,6 +22,12 @@ public final class WebErrorSupport {
     }
 
     public static int statusFor(Throwable throwable) {
+        while (throwable instanceof jakarta.ejb.EJBException && throwable.getCause() != null) {
+            throwable = throwable.getCause();
+        }
+        if (throwable instanceof com.immogest.web.security.ClerkProfileClient.ProfileUnavailableException) {
+            return HttpServletResponse.SC_SERVICE_UNAVAILABLE;
+        }
         if (throwable instanceof SecurityException) {
             return HttpServletResponse.SC_FORBIDDEN;
         }
@@ -39,6 +45,7 @@ public final class WebErrorSupport {
 
     public static String viewForStatus(int status) {
         return switch (status) {
+            case HttpServletResponse.SC_SERVICE_UNAVAILABLE -> "/WEB-INF/jsp/error/503.jsp";
             case HttpServletResponse.SC_FORBIDDEN -> "/WEB-INF/jsp/error/403.jsp";
             case HttpServletResponse.SC_NOT_FOUND -> "/WEB-INF/jsp/error/404.jsp";
             case HttpServletResponse.SC_CONFLICT -> "/WEB-INF/jsp/error/409.jsp";
@@ -63,7 +70,7 @@ public final class WebErrorSupport {
             request.setAttribute("errorMessageKey", "error.404.detail");
         } else if (status == HttpServletResponse.SC_BAD_REQUEST && throwable.getMessage() != null) {
             request.setAttribute("errorDetail", throwable.getMessage());
-        } else {
+        } else if (status != HttpServletResponse.SC_SERVICE_UNAVAILABLE) {
             request.setAttribute("errorMessageKey", "error.500.detail");
         }
         request.getRequestDispatcher(viewForStatus(status)).forward(request, response);

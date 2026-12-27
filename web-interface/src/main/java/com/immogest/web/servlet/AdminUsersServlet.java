@@ -19,6 +19,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
@@ -175,7 +178,7 @@ public class AdminUsersServlet extends HttpServlet {
         Long userId = FormInputs.longId("userId", request.getParameter("userId"), true, errors);
         Long agenceId = FormInputs.longId("agenceId", request.getParameter("agenceId"), false, errors);
         String roleRaw = FormInputs.trimToNull(request.getParameter("role"));
-        if (roleRaw == null || !ALL_ROLES.contains(roleRaw.toUpperCase())) {
+        if (roleRaw == null || !ALL_ROLES.contains(roleRaw.toUpperCase(Locale.ROOT))) {
             errors.put("role", "admin.error.invalid_role");
         }
         if (!errors.isEmpty() || userId == null || roleRaw == null) {
@@ -184,7 +187,7 @@ public class AdminUsersServlet extends HttpServlet {
         }
 
         AdminActionOutcome outcome = adminService.updateUserRoleAndAgency(
-                user.subject(), user.role(), userId, roleRaw.toUpperCase(), agenceId, clientIp(request));
+                user.subject(), user.role(), userId, roleRaw.toUpperCase(Locale.ROOT), agenceId, clientIp(request));
         if (outcome.clerkSynced()) {
             FlashMessages.success(request, "admin.flash.role_updated_synced", null);
         } else {
@@ -230,7 +233,7 @@ public class AdminUsersServlet extends HttpServlet {
         adminService.createAgency(user.subject(), user.role(),
                 validNom, validVille, validAdresse, validTel, validEmail, clientIp(request));
         FlashMessages.success(request, "admin.flash.agency_created", null);
-        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs?section=agencies");
     }
 
     private void handleCreatePropertyType(HttpServletRequest request, HttpServletResponse response,
@@ -240,7 +243,7 @@ public class AdminUsersServlet extends HttpServlet {
         String libelle = capture(values, "typeLibelle", request.getParameter("libelle"));
 
         String validCode = FormInputs.requiredText("typeCode", code, 50, errors);
-        if (validCode != null && !validCode.trim().toUpperCase().matches("^[A-Z0-9_]{2,50}$")) {
+        if (validCode != null && !validCode.trim().toUpperCase(Locale.ROOT).matches("^[A-Z0-9_]{2,50}$")) {
             errors.put("typeCode", "admin.error.invalid_type_code");
         }
         String validLibelle = FormInputs.requiredText("typeLibelle", libelle, 100, errors);
@@ -252,7 +255,7 @@ public class AdminUsersServlet extends HttpServlet {
 
         adminService.createPropertyType(user.subject(), user.role(), validCode, validLibelle, clientIp(request));
         FlashMessages.success(request, "admin.flash.type_created", null);
-        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs");
+        response.sendRedirect(request.getContextPath() + "/admin/utilisateurs?section=types");
     }
 
     private void forwardWithValidationError(HttpServletRequest request, HttpServletResponse response,
@@ -260,6 +263,7 @@ public class AdminUsersServlet extends HttpServlet {
                                             Map<String, String> errors) throws ServletException, IOException {
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         request.setAttribute("hasValidationError", Boolean.TRUE);
+        request.setAttribute("adminOpenCreate", "create-user".equals(request.getParameter("action")));
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);
         populateReferenceModel(request, user);
@@ -267,7 +271,34 @@ public class AdminUsersServlet extends HttpServlet {
     }
 
     private void populateReferenceModel(HttpServletRequest request, CurrentUserView user) {
-        request.setAttribute("users", adminService.listUsers(user.subject(), user.role()));
+        String section = request.getParameter("section");
+        if ("/admin/agences".equals(request.getServletPath())) section = "agencies";
+        if ("/admin/types-bien".equals(request.getServletPath())) section = "types";
+        if (!List.of("users", "agencies", "types", "audit").contains(section == null ? "" : section)) section = "users";
+        request.setAttribute("adminSection", section);
+        String query = FormInputs.safeEcho(request.getParameter("q"));
+        if (query == null) query = "";
+        query = query.substring(0, Math.min(150, query.length()));
+        String roleFilter = request.getParameter("filterRole");
+        if (!ALL_ROLES.contains(roleFilter == null ? "" : roleFilter)) roleFilter = "";
+        final String search = query.toLowerCase(Locale.ROOT);
+        final String selectedRole = roleFilter;
+        List<AdminConsoleService.AdminUserDto> allUsers = adminService.listUsers(user.subject(), user.role());
+        List<AdminConsoleService.AdminUserDto> filtered = allUsers.stream()
+                .filter(u -> selectedRole.isEmpty() || selectedRole.equals(u.role()))
+                .filter(u -> search.isBlank() || (u.prenom() + " " + u.nom() + " " + u.login() + " " + u.email())
+                        .toLowerCase(Locale.ROOT).contains(search)).toList();
+        int page = 0;
+        try { page = Integer.parseInt(request.getParameter("page")); } catch (NumberFormatException ignored) { }
+        page = Math.max(0, Math.min(page, Math.max(0, (filtered.size() - 1) / 10)));
+        request.setAttribute("users", filtered.subList(page * 10, Math.min(filtered.size(), page * 10 + 10)));
+        request.setAttribute("adminUserTotal", (long) filtered.size());
+        request.setAttribute("adminUserPage", page);
+        request.setAttribute("adminQuery", query);
+        request.setAttribute("adminRoleFilter", roleFilter);
+        request.setAttribute("adminPaginationUrl", request.getContextPath() + "/admin/utilisateurs?section=users&q="
+                + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&filterRole=" + roleFilter);
+        if (request.getAttribute("formValues") == null) request.setAttribute("formValues", Map.of("role", Role.LOCATAIRE));
         request.setAttribute("agencies", adminService.listAgencies(user.subject(), user.role()));
         request.setAttribute("propertyTypes", adminService.listPropertyTypes(user.subject(), user.role()));
         request.setAttribute("auditLogs", adminService.listAuditLogs(user.subject(), user.role(), 50));

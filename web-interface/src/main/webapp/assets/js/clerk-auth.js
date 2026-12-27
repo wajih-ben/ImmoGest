@@ -53,14 +53,76 @@
     mount.textContent = msg;
   }
 
+  function attachLogoutHandler() {
+    document.querySelectorAll("form[data-clerk-logout]").forEach(function (form) {
+      form.addEventListener("submit", async function (event) {
+        if (form.dataset.clerkSignedOut === "true" || !window.Clerk || !window.Clerk.isSignedIn) {
+          return;
+        }
+        event.preventDefault();
+        try {
+          await window.Clerk.signOut();
+        } catch (_err) {
+          // Continue server-side logout even if Clerk signOut fails.
+        }
+        form.dataset.clerkSignedOut = "true";
+        form.submit();
+      });
+    });
+  }
+
+  function startSessionKeepalive(keepalive) {
+    const publishableKey = keepalive.dataset.clerkPublishableKey;
+    const host = deriveClerkFrontendHost(publishableKey);
+    if (!publishableKey || !host) {
+      return;
+    }
+    const clerkSrc =
+      "https://" + host + "/npm/@clerk/clerk-js@" + CLERK_JS_MAJOR + "/dist/clerk.browser.js";
+    loadScript(clerkSrc, { "data-clerk-publishable-key": publishableKey })
+      .then(async function () {
+        if (!window.Clerk) {
+          return;
+        }
+        await window.Clerk.load();
+        attachLogoutHandler();
+        const refreshToken = async function () {
+          if (window.Clerk && window.Clerk.session) {
+            try {
+              await window.Clerk.session.getToken({ skipCache: true });
+            } catch (_err) {
+              // Ignore transient network errors; next tick will retry.
+            }
+          }
+        };
+        setInterval(refreshToken, 45000);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") {
+            refreshToken();
+          }
+        });
+      })
+      .catch(function () {
+        // Non-blocking keepalive.
+      });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    const keepalive = document.getElementById("clerk-session-keepalive");
+    if (keepalive) {
+      startSessionKeepalive(keepalive);
+    }
+
     const mount = document.getElementById("clerk-sign-in");
     if (!mount) {
       return;
     }
     const publishableKey = mount.dataset.clerkPublishableKey;
-    const redirectUrl = mount.dataset.redirectUrl || "/";
-    const serverAuthenticated = mount.dataset.serverAuthenticated === "true";
+    const defaultRedirect = (document.body.dataset.contextPath || "/immogest") + "/accueil";
+    const rawRedirect = mount.dataset.redirectUrl || defaultRedirect;
+    const redirectUrl = rawRedirect.startsWith("http")
+      ? rawRedirect
+      : window.location.origin + (rawRedirect.startsWith("/") ? rawRedirect : "/" + rawRedirect);
     if (!publishableKey) {
       return;
     }
@@ -86,29 +148,36 @@
         }
         await window.Clerk.load({
           ui: { ClerkUI: window.__internal_ClerkUICtor },
+          localization: window.ImmoGestLocales && window.ImmoGestLocales[document.documentElement.lang === "en" ? "en" : "fr"],
         });
 
         if (window.Clerk.isSignedIn) {
-          if (serverAuthenticated) {
-            window.location.assign(redirectUrl);
-            return;
+          if (window.Clerk.session) {
+            try {
+              await window.Clerk.session.getToken({ skipCache: true });
+            } catch (_err) {
+              // Proceed to redirect if session already refreshed cookie.
+            }
           }
-          await window.Clerk.signOut();
+          window.location.assign(redirectUrl);
+          return;
         }
 
         mount.innerHTML = "";
-        mount.className = "mt-5 w-full";
+        mount.className = "ig-clerk-widget";
         window.Clerk.mountSignIn(mount, {
+          forceRedirectUrl: redirectUrl,
+          signUpForceRedirectUrl: redirectUrl,
           fallbackRedirectUrl: redirectUrl,
           signUpFallbackRedirectUrl: redirectUrl,
           appearance: {
             variables: {
-              colorPrimary: "#4338ca",
-              colorText: "#0f172a",
-              colorTextSecondary: "#475569",
-              colorBackground: "#ffffff",
-              colorInputBackground: "#ffffff",
-              colorInputText: "#0f172a",
+              colorPrimary: "#963f2e",
+              colorText: "#252722",
+              colorTextSecondary: "#565a53",
+              colorBackground: "#faf9f6",
+              colorInputBackground: "#faf9f6",
+              colorInputText: "#252722",
               colorDanger: "#be123c",
               borderRadius: "0.625rem",
               fontFamily: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif',
@@ -119,18 +188,21 @@
                 width: "100%",
                 maxWidth: "100%",
                 boxShadow: "none",
-                border: "1px solid #e2e8f0",
-                borderRadius: "1rem",
+                border: "none",
+                borderRadius: "0",
               },
+              header: { display: "none" },
               card: {
                 width: "100%",
                 maxWidth: "100%",
                 boxShadow: "none",
                 border: "none",
-                backgroundColor: "#ffffff",
+                backgroundColor: "transparent",
               },
               formButtonPrimary: {
-                backgroundColor: "#4338ca",
+                backgroundColor: "#963f2e",
+                backgroundImage: "none",
+                minHeight: "48px",
                 fontWeight: "500",
                 boxShadow: "none",
               },

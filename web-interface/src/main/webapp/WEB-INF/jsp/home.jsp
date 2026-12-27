@@ -9,72 +9,35 @@
 <fmt:message key="nav.home" var="pageTitle" />
 <fmt:message key="home.preview.label" var="previewLabel" />
 
-<ui:layout title="${pageTitle}">
-    <section class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-        <div class="lg:col-span-6">
-            <p class="text-sm text-ink-secondary"><fmt:message key="home.hero.badge" /></p>
-            <h1 class="mt-4 font-display text-4xl font-normal leading-tight tracking-tight text-ink sm:text-5xl">
-                <fmt:message key="home.hero.title" />
-            </h1>
-            <p class="mt-4 max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg">
-                <fmt:message key="home.hero.description" />
-            </p>
-
-            <div class="mt-8 flex flex-wrap items-center gap-3">
-                <a href="${pageContext.request.contextPath}/biens" class="ig-btn-primary">
-                    <fmt:message key="home.cta.browse" />
-                </a>
+<ui:layout title="${pageTitle}" page="home">
+    <section class="ig-hero" aria-labelledby="home-title">
+        <div class="ig-hero-copy">
+            <p class="ig-eyebrow"><fmt:message key="home.hero.badge" /></p>
+            <h1 id="home-title"><span><fmt:message key="home.hero.line1" /></span><span><fmt:message key="home.hero.line2" /></span></h1>
+            <p class="ig-hero-description"><fmt:message key="home.hero.description" /></p>
+            <div class="ig-hero-actions">
+                <a href="${pageContext.request.contextPath}/biens" class="ig-btn-primary"><fmt:message key="home.cta.browse" /></a>
                 <c:if test="${currentUser == null || !currentUser.authenticated()}">
-                    <a href="${pageContext.request.contextPath}/connexion" class="ig-btn-secondary">
-                        <fmt:message key="home.cta.login" />
-                    </a>
+                    <a href="${pageContext.request.contextPath}/connexion" class="ig-text-link"><fmt:message key="home.cta.login" /><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6" /></svg></a>
                 </c:if>
             </div>
         </div>
-
-        <aside class="lg:col-span-6" aria-label="${previewLabel}">
-            <div class="ig-card overflow-hidden">
-                <div class="flex items-center justify-between border-b border-line px-5 py-3">
-                    <p class="text-sm text-ink-secondary"><fmt:message key="home.preview.label" /></p>
-                    <p class="ig-ref"><fmt:message key="home.preview.ref" /></p>
-                </div>
-                <div class="space-y-5 p-5">
-                    <div>
-                        <p class="text-sm text-ink-muted"><fmt:message key="home.preview.type" /></p>
-                        <p class="mt-1 text-xl font-medium text-ink"><fmt:message key="home.preview.place" /></p>
-                    </div>
-                    <dl class="grid grid-cols-3 gap-4 border-t border-line pt-4 text-sm">
-                        <div>
-                            <dt class="text-ink-muted"><fmt:message key="biens.col.surface" /></dt>
-                            <dd class="mt-1 font-medium tabular-nums text-ink"><fmt:message key="home.preview.surface" /></dd>
-                        </div>
-                        <div>
-                            <dt class="text-ink-muted"><fmt:message key="biens.col.rooms" /></dt>
-                            <dd class="mt-1 font-medium tabular-nums text-ink"><fmt:message key="home.preview.rooms" /></dd>
-                        </div>
-                        <div>
-                            <dt class="text-ink-muted"><fmt:message key="biens.col.rent" /></dt>
-                            <dd class="mt-1 font-medium tabular-nums text-ink"><fmt:message key="home.preview.rent" /></dd>
-                        </div>
-                    </dl>
-                    <p class="text-sm text-ink-secondary"><fmt:message key="home.preview.note" /></p>
-                </div>
-            </div>
-        </aside>
+        <figure class="ig-hero-visual">
+            <fmt:message key="home.hero.image_alt" var="heroAlt" />
+            <img src="${pageContext.request.contextPath}/assets/images/architecture-meknes.png" alt="${heroAlt}" width="1536" height="1024" fetchpriority="high" decoding="async" />
+        </figure>
     </section>
-
-    <section class="mt-16 grid grid-cols-1 gap-8 md:grid-cols-3">
-        <article>
-            <h2 class="text-base font-medium text-ink"><fmt:message key="home.cards.public.title" /></h2>
-            <p class="mt-2 text-sm leading-relaxed text-ink-secondary"><fmt:message key="home.cards.public.desc" /></p>
-        </article>
-        <article>
-            <h2 class="text-base font-medium text-ink"><fmt:message key="home.cards.management.title" /></h2>
-            <p class="mt-2 text-sm leading-relaxed text-ink-secondary"><fmt:message key="home.cards.management.desc" /></p>
-        </article>
-        <article>
-            <h2 class="text-base font-medium text-ink"><fmt:message key="home.cards.realtime.title" /></h2>
-            <p class="mt-2 text-sm leading-relaxed text-ink-secondary"><fmt:message key="home.cards.realtime.desc" /></p>
-        </article>
+    <aside class="ig-property-strip" aria-label="${previewLabel}">
+        <p class="ig-strip-label"><fmt:message key="home.preview.label" /></p>
+        <p class="ig-ref"><fmt:message key="home.preview.ref" /></p>
+        <p class="ig-strip-place"><fmt:message key="home.preview.type" /><span><fmt:message key="home.preview.place" /></span></p>
+        <p><fmt:message key="home.preview.surface" /></p>
+        <p><fmt:message key="home.preview.rooms" /> <fmt:message key="biens.col.rooms" /></p>
+        <p class="ig-strip-rent"><fmt:message key="home.preview.rent" /></p>
+    </aside>
+    <section class="ig-features">
+        <article><h2><fmt:message key="home.cards.public.title" /></h2><p><fmt:message key="home.cards.public.desc" /></p></article>
+        <article><h2><fmt:message key="home.cards.management.title" /></h2><p><fmt:message key="home.cards.management.desc" /></p></article>
+        <article><h2><fmt:message key="home.cards.realtime.title" /></h2><p><fmt:message key="home.cards.realtime.desc" /></p></article>
     </section>
 </ui:layout>

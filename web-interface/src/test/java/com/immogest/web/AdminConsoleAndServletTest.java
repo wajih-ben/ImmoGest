@@ -205,7 +205,7 @@ class AdminConsoleAndServletTest {
         servlet.service(agReq, agRes);
         verify(service).createAgency(eq("user_admin"), eq(Role.ADMIN),
                 eq("ImmoGest Centre"), eq("Meknes"), eq("10 Av Mohammed V"), isNull(), isNull(), eq("127.0.0.1"));
-        verify(agRes).sendRedirect("/immogest/admin/utilisateurs");
+        verify(agRes).sendRedirect("/immogest/admin/utilisateurs?section=agencies");
 
         HttpServletRequest typeReq = mock(HttpServletRequest.class);
         HttpServletResponse typeRes = mock(HttpServletResponse.class);
@@ -222,7 +222,7 @@ class AdminConsoleAndServletTest {
 
         servlet.service(typeReq, typeRes);
         verify(service).createPropertyType("user_admin", Role.ADMIN, "appartement", "Appartement", "127.0.0.1");
-        verify(typeRes).sendRedirect("/immogest/admin/utilisateurs");
+        verify(typeRes).sendRedirect("/immogest/admin/utilisateurs?section=types");
     }
 
     private static ServletOutputStream streamOf(ByteArrayOutputStream out) {

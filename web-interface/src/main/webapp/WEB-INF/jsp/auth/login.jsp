@@ -11,52 +11,31 @@
 <fmt:message key="auth.load_error" var="loadErrorMsg" />
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
 
-<ui:layout title="${pageTitle}" includeClerk="true">
-    <div class="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-line bg-card">
-        <div class="grid grid-cols-1 lg:grid-cols-12">
-            <aside class="flex flex-col justify-between gap-8 bg-raised p-7 sm:p-8 lg:col-span-5">
-                <div>
-                    <p class="text-sm text-ink-secondary"><fmt:message key="auth.side.badge" /></p>
-                    <h2 class="mt-4 font-display text-3xl font-normal leading-snug text-ink">
-                        <fmt:message key="auth.side.title" />
-                    </h2>
-                    <p class="mt-3 text-sm leading-relaxed text-ink-secondary">
-                        <fmt:message key="auth.side.desc" />
-                    </p>
-
-                    <ul class="mt-6 space-y-3 text-sm text-ink">
-                        <li class="flex items-start gap-2.5">
-                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
-                            <span><fmt:message key="auth.side.point1" /></span>
-                        </li>
-                        <li class="flex items-start gap-2.5">
-                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
-                            <span><fmt:message key="auth.side.point2" /></span>
-                        </li>
-                        <li class="flex items-start gap-2.5">
-                            <span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true"></span>
-                            <span><fmt:message key="auth.side.point3" /></span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="border-t border-line pt-5">
-                    <a href="${ctx}/biens" class="text-sm text-ink-secondary hover:text-ink">
-                        <fmt:message key="auth.side.browse" />
-                    </a>
-                </div>
-            </aside>
-
-            <section class="flex flex-col justify-center p-6 sm:p-10 lg:col-span-7">
-                <div class="border-b border-line pb-4">
-                    <h1 class="text-2xl font-medium tracking-tight text-ink">
-                        <fmt:message key="auth.title" />
-                    </h1>
-                    <p class="mt-1.5 text-sm text-ink-secondary">
-                        <fmt:message key="auth.subtitle" />
-                    </p>
-                </div>
-
+<ui:layout title="${pageTitle}" includeClerk="true" page="auth">
+    <div class="ig-auth-layout">
+        <aside class="ig-auth-story">
+            <a href="${ctx}/accueil" class="ig-brand ig-auth-brand" aria-label="ImmoGest"><img src="${ctx}/assets/images/immogest-logo.png" alt="ImmoGest" width="696" height="232" decoding="async" /></a>
+            <img class="ig-auth-photo" src="${ctx}/assets/images/architecture-auth.png" alt="" width="1536" height="1536" decoding="async" />
+            <div class="ig-auth-story-copy">
+                <h2><fmt:message key="auth.side.title" /></h2>
+                <p><fmt:message key="auth.side.desc" /></p>
+                <ul><li><fmt:message key="auth.side.point1" /></li><li><fmt:message key="auth.side.point2" /></li><li><fmt:message key="auth.side.point3" /></li></ul>
+            </div>
+        </aside>
+        <section class="ig-auth-form" aria-labelledby="auth-title">
+            <div class="ig-auth-topbar">
+                <a href="${ctx}/biens" class="ig-auth-back"><fmt:message key="auth.side.browse" /></a>
+                <form action="${ctx}/langue" method="post" class="ig-language" aria-label="${activeLocale == 'fr' ? 'Langue' : 'Language'}">
+                    <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
+                    <input type="hidden" name="redirect" value="${ctx}/connexion" />
+                    <button type="submit" name="lang" value="fr" aria-label="Fran&#231;ais" aria-pressed="${activeLocale == 'fr'}"><fmt:message key="lang.fr" /></button>
+                    <button type="submit" name="lang" value="en" aria-label="English" aria-pressed="${activeLocale == 'en'}"><fmt:message key="lang.en" /></button>
+                </form>
+            </div>
+            <a href="${ctx}/accueil" class="ig-brand ig-auth-mobile-brand" aria-label="ImmoGest"><img src="${ctx}/assets/images/immogest-logo.png" alt="ImmoGest" width="696" height="232" decoding="async" /></a>
+            <div class="ig-auth-form-content">
+            <h1 id="auth-title"><fmt:message key="auth.title" /></h1>
+            <p class="ig-auth-subtitle"><fmt:message key="auth.subtitle" /></p>
                 <c:choose>
                     <c:when test="${currentUser != null && currentUser.authenticated()}">
                         <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-900">
@@ -76,7 +55,7 @@
                              data-redirect-url="${fn:escapeXml(ctx)}/accueil"
                              data-server-authenticated="${currentUser != null && currentUser.authenticated()}"
                              data-load-error="${fn:escapeXml(loadErrorMsg)}"
-                             class="mt-6 flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border border-line bg-paper p-6 text-sm text-ink-muted">
+                             class="ig-auth-loading">
                             <svg class="h-5 w-5 animate-spin text-ink-secondary" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4Z"></path>
@@ -90,7 +69,8 @@
                         </div>
                     </c:otherwise>
                 </c:choose>
-            </section>
-        </div>
+            </div>
+            <a class="ig-design-credit ig-auth-credit" href="https://heydamir.design/unslop">Design / unslop / @heydamir</a>
+        </section>
     </div>
 </ui:layout>

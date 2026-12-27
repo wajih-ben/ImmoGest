@@ -34,6 +34,11 @@
         <filter-class>com.immogest.web.filter.RoleAuthorizationFilter</filter-class>
     </filter>
 
+    <filter>
+        <filter-name>localUserProfileFilter</filter-name>
+        <filter-class>com.immogest.web.filter.LocalUserProfileFilter</filter-class>
+    </filter>
+
     <filter-mapping>
         <filter-name>encodingAndCorrelationFilter</filter-name>
         <url-pattern>/*</url-pattern>
@@ -52,6 +57,11 @@
     </filter-mapping>
     <filter-mapping>
         <filter-name>roleAuthorizationFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <filter-mapping>
+        <filter-name>localUserProfileFilter</filter-name>
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 

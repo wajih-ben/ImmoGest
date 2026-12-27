@@ -37,8 +37,12 @@
 <c:if test="${not empty fieldErrors['typeCode']}"><fmt:message key="${fieldErrors['typeCode']}" var="errTypeCode" /></c:if>
 <c:if test="${not empty fieldErrors['typeLibelle']}"><fmt:message key="${fieldErrors['typeLibelle']}" var="errTypeLibelle" /></c:if>
 
-<ui:layout title="${pageTitle}">
-    <section class="space-y-6">
+<fmt:message key="admin.users.new.role" var="lblRole" />
+<fmt:message key="admin.users.new.agency" var="lblAgency" />
+<fmt:message key="admin.users.search" var="lblSearch" />
+
+<ui:layout title="${pageTitle}" page="admin">
+    <section class="ig-admin space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-medium tracking-tight text-ink">
@@ -48,10 +52,14 @@
                     <fmt:message key="admin.page.subtitle" />
                 </p>
             </div>
-            <span class="inline-flex items-center self-start rounded-full border border-line bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
-                <fmt:message key="admin.clerk.badge" />
-            </span>
+
         </div>
+
+        <nav class="ig-admin-tabs" aria-label="${pageTitle}">
+            <c:forEach var="tab" items="${['users','agencies','types','audit']}">
+                <a href="${ctx}/admin/utilisateurs?section=${tab}" aria-current="${adminSection == tab ? 'page' : 'false'}"><fmt:message key="admin.tabs.${tab}" /></a>
+            </c:forEach>
+        </nav>
 
         <c:if test="${hasValidationError}">
             <div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">
@@ -62,18 +70,30 @@
             </div>
         </c:if>
 
+        <c:if test="${adminSection == 'users'}">
         <section class="ig-card p-5 sm:p-6 space-y-5">
             <h2 class="text-base font-medium text-ink">
                 <fmt:message key="admin.users.heading" />
             </h2>
 
+            <form method="get" action="${ctx}/admin/utilisateurs" class="ig-admin-search">
+                <input type="hidden" name="section" value="users" />
+                <div><label for="admin-q"><fmt:message key="admin.users.search" /></label>
+                    <input id="admin-q" name="q" type="search" value="${fn:escapeXml(adminQuery)}" maxlength="150" /></div>
+                <div><label for="admin-role-filter"><fmt:message key="admin.users.new.role" /></label>
+                    <select id="admin-role-filter" name="filterRole"><option value=""><fmt:message key="admin.users.all_roles" /></option>
+                        <c:forEach var="roleItem" items="${allRoles}"><option value="${roleItem}" ${adminRoleFilter == roleItem ? 'selected' : ''}><c:out value="${roleItem}" /></option></c:forEach>
+                    </select></div>
+                <button type="submit" class="ig-btn-primary-sm"><fmt:message key="admin.users.filter" /></button>
+                <a href="${ctx}/admin/utilisateurs"><fmt:message key="biens.filter.reset" /></a>
+            </form>
             <c:choose>
                 <c:when test="${empty users}">
                     <ui:emptyState title="${emptyUsersTitle}" />
                 </c:when>
                 <c:otherwise>
                     <div class="overflow-x-auto rounded-xl border border-line">
-                        <table class="min-w-full divide-y divide-line text-sm">
+                        <table class="ig-admin-users-table min-w-full divide-y divide-line text-sm">
                             <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                                 <tr>
                                     <th class="px-4 py-3"><fmt:message key="admin.users.col.user" /></th>
@@ -109,7 +129,7 @@
                                                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                                                 <input type="hidden" name="action" value="update-role" />
                                                 <input type="hidden" name="userId" value="${u.id()}" />
-                                                <select name="role" aria-label="${lblNom}"
+                                                <select name="role" aria-label="${lblRole}"
                                                         class="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-medium text-ink">
                                                     <c:forEach var="roleItem" items="${allRoles}">
                                                         <option value="${fn:escapeXml(roleItem)}" <c:if test="${u.role() == roleItem}">selected="selected"</c:if>>
@@ -117,7 +137,7 @@
                                                         </option>
                                                     </c:forEach>
                                                 </select>
-                                                <select name="agenceId"
+                                                <select name="agenceId" aria-label="${lblAgency}"
                                                         class="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs text-ink-secondary">
                                                     <option value=""><fmt:message key="admin.users.no_agency" /></option>
                                                     <c:forEach var="ag" items="${agencies}">
@@ -165,6 +185,9 @@
                 </c:otherwise>
             </c:choose>
 
+            <ui:pagination baseUrl="${adminPaginationUrl}" page="${adminUserPage}" pageSize="${10}" total="${adminUserTotal}" />
+            <details class="ig-admin-create" ${adminOpenCreate ? 'open' : ''}>
+                <summary><fmt:message key="admin.users.new.heading" /></summary>
             <form method="post" action="${ctx}/admin/utilisateurs" class="border-t border-line pt-5 space-y-4">
                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                 <input type="hidden" name="action" value="create-user" />
@@ -189,7 +212,7 @@
                         <select id="new-user-role" name="role"
                                 class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink">
                             <c:forEach var="roleItem" items="${allRoles}">
-                                <option value="${fn:escapeXml(roleItem)}" <c:if test="${formValues['role'] == roleItem}">selected="selected"</c:if>>
+                                <option value="${fn:escapeXml(roleItem)}" <c:if test="${(empty formValues['role'] ? 'LOCATAIRE' : formValues['role']) == roleItem}">selected="selected"</c:if>>
                                     <c:out value="${roleItem}" />
                                 </option>
                             </c:forEach>
@@ -203,7 +226,7 @@
                                 class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink">
                             <option value=""><fmt:message key="admin.users.no_agency" /></option>
                             <c:forEach var="ag" items="${agencies}">
-                                <option value="${ag.id()}"><c:out value="${ag.nom()}" /></option>
+                                <option value="${ag.id()}" ${formValues['agenceId'] == ag.id() ? 'selected' : ''}><c:out value="${ag.nom()}" /></option>
                             </c:forEach>
                         </select>
                     </div>
@@ -215,9 +238,12 @@
                     </button>
                 </div>
             </form>
+            </details>
         </section>
+        </c:if>
 
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div class="ig-admin-reference">
+            <c:if test="${adminSection == 'agencies'}">
             <section class="ig-card p-5 sm:p-6 space-y-4">
                 <h2 class="text-base font-medium text-ink"><fmt:message key="admin.agencies.heading" /></h2>
                 <c:if test="${empty agencies}">
@@ -257,6 +283,8 @@
                 </form>
             </section>
 
+            </c:if>
+            <c:if test="${adminSection == 'types'}">
             <section class="ig-card p-5 sm:p-6 space-y-4">
                 <h2 class="text-base font-medium text-ink"><fmt:message key="admin.types.heading" /></h2>
                 <c:if test="${empty propertyTypes}">
@@ -287,15 +315,17 @@
                     </button>
                 </form>
             </section>
+            </c:if>
         </div>
 
+        <c:if test="${adminSection == 'audit'}">
         <section class="ig-card p-5 sm:p-6 space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div>
                     <h2 class="text-base font-medium text-ink"><fmt:message key="admin.audit.heading" /></h2>
                     <p class="text-xs text-ink-muted"><fmt:message key="admin.audit.subtitle" /></p>
                 </div>
-                <a href="${ctx}/admin/audit/export"
+                <a href="${ctx}/admin/audit/export" download
                    class="ig-btn-secondary-sm">
                     <fmt:message key="admin.audit.export_csv" />
                 </a>
@@ -338,5 +368,6 @@
                 </c:otherwise>
             </c:choose>
         </section>
+        </c:if>
     </section>
 </ui:layout>

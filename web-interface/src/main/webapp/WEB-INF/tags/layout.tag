@@ -1,5 +1,6 @@
 <%@ tag description="Layout commun ImmoGest sans scriptlet avec i18n, navigation par role et Tailwind CSS local" pageEncoding="UTF-8" %>
 <%@ attribute name="title" required="true" type="java.lang.String" %>
+<%@ attribute name="page" required="false" type="java.lang.String" %>
 <%@ attribute name="includeClerk" required="false" type="java.lang.Boolean" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
@@ -9,6 +10,17 @@
 <fmt:setLocale value="${activeLocale}" />
 <fmt:setBundle basename="i18n.messages" />
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<fmt:message key="nav.my_account" var="accountDisplayName" />
+<c:if test="${currentUser != null && currentUser.authenticated()}">
+    <c:choose>
+        <c:when test="${not empty currentUser.displayName() && currentUser.displayName() != currentUser.subject()}">
+            <c:set var="accountDisplayName" value="${currentUser.displayName()}" />
+        </c:when>
+        <c:when test="${not empty currentUser.email()}">
+            <c:set var="accountDisplayName" value="${currentUser.email()}" />
+        </c:when>
+    </c:choose>
+</c:if>
 <c:set var="assetQuery" value="${not empty applicationScope.assetVersion ? '?v='.concat(fn:escapeXml(applicationScope.assetVersion)) : ''}" />
 
 <!DOCTYPE html>
@@ -17,25 +29,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><c:out value="${title}" /> — <fmt:message key="app.name" /></title>
+    <meta name="theme-color" content="#faf9f6" />
+    <link rel="icon" type="image/svg+xml" href="${ctx}/assets/images/favicon.svg" />
     <link rel="stylesheet" href="${ctx}/assets/css/app.css${assetQuery}" />
 </head>
-<body data-context-path="${fn:escapeXml(ctx)}" class="min-h-screen flex flex-col bg-paper text-ink">
+<body data-context-path="${fn:escapeXml(ctx)}" data-page="${fn:escapeXml(page)}" class="ig-app min-h-screen flex flex-col bg-paper text-ink ${currentUser != null && currentUser.authenticated() ? 'is-authenticated' : ''}">
 <a href="#main-content"
    class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white">
     <fmt:message key="app.skip_to_content" />
 </a>
 
-<header class="sticky top-0 z-40 border-b border-line bg-card">
-    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div class="flex h-16 items-center justify-between gap-4">
-            <div class="flex items-center gap-8">
-                <a href="${ctx}/accueil"
-                   class="flex items-center gap-2.5 rounded-lg text-ink">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-md bg-accent text-[11px] font-medium text-white">IG</span>
-                    <span class="text-base font-medium tracking-tight"><fmt:message key="app.name" /></span>
-                </a>
+<c:if test="${page != 'auth'}">
+<header class="ig-header">
+    <div class="ig-shell">
+        <div class="ig-header-row">
+            <div class="ig-header-start">
+                <a href="${ctx}/accueil" class="ig-brand" aria-label="ImmoGest"><img src="${ctx}/assets/images/immogest-logo.png" alt="ImmoGest" width="696" height="232" decoding="async" /></a>
 
-                <nav aria-label="Navigation principale" class="hidden md:flex items-center gap-1 text-sm">
+                <nav aria-label="Navigation principale" class="ig-desktop-nav">
                     <a href="${ctx}/accueil" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                         <fmt:message key="nav.home" />
                     </a>
@@ -109,16 +120,16 @@
                 </nav>
             </div>
 
-            <div class="flex items-center gap-3">
-                <form action="${ctx}/langue" method="post" class="inline-flex items-center rounded-lg border border-line bg-raised p-0.5">
+            <div class="ig-header-actions">
+                <form action="${ctx}/langue" method="post" class="ig-language" aria-label="${activeLocale == 'fr' ? 'Langue' : 'Language'}">
                     <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                     <input type="hidden" name="redirect" value="${fn:escapeXml(requestScope['jakarta.servlet.forward.request_uri'] != null ? requestScope['jakarta.servlet.forward.request_uri'] : pageContext.request.requestURI)}" />
                     <button type="submit" name="lang" value="fr"
-                            class="rounded-md px-2 py-1 text-xs font-medium ${activeLocale == 'fr' ? 'bg-card text-accent' : 'text-ink-secondary hover:text-ink'}">
+                            aria-label="Français" aria-pressed="${activeLocale == 'fr'}">
                         <fmt:message key="lang.fr" />
                     </button>
                     <button type="submit" name="lang" value="en"
-                            class="rounded-md px-2 py-1 text-xs font-medium ${activeLocale == 'en' ? 'bg-card text-accent' : 'text-ink-secondary hover:text-ink'}">
+                            aria-label="English" aria-pressed="${activeLocale == 'en'}">
                         <fmt:message key="lang.en" />
                     </button>
                 </form>
@@ -126,10 +137,10 @@
                 <c:choose>
                     <c:when test="${currentUser != null && currentUser.authenticated()}">
                         <div class="hidden sm:flex items-center gap-2 text-xs text-ink-secondary">
-                            <span class="font-medium text-ink"><c:out value="${currentUser.displayName()}" /></span>
+                            <span class="font-medium text-ink"><c:out value="${accountDisplayName}" /></span>
                             <span class="ig-ref"><c:out value="${currentUser.role()}" /></span>
                         </div>
-                        <form action="${ctx}/deconnexion" method="post" class="hidden sm:block">
+                        <form action="${ctx}/deconnexion" method="post" data-clerk-logout class="hidden sm:block">
                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                             <button type="submit"
                                     class="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-raised hover:text-ink">
@@ -139,7 +150,7 @@
                     </c:when>
                     <c:otherwise>
                         <a href="${ctx}/connexion"
-                           class="hidden sm:inline-flex items-center px-2 py-2 text-sm font-medium text-ink-secondary hover:text-ink">
+                           class="ig-header-login">
                             <fmt:message key="nav.login" />
                         </a>
                     </c:otherwise>
@@ -149,7 +160,7 @@
                         data-mobile-menu-toggle
                         aria-expanded="false"
                         aria-controls="mobile-nav-panel"
-                        class="md:hidden inline-flex items-center justify-center rounded-lg border border-line bg-card p-2 text-ink-secondary hover:bg-raised">
+                        class="ig-menu-button">
                     <span class="sr-only"><fmt:message key="nav.menu" /></span>
                     <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -158,7 +169,7 @@
             </div>
         </div>
 
-        <div id="mobile-nav-panel" data-mobile-menu-panel class="hidden border-t border-line py-3 md:hidden">
+        <div id="mobile-nav-panel" data-mobile-menu-panel class="ig-mobile-panel hidden">
             <nav aria-label="Navigation mobile" class="flex flex-col gap-1 text-sm">
                 <a href="${ctx}/accueil" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                     <fmt:message key="nav.home" />
@@ -210,15 +221,18 @@
                         <a href="${ctx}/admin/utilisateurs" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.admin" />
                         </a>
+                        <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.dashboard" />
+                        </a>
                     </c:if>
                     <a href="${ctx}/messages" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                         <fmt:message key="nav.messages" />
                     </a>
                     <div class="mt-2 flex items-center justify-between border-t border-line pt-2 px-3">
                         <span class="text-xs font-medium text-ink">
-                            <c:out value="${currentUser.displayName()}" /> (<c:out value="${currentUser.role()}" />)
+                            <c:out value="${accountDisplayName}" /> (<c:out value="${currentUser.role()}" />)
                         </span>
-                        <form action="${ctx}/deconnexion" method="post">
+                        <form action="${ctx}/deconnexion" method="post" data-clerk-logout>
                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                             <button type="submit" class="rounded-md px-2.5 py-1 text-xs font-medium text-ink-secondary">
                                 <fmt:message key="nav.logout" />
@@ -235,8 +249,10 @@
         </div>
     </div>
 </header>
+</c:if>
 
-<div class="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-4" aria-live="polite" aria-atomic="true">
+<c:if test="${flashMessage != null}">
+<div class="ig-shell ig-flashes" aria-live="polite" aria-atomic="true">
     <c:if test="${flashMessage != null}">
         <c:choose>
             <c:when test="${flashMessage.level() == 'success'}">
@@ -267,7 +283,9 @@
     </c:if>
 </div>
 
-<main id="main-content" class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+</c:if>
+
+<main id="main-content" class="ig-main">
     <jsp:doBody />
 </main>
 
@@ -289,17 +307,25 @@
     </div>
 </dialog>
 
-<footer class="mt-auto border-t border-line bg-card">
-    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-muted">
+<c:if test="${page != 'auth'}">
+<footer class="ig-footer">
+    <div class="ig-shell ig-footer-inner">
         <span><fmt:message key="app.footer.rights" /></span>
+        <a class="ig-design-credit" href="https://heydamir.design/unslop">Design / unslop / @heydamir</a>
         <c:if test="${not empty correlationId}">
-            <span class="ig-ref">ID <c:out value="${correlationId}" /></span>
+            <details class="ig-support-ref"><summary><fmt:message key="app.support_reference" /></summary><span><c:out value="${correlationId}" /></span></details>
         </c:if>
     </div>
 </footer>
+</c:if>
 
 <script src="${ctx}/assets/js/app.js${assetQuery}" defer></script>
 <c:if test="${includeClerk}">
+    <script src="${ctx}/assets/js/clerk-locales.js${assetQuery}" defer></script>
+    <script src="${ctx}/assets/js/clerk-auth.js${assetQuery}" defer></script>
+</c:if>
+<c:if test="${!includeClerk && applicationScope.clerkEnabled && currentUser != null && currentUser.authenticated()}">
+    <div id="clerk-session-keepalive" data-clerk-publishable-key="${fn:escapeXml(applicationScope.clerkPublishableKey)}" hidden></div>
     <script src="${ctx}/assets/js/clerk-auth.js${assetQuery}" defer></script>
 </c:if>
 </body>

@@ -1,4 +1,5 @@
 @import "tailwindcss" source(none);
+@import "./architectural.css";
 @source "../webapp";
 @source "../java";
 
@@ -119,16 +120,16 @@
   --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Newsreader", ui-serif, Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-paper: #f8fafc;
+  --color-paper: #faf9f6;
   --color-card: #ffffff;
-  --color-raised: #f1f5f9;
-  --color-ink: #0f172a;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748b;
-  --color-line: #e2e8f0;
-  --color-accent: #4338ca;
-  --color-accent-hover: #3730a3;
-  --color-accent-soft: #e0e7ff;
+  --color-raised: #f0efeb;
+  --color-ink: #252722;
+  --color-ink-secondary: #565a53;
+  --color-ink-muted: #6d7169;
+  --color-line: #dedfd8;
+  --color-accent: #963f2e;
+  --color-accent-hover: #793123;
+  --color-accent-soft: #f5e9e4;
 }
 
 @layer base {
@@ -165,14 +166,14 @@
 
 @layer components {
   .ig-card {
-    border-radius: 16px;
+    border-radius: 12px;
     border: 1px solid var(--color-line);
     background-color: var(--color-card);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
   .ig-card-interactive {
-    border-radius: 16px;
+    border-radius: 12px;
     border: 1px solid var(--color-line);
     background-color: var(--color-card);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -184,7 +185,7 @@
   @media (hover: hover) {
     .ig-card-interactive:hover {
       background-color: var(--color-raised);
-      border-color: #c7d2fe;
+      border-color: #b5b9ad;
     }
   }
 
@@ -280,29 +281,4 @@
     letter-spacing: 0.02em;
     color: var(--color-ink-secondary);
   }
-}
-
-/* Keep Clerk's embedded widget aligned cleanly inside the login card */
-#clerk-sign-in .cl-rootBox {
-  width: 100%;
-  max-width: 100%;
-}
-
-#clerk-sign-in .cl-rootBox .cl-cardBox {
-  width: 100%;
-  max-width: 100%;
-  box-shadow: none;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  overflow: hidden;
-  background-color: #ffffff;
-}
-
-#clerk-sign-in .cl-rootBox .cl-card {
-  width: 100%;
-  max-width: 100%;
-  box-shadow: none;
-  border: 0;
-  border-radius: 0;
-  background-color: #ffffff;
 }
