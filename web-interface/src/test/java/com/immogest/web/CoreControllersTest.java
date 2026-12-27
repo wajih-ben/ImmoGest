@@ -9,6 +9,7 @@ import com.immogest.web.support.FlashMessages;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
+import jakarta.servlet.SessionCookieConfig;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -91,8 +92,13 @@ class CoreControllersTest {
         )::get);
         AppLifecycleListener listener = new AppLifecycleListener(config);
         ServletContext context = mock(ServletContext.class);
+        SessionCookieConfig sessionCookie = mock(SessionCookieConfig.class);
+        when(context.getSessionCookieConfig()).thenReturn(sessionCookie);
 
         listener.contextInitialized(new ServletContextEvent(context));
+
+        verify(sessionCookie).setHttpOnly(true);
+        verify(sessionCookie).setAttribute("SameSite", "Lax");
 
         verify(context).setAttribute(AppLifecycleListener.ATTR_CLERK_PUBLISHABLE_KEY, "pk_test_demo123");
         verify(context).setAttribute(AppLifecycleListener.ATTR_CLERK_ENABLED, true);
