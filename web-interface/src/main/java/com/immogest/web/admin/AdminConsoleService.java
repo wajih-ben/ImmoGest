@@ -392,7 +392,13 @@ public class AdminConsoleService {
                 .setParameter("id", userId)
                 .executeUpdate();
 
-        insertAudit(actorSubject, "MODIFICATION", "UTILISATEUR", userId, "actif=" + actif, actorIp);
+        // 0.77: local actif is the authoritative barrier (ActiveAccountFilter
+        // rejects even a valid Clerk JWT); ban/unban on Clerk additionally
+        // cuts sign-in and revokes sessions. A Clerk failure never reopens
+        // local access, it is only reported in the audit trail.
+        ClerkAdminClient.SyncResult banSync = clerkClient.setUserBanned(targetClerkId, !actif);
+        insertAudit(actorSubject, "MODIFICATION", "UTILISATEUR", userId,
+                "actif=" + actif + ", clerkBan=" + banSync.statusCode(), actorIp);
     }
 
     public long createAgency(String actorSubject, String actorRole, String nom, String ville,

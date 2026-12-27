@@ -39,6 +39,9 @@ public class ClerkAdminClient {
     public record RoleLookup(boolean found, String role, String statusCode) {
     }
 
+    public record BanLookup(boolean found, boolean banned, String statusCode) {
+    }
+
     public record ApiResponse(int status, String body) {
     }
 
@@ -184,6 +187,66 @@ public class ClerkAdminClient {
             LOGGER.log(Level.WARNING, "Clerk user read exception: "
                     + ex.getClass().getSimpleName());
             return new RoleLookup(false, null, "remote_error");
+        }
+    }
+
+    /**
+     * Bans or unbans the Clerk account (0.77). A banned user cannot sign in
+     * and existing sessions are revoked by Clerk; the local actif flag stays
+     * the authoritative barrier even if this call fails.
+     */
+    public SyncResult setUserBanned(String clerkUserId, boolean banned) {
+        String trimmedId = validIdOrNull(clerkUserId);
+        if (trimmedId == null) {
+            return new SyncResult(false, clerkUserId == null || clerkUserId.isBlank()
+                    ? "no_clerk_id" : "invalid_clerk_id");
+        }
+        String secretKey = secretOrNull();
+        if (secretKey == null) {
+            return new SyncResult(false, "no_secret");
+        }
+        try {
+            ApiResponse response = transport.send("POST",
+                    "/v1/users/" + encode(trimmedId) + (banned ? "/ban" : "/unban"),
+                    secretKey, null);
+            if (isSuccess(response.status())) {
+                return new SyncResult(true, "ok");
+            }
+            LOGGER.log(Level.WARNING, "Clerk ban/unban failed with HTTP status={0} for user={1}",
+                    new Object[]{response.status(), trimmedId});
+            return new SyncResult(false, "remote_error");
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "Clerk ban/unban exception for user=" + trimmedId
+                    + ": " + ex.getClass().getSimpleName());
+            return new SyncResult(false, "remote_error");
+        }
+    }
+
+    /** Reads back the Clerk banned flag to prove deactivation took effect. */
+    public BanLookup getUserBanned(String clerkUserId) {
+        String trimmedId = validIdOrNull(clerkUserId);
+        if (trimmedId == null) {
+            return new BanLookup(false, false, "invalid_clerk_id");
+        }
+        String secretKey = secretOrNull();
+        if (secretKey == null) {
+            return new BanLookup(false, false, "no_secret");
+        }
+        try {
+            ApiResponse response = transport.send("GET",
+                    "/v1/users/" + encode(trimmedId), secretKey, null);
+            if (response.status() == 404) {
+                return new BanLookup(false, false, "not_found");
+            }
+            if (!isSuccess(response.status()) || response.body() == null) {
+                return new BanLookup(false, false, "remote_error");
+            }
+            JsonNode root = MAPPER.readTree(response.body());
+            return new BanLookup(true, root.path("banned").asBoolean(false), "ok");
+        } catch (Exception ex) {
+            LOGGER.log(Level.WARNING, "Clerk ban read exception: "
+                    + ex.getClass().getSimpleName());
+            return new BanLookup(false, false, "remote_error");
         }
     }
 

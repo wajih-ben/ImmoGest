@@ -48,6 +48,20 @@ public class LocalUserProfileService {
         return view(user, findBySubject(user.subject()).get(0));
     }
 
+    /**
+     * 0.77: true only when a local row exists for this Clerk subject and is
+     * deactivated. Unknown subjects are not deactivated here: first-login
+     * profile creation (ensureProfile) and role checks govern them.
+     */
+    public boolean isDeactivated(String subject) {
+        if (subject == null || subject.isBlank()) return false;
+        @SuppressWarnings("unchecked")
+        List<Object> rows = em.createNativeQuery(
+                        "SELECT actif FROM utilisateur WHERE clerk_id = :sub OR login = :sub")
+                .setParameter("sub", subject).setMaxResults(1).getResultList();
+        return !rows.isEmpty() && !Boolean.TRUE.equals(rows.get(0));
+    }
+
     @SuppressWarnings("unchecked")
     private List<Object[]> findBySubject(String subject) {
         return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE clerk_id = :sub")

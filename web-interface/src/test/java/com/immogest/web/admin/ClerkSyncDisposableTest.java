@@ -46,6 +46,11 @@ class ClerkSyncDisposableTest {
             assertEquals(Role.LOCATAIRE, lookup.role());
             assertTrue(client.syncUserRole(created.clerkId(), Role.TECHNICIEN).synced());
             assertEquals(Role.TECHNICIEN, client.getUserRole(created.clerkId()).role());
+            // 0.77: ban cuts sign-in/sessions on Clerk, unban restores it.
+            assertTrue(client.setUserBanned(created.clerkId(), true).synced());
+            assertTrue(client.getUserBanned(created.clerkId()).banned());
+            assertTrue(client.setUserBanned(created.clerkId(), false).synced());
+            assertEquals(false, client.getUserBanned(created.clerkId()).banned());
             Files.createDirectories(ID_FILE.getParent());
             Files.writeString(ID_FILE, created.clerkId());
             System.out.println("CLERK-IT create ok, role LOCATAIRE -> TECHNICIEN verified");

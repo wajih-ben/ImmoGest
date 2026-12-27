@@ -57,6 +57,32 @@ class ClerkAdminClientTest {
     }
 
     @Test
+    void banUnbanFlow() {
+        List<Call> calls = new ArrayList<>();
+        WebAppConfig config = new WebAppConfig(Map.of("CLERK_SECRET_KEY", "sk_test_fake")::get);
+        ClerkAdminClient client = new ClerkAdminClient(config, (method, path, secret, payload) -> {
+            calls.add(new Call(method, path, payload));
+            return switch (method + " " + path) {
+                case "POST /v1/users/user_disposable1/ban" -> new ApiResponse(200,
+                        "{\"id\":\"user_disposable1\",\"banned\":true}");
+                case "POST /v1/users/user_disposable1/unban" -> new ApiResponse(200,
+                        "{\"id\":\"user_disposable1\",\"banned\":false}");
+                case "GET /v1/users/user_disposable1" -> new ApiResponse(200,
+                        "{\"id\":\"user_disposable1\",\"banned\":true}");
+                default -> new ApiResponse(500, null);
+            };
+        });
+
+        assertTrue(client.setUserBanned("user_disposable1", true).synced());
+        ClerkAdminClient.BanLookup lookup = client.getUserBanned("user_disposable1");
+        assertTrue(lookup.found());
+        assertTrue(lookup.banned());
+        assertTrue(client.setUserBanned("user_disposable1", false).synced());
+        assertEquals("no_clerk_id", client.setUserBanned(null, true).statusCode());
+        assertEquals(3, calls.size());
+    }
+
+    @Test
     void failuresAreReportedWithoutThrowing() {
         WebAppConfig noSecret = new WebAppConfig(Map.<String, String>of()::get);
         ClerkAdminClient client = new ClerkAdminClient(noSecret,
