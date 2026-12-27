@@ -12,7 +12,9 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * F-33 (users, roles, agencies, property types + Clerk sync) and F-34 / RM-08 read-only
@@ -211,6 +213,14 @@ public class AdminConsoleService {
             throw new IllegalArgumentException("User payload required");
         }
         String normalizedRole = normalizeRoleOrThrow(req.role());
+        // Defense in depth (0.74): the servlet validates too, but the service
+        // must never trust its caller with blank or oversized identity fields.
+        requireText(req.login(), "login", 100);
+        requireEmail(req.email(), "email");
+        requireText(req.nom(), "nom", 100);
+        requireText(req.prenom(), "prenom", 100);
+        optionalText(req.telephone(), "telephone", 30);
+        optionalText(req.clerkId(), "clerkId", 100);
         if (req.agenceId() != null && !agencyExists(req.agenceId())) {
             throw new EntityNotFoundException("Agency not found");
         }
@@ -307,6 +317,13 @@ public class AdminConsoleService {
     public long createAgency(String actorSubject, String actorRole, String nom, String ville,
                              String adresse, String telephone, String email, String actorIp) {
         requireAdmin(actorSubject, actorRole);
+        requireText(nom, "nom", 150);
+        requireText(ville, "ville", 100);
+        requireText(adresse, "adresse", 255);
+        optionalText(telephone, "telephone", 30);
+        if (email != null && !email.isBlank()) {
+            requireEmail(email, "email");
+        }
         Number id = (Number) entityManager.createNativeQuery("""
                 INSERT INTO agence (nom, ville, adresse, telephone, email)
                 VALUES (:nom, :ville, :adresse, :tel, :email)
@@ -326,7 +343,8 @@ public class AdminConsoleService {
     public long createPropertyType(String actorSubject, String actorRole,
                                    String codeRaw, String libelle, String actorIp) {
         requireAdmin(actorSubject, actorRole);
-        String code = codeRaw == null ? "" : codeRaw.trim().toUpperCase();
+        requireText(libelle, "libelle", 100);
+        String code = codeRaw == null ? "" : codeRaw.trim().toUpperCase(Locale.ROOT);
         if (!code.matches("^[A-Z0-9_]{2,50}$")) {
             throw new IllegalArgumentException("Property type code must match [A-Z0-9_]{2,50}");
         }
@@ -349,6 +367,83 @@ public class AdminConsoleService {
         long typeId = id.longValue();
         insertAudit(actorSubject, "CREATION", "TYPE_BIEN", typeId, code + " - " + libelle, actorIp);
         return typeId;
+    }
+
+    /** F-33 completion (0.74): agencies could be created and listed, never corrected. */
+    public void updateAgency(String actorSubject, String actorRole, long agencyId, String nom,
+                             String ville, String adresse, String telephone, String email,
+                             String actorIp) {
+        requireAdmin(actorSubject, actorRole);
+        if (agencyId <= 0) {
+            throw new IllegalArgumentException("Invalid agency ID");
+        }
+        requireText(nom, "nom", 150);
+        requireText(ville, "ville", 100);
+        requireText(adresse, "adresse", 255);
+        optionalText(telephone, "telephone", 30);
+        if (email != null && !email.isBlank()) {
+            requireEmail(email, "email");
+        }
+        int updated = entityManager.createNativeQuery(
+                "UPDATE agence SET nom = :nom, ville = :ville, adresse = :adresse,"
+                        + " telephone = :tel, email = :email WHERE id = :id")
+                .setParameter("nom", nom.trim())
+                .setParameter("ville", ville.trim())
+                .setParameter("adresse", adresse.trim())
+                .setParameter("tel", telephone)
+                .setParameter("email", email)
+                .setParameter("id", agencyId)
+                .executeUpdate();
+        if (updated == 0) {
+            throw new EntityNotFoundException("Agency not found");
+        }
+        insertAudit(actorSubject, "MODIFICATION", "AGENCE", agencyId,
+                nom.trim() + " (" + ville.trim() + ")", actorIp);
+    }
+
+    /** F-33 completion (0.74): property types could be created and listed, never corrected.
+     *  The code is the stable key referenced by biens, so only the label changes. */
+    public void updatePropertyTypeLabel(String actorSubject, String actorRole, long typeId,
+                                        String libelle, String actorIp) {
+        requireAdmin(actorSubject, actorRole);
+        if (typeId <= 0) {
+            throw new IllegalArgumentException("Invalid property type ID");
+        }
+        requireText(libelle, "libelle", 100);
+        int updated = entityManager.createNativeQuery(
+                "UPDATE type_bien SET libelle = :libelle WHERE id = :id")
+                .setParameter("libelle", libelle.trim())
+                .setParameter("id", typeId)
+                .executeUpdate();
+        if (updated == 0) {
+            throw new EntityNotFoundException("Property type not found");
+        }
+        insertAudit(actorSubject, "MODIFICATION", "TYPE_BIEN", typeId, libelle.trim(), actorIp);
+    }
+
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+
+    private static void requireText(String value, String field, int maxLen) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(field + " is required");
+        }
+        if (value.trim().length() > maxLen) {
+            throw new IllegalArgumentException(field + " exceeds " + maxLen + " characters");
+        }
+    }
+
+    private static void optionalText(String value, String field, int maxLen) {
+        if (value != null && value.trim().length() > maxLen) {
+            throw new IllegalArgumentException(field + " exceeds " + maxLen + " characters");
+        }
+    }
+
+    private static void requireEmail(String value, String field) {
+        requireText(value, field, 254);
+        if (!EMAIL_PATTERN.matcher(value.trim()).matches()) {
+            throw new IllegalArgumentException(field + " is not a valid email");
+        }
     }
 
     private boolean agencyExists(long agenceId) {
