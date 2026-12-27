@@ -3,7 +3,6 @@ package com.immogest.web.security;
 import jakarta.annotation.security.DeclareRoles;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.security.enterprise.AuthenticationStatus;
-import jakarta.security.enterprise.CallerPrincipal;
 import jakarta.security.enterprise.authentication.mechanism.http.HttpAuthenticationMechanism;
 import jakarta.security.enterprise.authentication.mechanism.http.HttpMessageContext;
 import jakarta.servlet.http.Cookie;
@@ -73,7 +72,7 @@ public class ClerkJwtAuthenticationMechanism implements HttpAuthenticationMechan
                 true, user.subject(), user.role(), user.displayName(), user.email()
         ));
         return httpMessageContext.notifyContainerAboutLogin(
-                new CallerPrincipal(user.subject()),
+                new ClerkPrincipal(user.subject(), user.role(), user.email(), user.displayName()),
                 Set.of(user.role())
         );
     }

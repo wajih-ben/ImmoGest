@@ -3,6 +3,7 @@ package com.immogest.web;
 import com.immogest.web.config.WebAppConfig;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.ClerkJwtVerifier;
+import com.immogest.web.security.ClerkPrincipal;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
 import jakarta.security.enterprise.AuthenticationStatus;
@@ -139,7 +140,10 @@ class ClerkJwtVerifierAndMechanismTest {
                         && "user_agent1".equals(view.subject())
                         && Role.AGENT_VISITE.equals(view.role())));
         verify(ctx).notifyContainerAboutLogin(
-                argThat((CallerPrincipal p) -> "user_agent1".equals(p.getName())),
+                argThat((CallerPrincipal p) -> p instanceof ClerkPrincipal principal
+                        && "user_agent1".equals(principal.getName())
+                        && "user_agent1".equals(principal.subject())
+                        && Role.AGENT_VISITE.equals(principal.role())),
                 eq(Set.of(Role.AGENT_VISITE))
         );
     }

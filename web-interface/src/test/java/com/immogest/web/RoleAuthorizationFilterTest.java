@@ -4,6 +4,7 @@ import com.immogest.web.filter.RoleAuthorizationFilter;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
+import jakarta.security.enterprise.CallerPrincipal;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
@@ -68,6 +69,25 @@ class RoleAuthorizationFilterTest {
         filter.doFilter(req, res, chain);
 
         verify(chain).doFilter(req, res);
+    }
+
+    @Test
+    void principalWithoutKnownRoleGetsNoDefaultRole() throws Exception {
+        // S-02 regression: a container principal with no known role must not
+        // silently become LOCATAIRE and reach the tenant area.
+        RoleAuthorizationFilter filter = new RoleAuthorizationFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        when(req.getRequestURI()).thenReturn("/immogest/locataire/mon-logement");
+        when(req.getContextPath()).thenReturn("/immogest");
+        when(req.getUserPrincipal()).thenReturn(new CallerPrincipal("user_sans_role"));
+
+        filter.doFilter(req, res, chain);
+
+        verify(res).sendRedirect("/immogest/connexion");
+        verify(chain, never()).doFilter(any(), any());
     }
 
     @Test

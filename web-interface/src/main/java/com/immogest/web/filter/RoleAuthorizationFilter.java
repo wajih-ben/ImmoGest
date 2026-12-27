@@ -1,6 +1,7 @@
 package com.immogest.web.filter;
 
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
+import com.immogest.web.security.ClerkPrincipal;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
 import jakarta.servlet.Filter;
@@ -111,10 +112,18 @@ public class RoleAuthorizationFilter implements Filter {
         if (attr instanceof CurrentUserView view) {
             return view;
         }
+        if (request.getUserPrincipal() instanceof ClerkPrincipal principal
+                && Role.normalize(principal.role()).isPresent()) {
+            return new CurrentUserView(true, principal.subject(), principal.role(),
+                    principal.displayName(), principal.email());
+        }
         if (request.getUserPrincipal() != null) {
-            String role = Role.ALL.stream().filter(request::isUserInRole).findFirst().orElse(Role.LOCATAIRE);
-            return new CurrentUserView(true, request.getUserPrincipal().getName(), role,
-                    request.getUserPrincipal().getName(), null);
+            // S-02: a principal without a known role gets no authority.
+            // Never fall back to a default role such as LOCATAIRE.
+            return Role.ALL.stream().filter(request::isUserInRole).findFirst()
+                    .map(role -> new CurrentUserView(true, request.getUserPrincipal().getName(), role,
+                            request.getUserPrincipal().getName(), null))
+                    .orElseGet(CurrentUserView::anonymous);
         }
         return CurrentUserView.anonymous();
     }
