@@ -114,7 +114,7 @@
                                                 <c:out value="${u.login()}" /> &middot; <c:out value="${u.email()}" />
                                             </div>
                                         </td>
-                                        <td class="px-4 py-3 text-xs font-mono text-ink-secondary">
+                                        <td class="px-4 py-3 text-xs font-mono text-ink-secondary" title="${fn:escapeXml(u.clerkId())}">
                                             <c:choose>
                                                 <c:when test="${not empty u.clerkId()}">
                                                     <c:out value="${u.clerkId()}" />
@@ -125,7 +125,7 @@
                                             </c:choose>
                                         </td>
                                         <td class="px-4 py-3">
-                                            <form method="post" action="${ctx}/admin/utilisateurs" class="flex flex-wrap items-center gap-2">
+                                            <form method="post" action="${ctx}/admin/utilisateurs" class="flex items-center gap-2 whitespace-nowrap">
                                                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                                                 <input type="hidden" name="action" value="update-role" />
                                                 <input type="hidden" name="userId" value="${u.id()}" />

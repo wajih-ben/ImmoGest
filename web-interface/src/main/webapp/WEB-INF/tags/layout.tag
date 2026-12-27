@@ -136,11 +136,11 @@
 
                 <c:choose>
                     <c:when test="${currentUser != null && currentUser.authenticated()}">
-                        <div class="hidden sm:flex items-center gap-2 text-xs text-ink-secondary">
+                        <div class="hidden sm:flex items-center gap-2.5 border-l border-line pl-4 text-xs text-ink-secondary">
                             <span class="font-medium text-ink"><c:out value="${accountDisplayName}" /></span>
-                            <span class="ig-ref"><c:out value="${currentUser.role()}" /></span>
+                            <span class="ig-ref rounded bg-raised px-2 py-0.5"><c:out value="${currentUser.role()}" /></span>
                         </div>
-                        <form action="${ctx}/deconnexion" method="post" data-clerk-logout class="hidden sm:block">
+                        <form action="${ctx}/deconnexion" method="post" data-clerk-logout class="hidden sm:block border-l border-line pl-4">
                             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                             <button type="submit"
                                     class="rounded-lg px-3 py-1.5 text-sm text-ink-secondary hover:bg-raised hover:text-ink">
