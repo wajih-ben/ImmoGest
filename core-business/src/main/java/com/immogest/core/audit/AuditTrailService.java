@@ -33,6 +33,17 @@ public class AuditTrailService {
 
     @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
     public void record(String login, String action, String entite, Long entiteId, String details) {
+        // IP reelle non disponible proprement cote EJB (phase 4) : ne pas inventer.
+        record(login, action, entite, entiteId, details, "internal");
+    }
+
+    /**
+     * Variante avec IP reelle quand l'appelant la connait (console admin F-33,
+     * 0.75) : F-34 exige qui, quoi, quand et depuis quelle adresse.
+     */
+    @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
+    public void record(String login, String action, String entite, Long entiteId, String details,
+                       String adresseIp) {
         if (entityManager == null) {
             return;
         }
@@ -42,8 +53,7 @@ public class AuditTrailService {
         entry.setEntite(truncate(entite, 100));
         entry.setEntiteId(entiteId);
         entry.setDetails(details);
-        // IP reelle non disponible proprement cote EJB (phase 4) : ne pas inventer.
-        entry.setAdresseIp("internal");
+        entry.setAdresseIp(truncate(adresseIp, 64));
         entityManager.persist(entry);
         entityManager.flush();
     }

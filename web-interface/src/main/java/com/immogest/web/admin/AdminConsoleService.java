@@ -1,6 +1,9 @@
 package com.immogest.web.admin;
 
+import com.immogest.core.audit.AuditTrailService;
 import com.immogest.web.security.Role;
+import jakarta.annotation.security.RolesAllowed;
+import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
@@ -21,6 +24,7 @@ import java.util.regex.Pattern;
  * audit inspection & export, backed by immogest_core parameterized SQL.
  */
 @Stateless
+@RolesAllowed(Role.ADMIN)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class AdminConsoleService {
 
@@ -85,6 +89,9 @@ public class AdminConsoleService {
 
     private final ClerkAdminClient clerkClient;
 
+    @EJB
+    private AuditTrailService auditTrail;
+
     public AdminConsoleService() {
         this(new ClerkAdminClient());
     }
@@ -92,6 +99,13 @@ public class AdminConsoleService {
     AdminConsoleService(EntityManager entityManager, ClerkAdminClient clerkClient) {
         this.entityManager = entityManager;
         this.clerkClient = clerkClient;
+    }
+
+    AdminConsoleService(EntityManager entityManager, ClerkAdminClient clerkClient,
+                        AuditTrailService auditTrail) {
+        this.entityManager = entityManager;
+        this.clerkClient = clerkClient;
+        this.auditTrail = auditTrail;
     }
 
     private AdminConsoleService(ClerkAdminClient clerkClient) {
@@ -467,10 +481,19 @@ public class AdminConsoleService {
         return rows.get(0);
     }
 
-    /** RM-08: insert-only audit entry on journal_audit (never update or delete). */
+    /**
+     * RM-08: insert-only audit entry on journal_audit (never update or delete).
+     * Delegates to the core AuditTrailService (0.75), whose REQUIRES_NEW
+     * transaction keeps the trace durable; the native insert remains only as
+     * a fallback when no container injected the bean (unit tests).
+     */
     private void insertAudit(String actorSubject, String action, String entite, Long entiteId,
                              String details, String actorIp) {
         String safeIp = (actorIp == null || actorIp.isBlank()) ? "0.0.0.0" : actorIp.trim();
+        if (auditTrail != null) {
+            auditTrail.record(actorSubject, action, entite, entiteId, details, safeIp);
+            return;
+        } 
         if (safeIp.length() > 64) {
             safeIp = safeIp.substring(0, 64);
         }
