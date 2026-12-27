@@ -47,3 +47,5 @@ management:
     web:
       exposure:
         include: health,info,prometheus
+
+# Logs JSON structures (0.85) : voir logback-spring.xml

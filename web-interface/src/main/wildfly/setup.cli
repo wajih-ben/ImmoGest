@@ -29,3 +29,9 @@ end-if
 if (outcome != success) of /subsystem=naming/binding="java:global/immogest/RentServiceUrl":read-resource
     /subsystem=naming/binding="java:global/immogest/RentServiceUrl":add(binding-type=simple, value="${env.RENT_SERVICE_BASE_URL}", class="java.lang.String")
 end-if
+
+# Logs JSON structures (0.85) : console en JSON, MDC correlationId inclus
+if (outcome != success) of /subsystem=logging/json-formatter=JSON:read-resource
+    /subsystem=logging/json-formatter=JSON:add(exception-output-type=formatted, pretty-print=false, key-overrides={timestamp="@timestamp"}, meta-data={service="immogest-web"})
+end-if
+/subsystem=logging/console-handler=CONSOLE:write-attribute(name=named-formatter, value=JSON)

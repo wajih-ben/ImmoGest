@@ -16,12 +16,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.UUID;
+import org.jboss.logging.Logger;
+import org.jboss.logging.MDC;
 
 /**
  * Filter 1: Enforces UTF-8 encoding and propagates X-Correlation-Id across the request lifecycle.
  */
 public class EncodingAndCorrelationFilter implements Filter {
 
+    private static final Logger log = Logger.getLogger(EncodingAndCorrelationFilter.class);
     public static final String HEADER_CORRELATION_ID = "X-Correlation-Id";
     public static final String ATTR_CORRELATION_ID = "correlationId";
 
@@ -43,11 +46,19 @@ public class EncodingAndCorrelationFilter implements Filter {
             // RM-08 : IP reelle pour l'audit EJB. getRemoteAddr seulement :
             // X-Forwarded-For est falsifiable, la gateway ne le croit pas non plus.
             AuditRequestContext.setClientIp(httpReq.getRemoteAddr());
+            MDC.put("correlationId", correlationId);
         }
 
+        long start = System.nanoTime();
         try {
             chain.doFilter(req, res);
         } finally {
+            if (req instanceof HttpServletRequest httpReq && res instanceof HttpServletResponse httpRes) {
+                long durationMs = (System.nanoTime() - start) / 1_000_000;
+                log.infof("http_request method=%s path=%s status=%d durationMs=%d",
+                        httpReq.getMethod(), httpReq.getRequestURI(), httpRes.getStatus(), durationMs);
+            }
+            MDC.remove("correlationId");
             AuditRequestContext.clear();
         }
     }
