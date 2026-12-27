@@ -53,6 +53,9 @@ public class ClerkJwtAuthenticationMechanism implements HttpAuthenticationMechan
         String token = extractToken(request);
         if (token == null) {
             request.setAttribute(REQUEST_ATTR_CURRENT_USER, CurrentUserView.anonymous());
+            if (isProtectedApi(request)) {
+                return httpMessageContext.responseUnauthorized();
+            }
             return httpMessageContext.doNothing();
         }
 
@@ -97,11 +100,40 @@ public class ClerkJwtAuthenticationMechanism implements HttpAuthenticationMechan
     }
 
     private static boolean isApiOrAjax(HttpServletRequest request) {
-        String path = request.getServletPath();
-        if (path != null && path.startsWith("/api/")) {
+        if (path(request).startsWith("/api/")) {
             return true;
         }
         String accept = request.getHeader("Accept");
         return accept != null && accept.contains("application/json");
+    }
+
+    /**
+     * Every API endpoint requires a Clerk JWT, except the two public read-only
+     * reference/search endpoints explicitly exposed without authentication:
+     * property search and property types. A presented but invalid token is
+     * still rejected everywhere (fail closed), including on those endpoints.
+     */
+    static boolean isProtectedApi(HttpServletRequest request) {
+        String path = path(request);
+        if (!path.startsWith("/api/")) {
+            return false;
+        }
+        boolean publicRead = "GET".equalsIgnoreCase(request.getMethod())
+                && ("/api/v1/biens".equals(path)
+                || "/api/v1/referentiels/types-bien".equals(path));
+        return !publicRead;
+    }
+
+    private static String path(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String context = request.getContextPath();
+        if (uri != null) {
+            if (context != null && !context.isEmpty() && uri.startsWith(context)) {
+                return uri.substring(context.length());
+            }
+            return uri;
+        }
+        String servletPath = request.getServletPath();
+        return servletPath == null ? "" : servletPath;
     }
 }

@@ -144,6 +144,60 @@ class ClerkJwtVerifierAndMechanismTest {
         );
     }
 
+    @Test
+    void rejectsTokenSignedWithAnotherKey() throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        KeyPair attackerKeys = generator.generateKeyPair();
+        String forged = signJwt(
+                "{\"alg\":\"RS256\",\"kid\":\"" + KID + "\"}",
+                "{\"iss\":\"" + ISSUER + "\",\"sub\":\"user_attacker\",\"role\":\"ADMIN\",\"exp\":" + (NOW.getEpochSecond() + 300) + "}",
+                attackerKeys.getPrivate()
+        );
+
+        assertTrue(verifier.verify(forged).isEmpty());
+    }
+
+    @Test
+    void mechanismRejectsProtectedApiWithoutToken() {
+        ClerkJwtAuthenticationMechanism mechanism = ClerkJwtAuthenticationMechanism.withVerifier(verifier);
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        HttpMessageContext ctx = mock(HttpMessageContext.class);
+
+        when(req.getRequestURI()).thenReturn("/immogest/api/v1/biens/42");
+        when(req.getContextPath()).thenReturn("/immogest");
+        when(req.getMethod()).thenReturn("GET");
+        when(ctx.responseUnauthorized()).thenReturn(AuthenticationStatus.SEND_FAILURE);
+
+        assertEquals(AuthenticationStatus.SEND_FAILURE, mechanism.validateRequest(req, res, ctx));
+        verify(ctx).responseUnauthorized();
+        verify(ctx, never()).doNothing();
+    }
+
+    @Test
+    void mechanismLeavesPublicApiAndPagesAnonymous() {
+        ClerkJwtAuthenticationMechanism mechanism = ClerkJwtAuthenticationMechanism.withVerifier(verifier);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        HttpMessageContext ctx = mock(HttpMessageContext.class);
+        when(ctx.doNothing()).thenReturn(AuthenticationStatus.SUCCESS);
+
+        HttpServletRequest publicApi = mock(HttpServletRequest.class);
+        when(publicApi.getRequestURI()).thenReturn("/immogest/api/v1/biens");
+        when(publicApi.getContextPath()).thenReturn("/immogest");
+        when(publicApi.getMethod()).thenReturn("GET");
+        assertEquals(AuthenticationStatus.SUCCESS, mechanism.validateRequest(publicApi, res, ctx));
+
+        HttpServletRequest page = mock(HttpServletRequest.class);
+        when(page.getRequestURI()).thenReturn("/immogest/accueil");
+        when(page.getContextPath()).thenReturn("/immogest");
+        when(page.getMethod()).thenReturn("GET");
+        assertEquals(AuthenticationStatus.SUCCESS, mechanism.validateRequest(page, res, ctx));
+
+        verify(ctx, times(2)).doNothing();
+        verify(ctx, never()).responseUnauthorized();
+    }
+
     private static String signJwt(String headerJson, String payloadJson, PrivateKey privateKey) throws Exception {
         Base64.Encoder enc = Base64.getUrlEncoder().withoutPadding();
         String signingInput = enc.encodeToString(headerJson.getBytes(StandardCharsets.UTF_8))

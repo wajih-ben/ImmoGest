@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Verifies Clerk RS256 JWTs against JWKS and enforces issuer, expiration, and role mapping.
- * Defaults to LOCATAIRE when no role claim is present, matching SKILL.md.
+ * S-02: a missing or unknown role claim is rejected, never defaulted.
  */
 public class ClerkJwtVerifier {
 
