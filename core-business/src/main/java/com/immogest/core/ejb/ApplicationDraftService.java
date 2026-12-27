@@ -2,6 +2,7 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.ApplicationDto;
+import com.immogest.core.dto.RoleFieldFilter;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidat;
 import com.immogest.core.entity.Candidature;
@@ -152,8 +153,9 @@ public class ApplicationDraftService {
     }
 
     private ApplicationDto dto(Candidature application) {
-        return new ApplicationDto(application.getId(), application.getBien().getId(),
+        // S-08 : vue du candidat (LOCATAIRE), revenus visibles par lui seul ici.
+        return RoleFieldFilter.applicationForRole(new ApplicationDto(application.getId(), application.getBien().getId(),
                 application.getCandidat().getId(), application.getRevenusFoyer(),
-                Boolean.TRUE.equals(application.getAGarant()), application.getStatut());
+                Boolean.TRUE.equals(application.getAGarant()), application.getStatut()), "LOCATAIRE");
     }
 }

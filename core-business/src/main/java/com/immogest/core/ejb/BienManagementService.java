@@ -2,6 +2,7 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.dto.BienCreateRequest;
 import com.immogest.core.dto.BienDetailsDto;
+import com.immogest.core.dto.RoleFieldFilter;
 import com.immogest.core.dto.BienUpdateRequest;
 import com.immogest.core.entity.Adresse;
 import com.immogest.core.entity.Appartement;
@@ -129,7 +130,8 @@ public class BienManagementService {
         } else {
             throw new IllegalStateException("Unknown property subtype");
         }
-        return new BienDetailsDto(bien.getId(), bien.getReference(), type,
+        // S-08 : vue gestionnaire du portefeuille, champs internes visibles.
+        return RoleFieldFilter.bienDetailsForRole(new BienDetailsDto(bien.getId(), bien.getReference(), type,
                 bien.getProprietaire().getId(),
                 bien.getMandat() == null ? null : bien.getMandat().getId(),
                 bien.getTypeBien() == null ? null : bien.getTypeBien().getId(),
@@ -144,7 +146,7 @@ public class BienManagementService {
                 bien instanceof Maison house ? house.getSurfaceJardin() : null,
                 bien instanceof Maison house ? house.getGarage() : null,
                 bien instanceof LocalCommercial commercial ? commercial.getActiviteAutorisee() : null,
-                bien instanceof LocalCommercial commercial ? commercial.getVitrine() : null);
+                bien instanceof LocalCommercial commercial ? commercial.getVitrine() : null), "GESTIONNAIRE");
     }
 
     public void update(long id, BienUpdateRequest request) {

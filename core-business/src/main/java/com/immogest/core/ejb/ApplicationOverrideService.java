@@ -2,6 +2,7 @@ package com.immogest.core.ejb;
 
 import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.ApplicationDto;
+import com.immogest.core.dto.RoleFieldFilter;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidature;
 import com.immogest.core.jms.BusinessEventPublisher;
@@ -84,7 +85,8 @@ public class ApplicationOverrideService {
                 .add("gestionnaireId", managerId)
                 .add("justification", reason)
                 .build());
-        return new ApplicationDto(application.getId(), bien.getId(), application.getCandidat().getId(),
-                application.getRevenusFoyer(), Boolean.TRUE.equals(application.getAGarant()), application.getStatut());
+        // S-08 : vue gestionnaire, revenus visibles pour l'instruction du dossier.
+        return RoleFieldFilter.applicationForRole(new ApplicationDto(application.getId(), bien.getId(), application.getCandidat().getId(),
+                application.getRevenusFoyer(), Boolean.TRUE.equals(application.getAGarant()), application.getStatut()), "GESTIONNAIRE");
     }
 }

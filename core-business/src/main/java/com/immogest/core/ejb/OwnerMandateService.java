@@ -3,6 +3,7 @@ package com.immogest.core.ejb;
 import com.immogest.core.dto.OwnerMandateCreateRequest;
 import com.immogest.core.dto.OwnerMandateCreatedDto;
 import com.immogest.core.dto.OwnerMandateDetailsDto;
+import com.immogest.core.dto.RoleFieldFilter;
 import com.immogest.core.dto.MandateTermsRequest;
 import com.immogest.core.dto.OwnerPageDto;
 import com.immogest.core.dto.OwnerSummaryDto;
@@ -236,11 +237,11 @@ public class OwnerMandateService {
     }
 
     private OwnerMandateDetailsDto details(Proprietaire owner, MandatGestion mandate) {
-        return new OwnerMandateDetailsDto(owner.getId(), mandate.getId(),
+        return RoleFieldFilter.ownerMandateForRole(new OwnerMandateDetailsDto(owner.getId(), mandate.getId(),
                 owner.getNom(), owner.getPrenom(), owner.getEmail(), owner.getTelephone(),
                 owner.getIban(), owner.getAdresse(), mandate.getReference(),
                 mandate.getTauxHonoraires(), mandate.getDateDebut(), mandate.getDateFin(),
-                mandate.getStatut());
+                mandate.getStatut()), "GESTIONNAIRE");
     }
 
     private void validate(OwnerMandateCreateRequest request) {
