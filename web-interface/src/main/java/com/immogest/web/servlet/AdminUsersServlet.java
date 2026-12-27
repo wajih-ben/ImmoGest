@@ -17,6 +17,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,7 +70,8 @@ public class AdminUsersServlet extends HttpServlet {
 
         try {
             if ("/admin/audit/export".equals(request.getServletPath())) {
-                byte[] csv = adminService.exportAuditCsv(user.subject(), user.role(), 200, clientIp(request));
+                byte[] csv = adminService.exportAuditCsv(user.subject(), user.role(),
+                        auditFilter(request), 200, clientIp(request));
                 response.setContentType("text/csv; charset=UTF-8");
                 response.setHeader("Content-Disposition", "attachment; filename=\"journal-audit-immogest.csv\"");
                 response.setHeader("X-Content-Type-Options", "nosniff");
@@ -301,7 +304,21 @@ public class AdminUsersServlet extends HttpServlet {
         if (request.getAttribute("formValues") == null) request.setAttribute("formValues", Map.of("role", Role.LOCATAIRE));
         request.setAttribute("agencies", adminService.listAgencies(user.subject(), user.role()));
         request.setAttribute("propertyTypes", adminService.listPropertyTypes(user.subject(), user.role()));
-        request.setAttribute("auditLogs", adminService.listAuditLogs(user.subject(), user.role(), 50));
+        AdminConsoleService.AuditFilter auditFilter = auditFilter(request);
+        long auditTotal = adminService.countAuditLogs(user.subject(), user.role(), auditFilter);
+        int auditPage = 0;
+        try { auditPage = Integer.parseInt(request.getParameter("auditPage")); }
+        catch (NumberFormatException ignored) { }
+        auditPage = Math.max(0, Math.min(auditPage, (int) Math.max(0, (auditTotal - 1) / 25)));
+        request.setAttribute("auditLogs",
+                adminService.listAuditLogs(user.subject(), user.role(), auditFilter, auditPage, 25));
+        request.setAttribute("auditTotal", auditTotal);
+        request.setAttribute("auditPage", auditPage);
+        request.setAttribute("auditFilter", auditFilter);
+        request.setAttribute("auditExportQuery", auditQuery(auditFilter));
+        String auditQuery = auditQuery(auditFilter);
+        request.setAttribute("auditFilterQueryAmp",
+                auditQuery.isEmpty() ? "" : "&" + auditQuery.substring(1));
         request.setAttribute("allRoles", ALL_ROLES);
     }
 
@@ -310,12 +327,49 @@ public class AdminUsersServlet extends HttpServlet {
         return raw;
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            int comma = forwarded.indexOf(',');
-            return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+    private static AdminConsoleService.AuditFilter auditFilter(HttpServletRequest request) {
+        return new AdminConsoleService.AuditFilter(
+                FormInputs.trimToNull(request.getParameter("auditUser")),
+                FormInputs.trimToNull(request.getParameter("auditAction")),
+                FormInputs.trimToNull(request.getParameter("auditEntite")),
+                parseDate(request.getParameter("auditFrom")),
+                parseDate(request.getParameter("auditTo")));
+    }
+
+    private static LocalDate parseDate(String raw) {
+        String value = FormInputs.trimToNull(raw);
+        if (value == null) {
+            return null;
         }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
+    }
+
+    private static String auditQuery(AdminConsoleService.AuditFilter filter) {
+        StringBuilder query = new StringBuilder();
+        appendQuery(query, "auditUser", filter.utilisateur());
+        appendQuery(query, "auditAction", filter.action());
+        appendQuery(query, "auditEntite", filter.entite());
+        appendQuery(query, "auditFrom", filter.from() != null ? filter.from().toString() : null);
+        appendQuery(query, "auditTo", filter.to() != null ? filter.to().toString() : null);
+        return query.toString();
+    }
+
+    private static void appendQuery(StringBuilder query, String name, String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        query.append(query.isEmpty() ? '?' : '&')
+                .append(name).append('=')
+                .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        // X-Forwarded-For falsifiable : meme regle que la gateway et le filtre
+        // d'audit RM-08, seule l'adresse distante reelle est journalisee.
         return request.getRemoteAddr();
     }
 

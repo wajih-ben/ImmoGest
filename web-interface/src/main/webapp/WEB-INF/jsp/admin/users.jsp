@@ -325,11 +325,28 @@
                     <h2 class="text-base font-medium text-ink"><fmt:message key="admin.audit.heading" /></h2>
                     <p class="text-xs text-ink-muted"><fmt:message key="admin.audit.subtitle" /></p>
                 </div>
-                <a href="${ctx}/admin/audit/export" download
+                <a href="${ctx}/admin/audit/export${auditExportQuery}" download
                    class="ig-btn-secondary-sm">
                     <fmt:message key="admin.audit.export_csv" />
                 </a>
             </div>
+
+            <form method="get" action="${ctx}/admin/utilisateurs" class="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="section" value="audit" />
+                <label class="text-xs text-ink-muted"><fmt:message key="admin.audit.filter.user" />
+                    <input type="text" name="auditUser" value="<c:out value='${auditFilter.utilisateur()}' />" class="ig-input block mt-1" /></label>
+                <label class="text-xs text-ink-muted"><fmt:message key="admin.audit.filter.action" />
+                    <input type="text" name="auditAction" value="<c:out value='${auditFilter.action()}' />" class="ig-input block mt-1" /></label>
+                <label class="text-xs text-ink-muted"><fmt:message key="admin.audit.filter.entity" />
+                    <input type="text" name="auditEntite" value="<c:out value='${auditFilter.entite()}' />" class="ig-input block mt-1" /></label>
+                <label class="text-xs text-ink-muted"><fmt:message key="admin.audit.filter.from" />
+                    <input type="date" name="auditFrom" value="${auditFilter.from()}" class="ig-input block mt-1" /></label>
+                <label class="text-xs text-ink-muted"><fmt:message key="admin.audit.filter.to" />
+                    <input type="date" name="auditTo" value="${auditFilter.to()}" class="ig-input block mt-1" /></label>
+                <button type="submit" class="ig-btn-secondary-sm"><fmt:message key="admin.audit.filter.apply" /></button>
+                <a href="${ctx}/admin/utilisateurs?section=audit" class="ig-btn-secondary-sm"><fmt:message key="admin.audit.filter.reset" /></a>
+                <span class="text-xs text-ink-muted">${auditTotal} <fmt:message key="admin.audit.total" /></span>
+            </form>
 
             <c:choose>
                 <c:when test="${empty auditLogs}">
@@ -364,6 +381,15 @@
                                 </c:forEach>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <c:if test="${auditPage > 0}">
+                            <a class="ig-btn-secondary-sm" href="${ctx}/admin/utilisateurs?section=audit&amp;auditPage=${auditPage - 1}${auditFilterQueryAmp}"><fmt:message key="admin.audit.prev" /></a>
+                        </c:if>
+                        <span class="text-ink-muted">${auditPage + 1}</span>
+                        <c:if test="${(auditPage + 1) * 25 < auditTotal}">
+                            <a class="ig-btn-secondary-sm" href="${ctx}/admin/utilisateurs?section=audit&amp;auditPage=${auditPage + 1}${auditFilterQueryAmp}"><fmt:message key="admin.audit.next" /></a>
+                        </c:if>
                     </div>
                 </c:otherwise>
             </c:choose>

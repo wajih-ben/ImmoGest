@@ -81,6 +81,8 @@ class WebCoverageBoostTest {
 
         Query auditQuery = mock(Query.class);
         when(auditQuery.setMaxResults(org.mockito.ArgumentMatchers.anyInt())).thenReturn(auditQuery);
+        when(auditQuery.setFirstResult(org.mockito.ArgumentMatchers.anyInt())).thenReturn(auditQuery);
+        when(auditQuery.setParameter(org.mockito.ArgumentMatchers.anyInt(), any())).thenReturn(auditQuery); 
         when(auditQuery.getResultList()).thenReturn(List.<Object[]>of(
                 new Object[]{1L, "amine", "LECTURE", "BAIL", 42L, "ok", "127.0.0.1", Timestamp.from(Instant.now())}
         ));
@@ -115,6 +117,17 @@ class WebCoverageBoostTest {
 
         byte[] csv = service.exportAuditCsv("user_1", "ADMIN", 50, "127.0.0.1");
         assertTrue(new String(csv).contains("BAIL"));
+
+        when(auditQuery.getSingleResult()).thenReturn(1L);
+        var auditFilter = new AdminConsoleService.AuditFilter(
+                "amine", "lecture", "bail", java.time.LocalDate.now().minusDays(1), java.time.LocalDate.now());
+        assertEquals(1, service.listAuditLogs("user_1", "ADMIN", auditFilter, 0, 25).size());
+        assertEquals(1L, service.countAuditLogs("user_1", "ADMIN", auditFilter));
+        assertThrows(SecurityException.class,
+                () -> service.listAuditLogs("user_2", "LOCATAIRE", auditFilter, 0, 25));
+        assertThrows(IllegalArgumentException.class, () -> service.countAuditLogs("user_1", "ADMIN",
+                new AdminConsoleService.AuditFilter(null, null, null,
+                        java.time.LocalDate.now(), java.time.LocalDate.now().minusDays(1))));
 
         var outcome = service.createUser("user_1", "ADMIN",
                 new AdminConsoleService.UserCreateRequest("user_new", "newlogin", "new@test.local",

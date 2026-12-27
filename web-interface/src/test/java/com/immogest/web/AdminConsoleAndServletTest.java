@@ -92,7 +92,8 @@ class AdminConsoleAndServletTest {
         when(service.listPropertyTypes("user_admin", Role.ADMIN)).thenReturn(List.of(
                 new PropertyTypeDto(1L, "APPARTEMENT", "Appartement")
         ));
-        when(service.listAuditLogs("user_admin", Role.ADMIN, 50)).thenReturn(List.of(
+        when(service.countAuditLogs(eq("user_admin"), eq(Role.ADMIN), any())).thenReturn(1L);
+        when(service.listAuditLogs(eq("user_admin"), eq(Role.ADMIN), any(), eq(0), eq(25))).thenReturn(List.of(
                 new AuditEntryDto(9L, "user_admin", "MODIFICATION", "UTILISATEUR", 1L, "role=GESTIONNAIRE", "127.0.0.1", LocalDateTime.now())
         ));
 
@@ -121,7 +122,7 @@ class AdminConsoleAndServletTest {
         AdminConsoleService service = mock(AdminConsoleService.class);
         when(service.updateUserRoleAndAgency(eq("user_admin"), eq(Role.ADMIN), eq(4L), eq(Role.AGENT_VISITE), eq(2L), any()))
                 .thenReturn(new AdminActionOutcome(4L, true, "ok"));
-        when(service.exportAuditCsv(eq("user_admin"), eq(Role.ADMIN), eq(200), any()))
+        when(service.exportAuditCsv(eq("user_admin"), eq(Role.ADMIN), any(), eq(200), any()))
                 .thenReturn("id,details\n1,\"'=CMD()\"\n".getBytes(StandardCharsets.UTF_8));
 
         AdminUsersServlet servlet = new AdminUsersServlet(service);

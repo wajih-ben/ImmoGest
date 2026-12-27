@@ -13,7 +13,9 @@ import jakarta.persistence.PersistenceContext;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -67,6 +69,19 @@ public class AdminConsoleService {
             String adresseIp,
             LocalDateTime dateAction
     ) {
+    }
+
+    /** F-34 : filtres de consultation du journal, tous optionnels. */
+    public record AuditFilter(
+            String utilisateur,
+            String action,
+            String entite,
+            LocalDate from,
+            LocalDate to
+    ) {
+        public static AuditFilter none() {
+            return new AuditFilter(null, null, null, null, null);
+        }
     }
 
     public record UserCreateRequest(
@@ -178,14 +193,27 @@ public class AdminConsoleService {
     }
 
     public List<AuditEntryDto> listAuditLogs(String actorSubject, String actorRole, int limit) {
+        return listAuditLogs(actorSubject, actorRole, AuditFilter.none(), 0, limit);
+    }
+
+    /** F-34 : consultation filtree et paginee, ADMIN uniquement. */
+    public List<AuditEntryDto> listAuditLogs(String actorSubject, String actorRole,
+                                             AuditFilter filter, int page, int pageSize) {
         requireAdmin(actorSubject, actorRole);
-        int capped = Math.max(1, Math.min(limit, 200));
+        int cappedSize = Math.max(1, Math.min(pageSize, 200));
+        int cappedPage = Math.max(0, page);
+        List<Object> params = new ArrayList<>();
+        String where = auditWhere(filter, params);
+        var query = entityManager.createNativeQuery(
+                "SELECT id, utilisateur_login, action, entite, entite_id, details, adresse_ip, date_action "
+                        + "FROM journal_audit " + where
+                        + "ORDER BY date_action DESC, id DESC");
+        for (int i = 0; i < params.size(); i++) {
+            query.setParameter(i + 1, params.get(i));
+        }
         @SuppressWarnings("unchecked")
-        List<Object[]> rows = entityManager.createNativeQuery("""
-                SELECT id, utilisateur_login, action, entite, entite_id, details, adresse_ip, date_action
-                FROM journal_audit
-                ORDER BY date_action DESC, id DESC
-                """).setMaxResults(capped).getResultList();
+        List<Object[]> rows = query.setFirstResult(cappedPage * cappedSize)
+                .setMaxResults(cappedSize).getResultList();
         return rows.stream()
                 .map(r -> new AuditEntryDto(
                         ((Number) r[0]).longValue(),
@@ -200,8 +228,56 @@ public class AdminConsoleService {
                 .toList();
     }
 
+    public long countAuditLogs(String actorSubject, String actorRole, AuditFilter filter) {
+        requireAdmin(actorSubject, actorRole);
+        List<Object> params = new ArrayList<>();
+        String where = auditWhere(filter, params);
+        var query = entityManager.createNativeQuery(
+                "SELECT COUNT(*) FROM journal_audit " + where);
+        for (int i = 0; i < params.size(); i++) {
+            query.setParameter(i + 1, params.get(i));
+        }
+        return ((Number) query.getSingleResult()).longValue();
+    }
+
+    private static String auditWhere(AuditFilter filter, List<Object> params) {
+        if (filter == null) {
+            return "";
+        }
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new IllegalArgumentException("Audit period start after end");
+        }
+        List<String> clauses = new ArrayList<>();
+        if (filter.utilisateur() != null && !filter.utilisateur().isBlank()) {
+            clauses.add("utilisateur_login ILIKE ?");
+            params.add("%" + filter.utilisateur().trim() + "%");
+        }
+        if (filter.action() != null && !filter.action().isBlank()) {
+            clauses.add("action = ?");
+            params.add(filter.action().trim().toUpperCase(Locale.ROOT));
+        }
+        if (filter.entite() != null && !filter.entite().isBlank()) {
+            clauses.add("entite = ?");
+            params.add(filter.entite().trim().toUpperCase(Locale.ROOT));
+        }
+        if (filter.from() != null) {
+            clauses.add("date_action >= ?");
+            params.add(Timestamp.valueOf(filter.from().atStartOfDay()));
+        }
+        if (filter.to() != null) {
+            clauses.add("date_action < ?");
+            params.add(Timestamp.valueOf(filter.to().plusDays(1).atStartOfDay()));
+        }
+        return clauses.isEmpty() ? "" : "WHERE " + String.join(" AND ", clauses) + " ";
+    }
+
     public byte[] exportAuditCsv(String actorSubject, String actorRole, int limit, String actorIp) {
-        List<AuditEntryDto> entries = listAuditLogs(actorSubject, actorRole, limit);
+        return exportAuditCsv(actorSubject, actorRole, AuditFilter.none(), limit, actorIp);
+    }
+
+    public byte[] exportAuditCsv(String actorSubject, String actorRole, AuditFilter filter,
+                                 int limit, String actorIp) {
+        List<AuditEntryDto> entries = listAuditLogs(actorSubject, actorRole, filter, 0, limit);
         insertAudit(actorSubject, "LECTURE", "JOURNAL_AUDIT", null,
                 "Export CSV journal_audit (" + entries.size() + " lignes)", actorIp);
 
