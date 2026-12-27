@@ -6,6 +6,8 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 
 public interface EventLogRepository extends MongoRepository<EventLogDocument, String> {
 
+    boolean existsByEventId(String eventId);
+
     List<EventLogDocument> findByCorrelationIdOrderByReceivedAtDesc(String correlationId);
 
     List<EventLogDocument> findByEventTypeOrderByReceivedAtDesc(String eventType);

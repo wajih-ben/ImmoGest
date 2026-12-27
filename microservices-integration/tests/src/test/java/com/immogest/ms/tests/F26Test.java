@@ -112,6 +112,31 @@ class F26Test {
 
             verify(mockService).processEvent(msg);
         }
+
+        @Test
+        @DisplayName("RM-05 IncidentGraveDeclare avec emailGestionnaire -> Envoie WebSocket ET Email Resend")
+        void processIncidentGraveWithEmail_sendsWebSocketAndEmail() {
+            when(eventLogRepository.save(any(EventLogDocument.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            Map<String, Object> envelope = Map.of(
+                "eventType", "IncidentGraveDeclare",
+                "correlationId", "corr-rm05",
+                "payload", Map.of(
+                    "incidentId", 9L,
+                    "bienId", 20L,
+                    "categorie", "FUITE_GAZ",
+                    "emailGestionnaire", "gestion@immogest.ma"
+                )
+            );
+
+            eventProcessingService.processEvent(envelope);
+
+            ArgumentCaptor<NotificationRequest> captor = ArgumentCaptor.forClass(NotificationRequest.class);
+            verify(notificationService, times(2)).envoyerNotification(captor.capture());
+            assertTrue(captor.getAllValues().stream().anyMatch(r -> "WEBSOCKET".equals(r.canal())));
+            assertTrue(captor.getAllValues().stream().anyMatch(r ->
+                "EMAIL".equals(r.canal()) && "gestion@immogest.ma".equals(r.destinataireEmail())));
+        }
     }
 
     @Nested

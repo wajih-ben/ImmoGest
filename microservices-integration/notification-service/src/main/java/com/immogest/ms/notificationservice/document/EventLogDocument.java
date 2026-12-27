@@ -12,6 +12,9 @@ public class EventLogDocument {
     @Id
     private String id;
 
+    @Field("event_id")
+    private String eventId;
+
     @Field("correlation_id")
     private String correlationId;
 
@@ -33,6 +36,14 @@ public class EventLogDocument {
 
     public void setId(String id) {
         this.id = id;
+    }
+
+    public String getEventId() {
+        return eventId;
+    }
+
+    public void setEventId(String eventId) {
+        this.eventId = eventId;
     }
 
     public String getCorrelationId() {

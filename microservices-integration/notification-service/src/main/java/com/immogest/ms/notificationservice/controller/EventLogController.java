@@ -23,8 +23,8 @@ public class EventLogController {
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE')")
     public ResponseEntity<List<EventLogDto>> listEvents(
-        @RequestParam(required = false) String correlationId,
-        @RequestParam(required = false) String eventType
+        @RequestParam(value = "correlationId", required = false) String correlationId,
+        @RequestParam(value = "eventType", required = false) String eventType
     ) {
         return ResponseEntity.ok(eventProcessingService.listEvents(correlationId, eventType));
     }

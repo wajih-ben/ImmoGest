@@ -23,6 +23,14 @@ spring:
           uri: lb://notification-service
           predicates:
             - Path=/api/v1/notifications/**
+        - id: immogest-web
+          uri: ${WILDFLY_BASE_URL:http://localhost:8180}
+          predicates:
+            - Path=/immogest/**,/api/v1/**
+
+immogest:
+  rate-limit:
+    requests-per-minute: ${RATE_LIMIT_RPM:100}
   security:
     oauth2:
       resourceserver:

@@ -21,8 +21,12 @@ spring:
 
 immogest:
   resend:
-    api-key: ${RESEND_API_KEY}
+    api-key: ${RESEND_API_KEY:}
     from-email: ${RESEND_FROM_EMAIL:onboarding@resend.dev}
+    alert-email: ${IMMOGEST_ALERT_EMAIL:}
+  web-relay:
+    url: ${IMMOGEST_WEB_RELAY_URL:}
+    key: ${IMMOGEST_INTERNAL_RELAY_KEY:}
 
 eureka:
   client:

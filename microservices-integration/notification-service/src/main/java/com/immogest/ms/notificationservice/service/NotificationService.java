@@ -1,6 +1,7 @@
 package com.immogest.ms.notificationservice.service;
 
 import com.immogest.ms.notificationservice.channel.EmailSender;
+import com.immogest.ms.notificationservice.channel.WebRelayClient;
 import com.immogest.ms.notificationservice.document.NotificationDocument;
 import com.immogest.ms.notificationservice.dto.NotificationDto;
 import com.immogest.ms.notificationservice.dto.NotificationRequest;
@@ -12,6 +13,8 @@ import java.util.List;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -22,13 +25,33 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final EmailSender emailSender;
+    private final WebRelayClient webRelayClient;
 
     public NotificationService(
         NotificationRepository notificationRepository,
         EmailSender emailSender
     ) {
+        this(notificationRepository, emailSender, (WebRelayClient) null);
+    }
+
+    @Autowired
+    public NotificationService(
+        NotificationRepository notificationRepository,
+        EmailSender emailSender,
+        ObjectProvider<WebRelayClient> webRelayClientProvider
+    ) {
+        this(notificationRepository, emailSender,
+            webRelayClientProvider != null ? webRelayClientProvider.getIfAvailable() : null);
+    }
+
+    public NotificationService(
+        NotificationRepository notificationRepository,
+        EmailSender emailSender,
+        WebRelayClient webRelayClient
+    ) {
         this.notificationRepository = notificationRepository;
         this.emailSender = emailSender;
+        this.webRelayClient = webRelayClient;
     }
 
     /**
@@ -49,6 +72,14 @@ public class NotificationService {
             statutEnvoi = "ENVOYE";
         } else {
             LOG.info("[WEBSOCKET] destinataire={} titre={}", request.destinataireId(), request.titre());
+            if (webRelayClient != null) {
+                webRelayClient.push(
+                    String.valueOf(request.destinataireId()),
+                    request.titre(),
+                    request.contenu(),
+                    request.typeEvenement()
+                );
+            }
             statutEnvoi = "ENVOYE";
         }
 
