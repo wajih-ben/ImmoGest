@@ -57,7 +57,7 @@ COPY web-interface/docker-entrypoint.sh /opt/immogest/docker-entrypoint.sh
 COPY --from=build /build/web-interface/target/immogest/WEB-INF/lib/postgresql-42.7.4.jar $JBOSS_HOME/standalone/deployments/postgresql-42.7.4.jar
 COPY --from=build /build/web-interface/target/immogest.war $JBOSS_HOME/standalone/deployments/immogest.war
 RUN chmod +x /opt/immogest/docker-entrypoint.sh \
-    && chown -R jboss:jboss /opt/immogest $JBOSS_HOME/standalone/deployments $JBOSS_HOME/standalone/configuration
+    && chown -R jboss:jboss /opt/immogest $JBOSS_HOME
 USER jboss
 
 EXPOSE 8080 9990

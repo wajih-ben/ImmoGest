@@ -51,6 +51,34 @@ services:
     networks: [backend, data]
     restart: unless-stopped
 
+  # Declare la topologie du contrat E1-E3 (idempotent, equivalent Docker
+  # de scripts/bootstrap-rabbitmq.ps1 sans dependre des identifiants locaux).
+  rabbitmq-init:
+    image: curlimages/curl:latest
+    container_name: immogest-rabbitmq-init
+    environment:
+      BROKER_USER: ${BROKER_USER:-immogest}
+      BROKER_PASSWORD: ${BROKER_PASSWORD:-immogest-dev}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        API=http://rabbitmq:15672/api
+        AUTH="$$BROKER_USER:$$BROKER_PASSWORD"
+        i=0; until curl -fsS -u "$$AUTH" "$$API/overview" >/dev/null; do i=$$((i+1)); [ $$i -ge 30 ] && exit 1; sleep 2; done
+        put() { curl -fsS -u "$$AUTH" -H 'content-type: application/json' -X PUT "$$API$$1" -d "$$2"; echo; }
+        put /exchanges/%2F/immogest.events.topic '{"type":"topic","durable":true}'
+        put /queues/%2F/immogest.events.topic '{"durable":true}'
+        put /queues/%2F/immogest.incidents.queue '{"durable":true}'
+        put /queues/%2F/immogest.dlq '{"durable":true}'
+        curl -fsS -u "$$AUTH" -H 'content-type: application/json' -X POST "$$API/bindings/%2F/e/immogest.events.topic/q/immogest.events.topic" -d '{"routing_key":"#"}'; echo
+        echo 'Topologie RabbitMQ declaree'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend, data]
+
   api-gateway:
     <<: *env
     build:
@@ -84,8 +112,8 @@ services:
     depends_on:
       discovery-service:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
     networks: [backend, data]
     restart: unless-stopped
 
@@ -104,8 +132,8 @@ services:
     depends_on:
       discovery-service:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
     networks: [backend, data]
     restart: unless-stopped
 
@@ -125,8 +153,8 @@ services:
     depends_on:
       discovery-service:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
       garantie-soap-service:
         condition: service_healthy
     networks: [backend, data]
@@ -147,8 +175,8 @@ services:
     depends_on:
       discovery-service:
         condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
     networks: [backend, data]
     restart: unless-stopped
 
