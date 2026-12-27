@@ -1,6 +1,7 @@
 package com.immogest.ms.maintenanceservice.controller;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -43,7 +44,7 @@ class MaintenanceSecurityTest {
         """;
 
     @Test
-    void clerkJwtConverter_shouldExtractRoleOrDefaultToLocataire() {
+    void clerkJwtConverter_shouldExtractRoleAndGrantNothingWithoutKnownRole() {
         Jwt adminJwt = Jwt.withTokenValue("tok1")
             .header("alg", "RS256")
             .claim("sub", "user_3Nun123")
@@ -61,7 +62,17 @@ class MaintenanceSecurityTest {
             .expiresAt(Instant.now().plusSeconds(300))
             .build();
         AbstractAuthenticationToken auth2 = securityConfig.clerkJwtAuthenticationConverter().convert(noRoleJwt);
-        assertEquals("ROLE_LOCATAIRE", auth2.getAuthorities().iterator().next().getAuthority());
+        assertTrue(auth2.getAuthorities().isEmpty(), "S-02 : aucun role par defaut");
+
+        Jwt unknownRoleJwt = Jwt.withTokenValue("tok3")
+            .header("alg", "RS256")
+            .claim("sub", "user_unknown")
+            .claim("role", "SUPERADMIN")
+            .issuedAt(Instant.now())
+            .expiresAt(Instant.now().plusSeconds(300))
+            .build();
+        AbstractAuthenticationToken auth3 = securityConfig.clerkJwtAuthenticationConverter().convert(unknownRoleJwt);
+        assertTrue(auth3.getAuthorities().isEmpty(), "S-02 : role inconnu refuse");
     }
 
     @Test

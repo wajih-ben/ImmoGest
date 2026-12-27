@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${CLERK_ISSUER_URL:https://example.clerk.accounts.dev}
   cloud:
     gateway:
       routes:
@@ -31,11 +36,6 @@ spring:
 immogest:
   rate-limit:
     requests-per-minute: ${RATE_LIMIT_RPM:100}
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${CLERK_ISSUER_URL:https://example.clerk.accounts.dev}
 
 eureka:
   client:
