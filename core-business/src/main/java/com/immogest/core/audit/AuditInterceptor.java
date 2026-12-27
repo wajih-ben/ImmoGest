@@ -55,13 +55,27 @@ public class AuditInterceptor {
         Long entiteId = extractIdFromArgs(context.getParameters());
         String login = resolveLogin();
 
+        if ("close".equals(method.getName())) {
+            // Fermeture de session stateful : aucune lecture/modification RM-08.
+            return context.proceed();
+        }
         try {
             Object result = context.proceed();
-            if (entiteId == null) {
-                entiteId = extractIdFromResult(result);
+            Long resultId = extractIdFromResult(result);
+            if (resultId != null) {
+                // L'ID du resultat fait foi : start(bienId) cree une candidature
+                // dont l'ID n'est pas celui du bien passe en argument.
+                entiteId = resultId;
             }
-            persistEntry(login, action, entite, entiteId,
-                    method.getDeclaringClass().getSimpleName() + "." + method.getName());
+            String details = method.getDeclaringClass().getSimpleName() + "." + method.getName();
+            if ("LECTURE".equals(action) && auditTrail != null) {
+                // Trace de lecture durable en transaction separee : elle survit
+                // meme si la transaction de lecture est annulee ensuite.
+                auditTrail.record(login, action, entite, entiteId, details, clientIp());
+            } else {
+                // Modification : meme transaction que l'operation, atomique.
+                persistEntry(login, action, entite, entiteId, details);
+            }
             return result;
         } catch (SecurityException | EJBAccessException ex) {
             // Trace en transaction separee : elle survit au rollback du refus.
@@ -69,7 +83,7 @@ public class AuditInterceptor {
                     + " : " + ex.getMessage();
             if (auditTrail != null) {
                 try {
-                    auditTrail.record(login, "ACCES_REFUSE", entite, entiteId, details);
+                    auditTrail.record(login, "ACCES_REFUSE", entite, entiteId, details, clientIp());
                 } catch (RuntimeException auditFailure) {
                     ex.addSuppressed(auditFailure);
                 }
@@ -90,8 +104,14 @@ public class AuditInterceptor {
         entry.setEntite(entite);
         entry.setEntiteId(entiteId);
         entry.setDetails(details);
-        entry.setAdresseIp("internal");
+        entry.setAdresseIp(clientIp());
         entityManager.persist(entry);
+    }
+
+    private static String clientIp() {
+        String ip = AuditRequestContext.clientIp();
+        // Hors requete HTTP (timer, appel interne) : pas d'IP a inventer.
+        return ip == null || ip.isBlank() ? "internal" : ip;
     }
 
     private String resolveLogin() {
@@ -139,7 +159,7 @@ public class AuditInterceptor {
                 || name.startsWith("load") || name.startsWith("search") || name.startsWith("read")) {
             return "LECTURE";
         }
-        if (name.startsWith("create") || name.startsWith("submit") || name.startsWith("draft")) {
+        if (name.startsWith("create") || name.startsWith("start") || name.startsWith("draft")) {
             return "CREATION";
         }
         return "MODIFICATION";
@@ -161,21 +181,16 @@ public class AuditInterceptor {
         if (result == null) {
             return null;
         }
-        try {
-            Method idMethod = result.getClass().getMethod("id");
-            Object val = idMethod.invoke(result);
-            if (val instanceof Long id && id > 0) {
-                return id;
-            }
-        } catch (ReflectiveOperationException ignored) {
+        // id() pour ApplicationDto/LeaseDto, candidatureId() pour
+        // AssignmentDto, leaseId() pour RentRevisionDto.
+        for (String accessor : new String[]{"id", "candidatureId", "leaseId", "getId"}) {
             try {
-                Method getIdMethod = result.getClass().getMethod("getId");
-                Object val = getIdMethod.invoke(result);
+                Object val = result.getClass().getMethod(accessor).invoke(result);
                 if (val instanceof Long id && id > 0) {
                     return id;
                 }
-            } catch (ReflectiveOperationException ignoredToo) {
-                return null;
+            } catch (ReflectiveOperationException ignored) {
+                // Accesseur absent sur ce DTO : essayer le suivant.
             }
         }
         return null;

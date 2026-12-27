@@ -1,5 +1,6 @@
 package com.immogest.web.filter;
 
+import com.immogest.core.audit.AuditRequestContext;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
@@ -39,9 +40,16 @@ public class EncodingAndCorrelationFilter implements Filter {
             httpRes.setHeader(HEADER_CORRELATION_ID, correlationId);
 
             ensureCurrentUserAttribute(httpReq);
+            // RM-08 : IP reelle pour l'audit EJB. getRemoteAddr seulement :
+            // X-Forwarded-For est falsifiable, la gateway ne le croit pas non plus.
+            AuditRequestContext.setClientIp(httpReq.getRemoteAddr());
         }
 
-        chain.doFilter(req, res);
+        try {
+            chain.doFilter(req, res);
+        } finally {
+            AuditRequestContext.clear();
+        }
     }
 
     static String sanitizeCorrelationId(String raw) {

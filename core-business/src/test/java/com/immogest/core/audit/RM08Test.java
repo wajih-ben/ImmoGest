@@ -2,6 +2,7 @@ package com.immogest.core.audit;
 
 import com.immogest.core.dto.ApplicationDto;
 import com.immogest.core.dto.LeaseDetailsDto;
+import com.immogest.core.ejb.ApplicationDraftService;
 import com.immogest.core.ejb.ApplicationOverrideService;
 import com.immogest.core.ejb.LeaseQueryService;
 import com.immogest.core.entity.JournalAudit;
@@ -19,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
@@ -111,5 +114,76 @@ class RM08Test {
         assertEquals("BAIL", entry.getEntite());
         assertEquals(99L, entry.getEntiteId());
         assertNotNull(entry.getDetails());
+    }
+
+    @Test
+    void lectureUsesDurableTrailWithRealClientIp() throws Exception {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        when(ctx.getCallerPrincipal()).thenReturn(() -> "mgr_amine");
+        AuditTrailService trail = mock(AuditTrailService.class);
+        AuditInterceptor interceptor = new AuditInterceptor(em, ctx, trail);
+
+        InvocationContext inv = mock(InvocationContext.class);
+        when(inv.getMethod()).thenReturn(LeaseQueryService.class.getMethod("get", long.class));
+        when(inv.getTarget()).thenReturn(new LeaseQueryService());
+        when(inv.getParameters()).thenReturn(new Object[]{42L});
+        when(inv.proceed()).thenReturn(new LeaseDetailsDto(
+                42L, "BAIL-42", 10L, 5L, 88L,
+                LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1),
+                new BigDecimal("4500.00"), new BigDecimal("300.00"), new BigDecimal("4500.00"),
+                new BigDecimal("2.00"), "ACTIF", 1));
+
+        AuditRequestContext.setClientIp("192.0.2.10");
+        try {
+            interceptor.audit(inv);
+        } finally {
+            AuditRequestContext.clear();
+        }
+
+        // Lecture : trace en transaction separee (REQUIRES_NEW), pas de persist local.
+        verify(trail).record("mgr_amine", "LECTURE", "BAIL", 42L,
+                "LeaseQueryService.get", "192.0.2.10");
+        verify(em, never()).persist(any());
+    }
+
+    @Test
+    void creationRecordsCandidatureIdFromResultNotBienId() throws Exception {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        when(ctx.getCallerPrincipal()).thenReturn(() -> "locataire_1");
+        AuditInterceptor interceptor = new AuditInterceptor(em, ctx);
+
+        InvocationContext inv = mock(InvocationContext.class);
+        when(inv.getMethod()).thenReturn(
+                ApplicationDraftService.class.getMethod("start", long.class, BigDecimal.class));
+        when(inv.getTarget()).thenReturn(new ApplicationDraftService());
+        when(inv.getParameters()).thenReturn(new Object[]{10L, new BigDecimal("9000.00")});
+        when(inv.proceed()).thenReturn(new ApplicationDto(
+                77L, 10L, 88L, new BigDecimal("9000.00"), false, "BROUILLON"));
+
+        interceptor.audit(inv);
+
+        ArgumentCaptor<JournalAudit> captor = ArgumentCaptor.forClass(JournalAudit.class);
+        verify(em).persist(captor.capture());
+        assertEquals("CREATION", captor.getValue().getAction());
+        assertEquals("CANDIDATURE", captor.getValue().getEntite());
+        assertEquals(77L, captor.getValue().getEntiteId());
+    }
+
+    @Test
+    void closeIsNotAudited() throws Exception {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        AuditInterceptor interceptor = new AuditInterceptor(em, ctx);
+
+        InvocationContext inv = mock(InvocationContext.class);
+        when(inv.getMethod()).thenReturn(ApplicationDraftService.class.getMethod("close"));
+        when(inv.getTarget()).thenReturn(new ApplicationDraftService());
+        when(inv.proceed()).thenReturn(null);
+
+        interceptor.audit(inv);
+
+        verify(em, never()).persist(any());
     }
 }
