@@ -54,6 +54,42 @@ class ManagerAccessTest {
     }
 
     @Test
+    void expiredOrRevokedDelegationIsRefusedAndJournalised() {
+        // ManagerAccess re-reads active delegations covering today on every
+        // call: an expired or revoked delegation yields count 0 (S-07).
+        Fixture f = fixture(manager(7L, "GESTIONNAIRE"), 0L);
+        Appartement delegated = propertyOf(manager(8L, "GESTIONNAIRE"));
+
+        assertThrows(SecurityException.class, () -> f.access().requireDirectPortfolio(delegated));
+        verify(f.audit()).record(eq("manager-sub"), eq("ACCES_REFUSE"), eq("BIEN"),
+                isNull(), contains("S-07"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void accessibleManagerIdsIncludeOwnAndDelegatingSources() {
+        EntityManager entityManager = mock(EntityManager.class);
+        SessionContext context = mock(SessionContext.class);
+        when(context.getCallerPrincipal()).thenReturn(() -> "manager-sub");
+        Utilisateur caller = manager(7L, "GESTIONNAIRE");
+
+        TypedQuery<Utilisateur> userQuery = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(userQuery);
+        when(userQuery.setParameter(eq("principal"), any())).thenReturn(userQuery);
+        when(userQuery.setMaxResults(1)).thenReturn(userQuery);
+        when(userQuery.getResultList()).thenReturn(List.of(caller));
+
+        TypedQuery<Long> delegationQuery = mock(TypedQuery.class);
+        when(entityManager.createQuery(anyString(), eq(Long.class))).thenReturn(delegationQuery);
+        when(delegationQuery.setParameter(anyString(), any())).thenReturn(delegationQuery);
+        when(delegationQuery.getResultList()).thenReturn(List.of(8L, 9L));
+
+        ManagerAccess access = new ManagerAccess(entityManager, context, mock(AuditTrailService.class));
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(7L, 8L, 9L),
+                access.accessibleManagerIds());
+    }
+
+    @Test
     void adminIsNotBlockedByPortfolioRule() {
         Fixture f = fixture(manager(1L, "ADMIN"), 0L);
         Appartement other = propertyOf(manager(8L, "GESTIONNAIRE"));

@@ -99,18 +99,18 @@ public class OwnerMandateService {
         if (page < 0 || pageSize < 1 || pageSize > 100 || page > Integer.MAX_VALUE / pageSize) {
             throw new IllegalArgumentException("Invalid owner page or size");
         }
-        long managerId = managerAccess.current().getId();
+        List<Long> managerIds = managerAccess.accessibleManagerIds();
         String scope = """
                 FROM Proprietaire p
                 WHERE EXISTS (SELECT b.id FROM Bien b
-                              WHERE b.proprietaire = p AND b.gestionnaire.id = :managerId)
+                              WHERE b.proprietaire = p AND b.gestionnaire.id IN :managerIds)
                   AND NOT EXISTS (SELECT other.id FROM Bien other
                                   WHERE other.proprietaire = p
-                                    AND other.gestionnaire.id <> :managerId)
+                                    AND other.gestionnaire.id NOT IN :managerIds)
                 """;
         List<OwnerSummaryDto> items = entityManager.createQuery(
                         "SELECT p " + scope + " ORDER BY p.nom, p.prenom, p.id", Proprietaire.class)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .setFirstResult(page * pageSize)
                 .setMaxResults(pageSize)
                 .getResultList().stream()
@@ -118,7 +118,7 @@ public class OwnerMandateService {
                         owner.getPrenom(), owner.getEmail()))
                 .toList();
         long total = entityManager.createQuery("SELECT COUNT(p) " + scope, Long.class)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .getSingleResult();
         return new OwnerPageDto(items, total, page, pageSize);
     }
@@ -220,16 +220,16 @@ public class OwnerMandateService {
     }
 
     private void requireExclusivePortfolio(long ownerId) {
-        long managerId = managerAccess.current().getId();
+        List<Long> managerIds = managerAccess.accessibleManagerIds();
         long total = entityManager.createQuery(
                         "SELECT COUNT(b) FROM Bien b WHERE b.proprietaire.id = :ownerId", Long.class)
                 .setParameter("ownerId", ownerId).getSingleResult();
         long direct = entityManager.createQuery("""
                         SELECT COUNT(b) FROM Bien b
-                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id = :managerId
+                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id IN :managerIds
                         """, Long.class)
                 .setParameter("ownerId", ownerId)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .getSingleResult();
         if (total == 0 || direct != total) {
             throw new SecurityException("Owner is not exclusive to the manager portfolio");

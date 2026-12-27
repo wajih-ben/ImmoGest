@@ -13,6 +13,7 @@ import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.TypedQuery;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 
@@ -56,6 +57,28 @@ public class ManagerAccess {
             throw new SecurityException("No active manager profile for caller");
         }
         return caller;
+    }
+
+    /**
+     * 0.79: manager ids whose portfolios the caller may see today: their
+     * own, plus every source manager with an active delegation to them
+     * covering today. Revocation or expiry removes the source immediately
+     * because the delegation row is re-read on every call.
+     */
+    public List<Long> accessibleManagerIds() {
+        Utilisateur caller = current();
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        ids.add(caller.getId());
+        ids.addAll(entityManager.createQuery(
+                        "SELECT d.gestionnaireSource.id FROM DelegationPortefeuille d "
+                                + "WHERE d.gestionnaireCible.id = :cibleId "
+                                + "AND d.active = true "
+                                + "AND :today BETWEEN d.dateDebut AND d.dateFin",
+                        Long.class)
+                .setParameter("cibleId", caller.getId())
+                .setParameter("today", LocalDate.now())
+                .getResultList());
+        return List.copyOf(ids);
     }
 
     private Utilisateur resolveActiveProfile() {

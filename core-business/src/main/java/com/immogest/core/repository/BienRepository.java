@@ -46,12 +46,18 @@ public class BienRepository {
     }
 
     public boolean ownerHasPropertyOutsidePortfolio(long ownerId, Long managerId) {
+        return ownerHasPropertyOutsidePortfolio(ownerId, List.of(managerId));
+    }
+
+    /** 0.79: outside means outside own + actively delegated portfolios. */
+    public boolean ownerHasPropertyOutsidePortfolio(long ownerId,
+                                                    java.util.Collection<Long> managerIds) {
         return entityManager.createQuery("""
                         SELECT COUNT(b) FROM Bien b
-                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id <> :managerId
+                        WHERE b.proprietaire.id = :ownerId AND b.gestionnaire.id NOT IN :managerIds
                         """, Long.class)
                 .setParameter("ownerId", ownerId)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .getSingleResult() > 0;
     }
 

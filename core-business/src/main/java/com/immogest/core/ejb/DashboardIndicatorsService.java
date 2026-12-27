@@ -13,6 +13,7 @@ import jakarta.persistence.PersistenceContext;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.Future;
 
 /** E1-11: computes E2's manager dashboard counts outside the calling thread. */
@@ -37,49 +38,50 @@ public class DashboardIndicatorsService {
     }
 
     private DashboardIndicatorsDto calculate() {
-        long managerId = managerAccess.current().getId();
+        // 0.79: counts cover the own portfolio plus actively delegated ones.
+        List<Long> managerIds = managerAccess.accessibleManagerIds();
         LocalDateTime dayStart = LocalDate.now().atStartOfDay();
         LocalDateTime dayEnd = dayStart.plusDays(1);
         return new DashboardIndicatorsDto(
-                propertyCount(managerId, "DISPONIBLE"),
-                propertyCount(managerId, "RESERVE"),
-                propertyCount(managerId, "LOUE"),
+                propertyCount(managerIds, "DISPONIBLE"),
+                propertyCount(managerIds, "RESERVE"),
+                propertyCount(managerIds, "LOUE"),
                 count("""
                         SELECT COUNT(v) FROM Visite v
-                        WHERE v.bien.gestionnaire.id = :managerId
+                        WHERE v.bien.gestionnaire.id IN :managerIds
                           AND v.dateDebut >= :start AND v.dateDebut < :end
                           AND v.statut IN ('PLANIFIEE', 'CONFIRMEE')
-                        """, managerId, dayStart, dayEnd),
+                        """, managerIds, dayStart, dayEnd),
                 count("""
                         SELECT COUNT(c) FROM Candidature c
-                        WHERE c.bien.gestionnaire.id = :managerId
+                        WHERE c.bien.gestionnaire.id IN :managerIds
                           AND c.statut IN ('SOUMISE', 'FORCEE')
-                        """, managerId),
+                        """, managerIds),
                 count("""
                         SELECT COUNT(b) FROM Bail b
-                        WHERE b.bien.gestionnaire.id = :managerId AND b.statut = 'ACTIF'
-                        """, managerId),
+                        WHERE b.bien.gestionnaire.id IN :managerIds AND b.statut = 'ACTIF'
+                        """, managerIds),
                 LocalDateTime.now());
     }
 
-    private long propertyCount(long managerId, String status) {
+    private long propertyCount(List<Long> managerIds, String status) {
         return entityManager.createQuery("""
                         SELECT COUNT(b) FROM Bien b
-                        WHERE b.gestionnaire.id = :managerId AND b.statut = :status
+                        WHERE b.gestionnaire.id IN :managerIds AND b.statut = :status
                         """, Long.class)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .setParameter("status", status)
                 .getSingleResult();
     }
 
-    private long count(String query, long managerId) {
+    private long count(String query, List<Long> managerIds) {
         return entityManager.createQuery(query, Long.class)
-                .setParameter("managerId", managerId).getSingleResult();
+                .setParameter("managerIds", managerIds).getSingleResult();
     }
 
-    private long count(String query, long managerId, LocalDateTime start, LocalDateTime end) {
+    private long count(String query, List<Long> managerIds, LocalDateTime start, LocalDateTime end) {
         return entityManager.createQuery(query, Long.class)
-                .setParameter("managerId", managerId)
+                .setParameter("managerIds", managerIds)
                 .setParameter("start", start)
                 .setParameter("end", end)
                 .getSingleResult();
