@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
@@ -39,6 +40,10 @@ public class SecurityConfig {
     @Value("${IMMOGEST_SCRAPE_TOKEN:}")
     private String scrapeToken;
 
+    // S-04 : jeton technique service-a-service, environnement uniquement.
+    @Value("${IMMOGEST_SERVICE_TOKEN:}")
+    private String serviceToken;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -56,7 +61,14 @@ public class SecurityConfig {
             )
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(clerkJwtAuthenticationConverter()))
-            );
+            )
+            // S-04 : ROLE_SERVICE uniquement sur le controle d'eligibilite
+            // appele par le coeur (LeaseIntegrationClient) avant activation.
+            .addFilterBefore(new ServiceTokenAuthenticationFilter(serviceToken,
+                    request -> "GET".equals(request.getMethod())
+                            && request.getRequestURI().matches(
+                                    "/api/v1/maintenance/diagnostics/biens/[0-9]+/eligibility")),
+                    BearerTokenAuthenticationFilter.class); 
         return http.build();
     }
 

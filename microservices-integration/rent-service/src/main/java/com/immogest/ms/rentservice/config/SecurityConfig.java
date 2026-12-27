@@ -20,6 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -34,6 +35,10 @@ public class SecurityConfig {
 
     @Value("${IMMOGEST_SCRAPE_TOKEN:}")
     private String scrapeToken;
+
+    // S-04 : jeton technique service-a-service, environnement uniquement.
+    @Value("${IMMOGEST_SERVICE_TOKEN:}")
+    private String serviceToken;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -52,7 +57,13 @@ public class SecurityConfig {
             )
             .oauth2ResourceServer(oauth2 -> oauth2
                 .jwt(jwt -> jwt.jwtAuthenticationConverter(clerkJwtAuthenticationConverter()))
-            );
+            )
+            // S-04 : ROLE_SERVICE uniquement sur la creation d'echeancier
+            // appelee par le coeur (LeaseIntegrationClient) a l'activation.
+            .addFilterBefore(new ServiceTokenAuthenticationFilter(serviceToken,
+                    request -> "POST".equals(request.getMethod())
+                            && "/api/v1/rents/schedules".equals(request.getRequestURI())),
+                    BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

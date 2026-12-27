@@ -40,6 +40,7 @@ public class DiagnosticController {
     }
 
     @GetMapping("/biens/{bienId}/eligibility")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE', 'SERVICE')")
     @Operation(summary = "Vérifier si un bien est éligible à la location (RM-04 — contrat E1)")
     public DiagnosticEligibilityDto verifierEligibilite(@PathVariable Long bienId) {
         return service.verifierEligibiliteLocation(bienId);

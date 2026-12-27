@@ -58,7 +58,7 @@ public class RentController {
     }
 
     @PostMapping("/schedules")
-    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'SERVICE')")
     public ResponseEntity<ScheduleCreatedDto> createSchedule(@Valid @RequestBody CreateScheduleRequest request) {
         ScheduleCreatedDto result = appelLoyerService.createSchedule(request);
         HttpStatus status = result.alreadyExisted() ? HttpStatus.OK : HttpStatus.CREATED;

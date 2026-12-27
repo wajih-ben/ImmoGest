@@ -1,4 +1,4 @@
-﻿# ImmoGest - stack production (images GHCR, aucun build local)
+# ImmoGest - stack production (images GHCR, aucun build local)
 # Demarrage : docker compose -f docker-compose.prod.yml up -d
 # Version : IMMOGEST_TAG=v0.3.0 (defaut latest). Variables : .env puis .env.local.
 # Ports techniques lies a localhost ; seuls web et gateway sont exposes.
@@ -25,6 +25,8 @@ x-service-env: &service-env
   BROKER_PASSWORD: ${BROKER_PASSWORD:-immogest-dev}
   # Jeton de scrape Prometheus interne (0.84), valeur de demo a changer.
   IMMOGEST_SCRAPE_TOKEN: ${IMMOGEST_SCRAPE_TOKEN:-immogest-scrape-demo-change-me}
+  # S-04 : jeton technique service-a-service (ROLE_SERVICE), demo a changer.
+  IMMOGEST_SERVICE_TOKEN: ${IMMOGEST_SERVICE_TOKEN:-immogest-service-demo-change-me}
 
 services:
   discovery-service:
@@ -198,6 +200,8 @@ services:
       INCIDENT_SERVICE_BASE_URL: http://incident-service:8082
       RENT_SERVICE_BASE_URL: http://rent-service:8083
       UPLOAD_STORAGE_DIR: /app/uploads
+      # S-04 : meme jeton technique que les microservices cibles.
+      IMMOGEST_SERVICE_TOKEN: ${IMMOGEST_SERVICE_TOKEN:-immogest-service-demo-change-me}
     ports:
       - "8080:8080"
       - "127.0.0.1:9990:9990"

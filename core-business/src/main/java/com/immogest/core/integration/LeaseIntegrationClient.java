@@ -86,9 +86,19 @@ public class LeaseIntegrationClient {
                 || correlationId.contains("\r") || correlationId.contains("\n")) {
             throw new IllegalArgumentException("Invalid integration request headers");
         }
-        return HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(8))
+        HttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(8))
                 .header("Authorization", "Bearer " + jwt)
                 .header("X-Correlation-Id", correlationId);
+        // S-04 : jeton technique service-a-service en plus du JWT
+        // utilisateur propage, uniquement s'il est fourni par
+        // l'environnement (jamais code en dur). Les services cibles ne
+        // l'acceptent que sur leurs endpoints internes dedies.
+        String serviceToken = System.getenv("IMMOGEST_SERVICE_TOKEN");
+        if (serviceToken != null && !serviceToken.isBlank()
+                && !serviceToken.contains("\r") && !serviceToken.contains("\n")) {
+            builder.header("X-Immogest-Service-Token", serviceToken.trim());
+        }
+        return builder;
     }
 
     private URI endpoint(String binding, String path) {
