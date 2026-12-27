@@ -57,6 +57,74 @@ class DocumentStorageTest {
                 () -> storage.save(new ByteArrayInputStream(oversized), "large.pdf", "application/pdf"));
     }
 
+    // S-15 : le type reel est lu dans le contenu (magic bytes), jamais
+    // dans le nom ni dans le MIME declare par le client.
+    @Test
+    void rejectsExecutableRenamedAsPdf() {
+        DocumentStorage storage = new DocumentStorage(directory);
+        byte[] executable = {'M', 'Z', (byte) 0x90, 0x00, 0x03, 0x00};
+
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(executable),
+                        "contrat.pdf", "application/pdf"));
+    }
+
+    @Test
+    void rejectsHtmlScriptRenamedAsPng() {
+        DocumentStorage storage = new DocumentStorage(directory);
+        byte[] html = "<script>alert(1)</script>"
+                .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(html),
+                        "photo.png", "image/png"));
+    }
+
+    @Test
+    void rejectsDangerousAndDoubleExtensionsEvenWithValidContent() {
+        DocumentStorage storage = new DocumentStorage(directory);
+        byte[] pdf = "%PDF-1.4\ncontent".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(pdf),
+                        "shell.php", "application/pdf"));
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(pdf),
+                        "contrat.pdf.exe", "application/pdf"));
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(pdf),
+                        "contrat.pdf", "image/png"));
+    }
+
+    @Test
+    void rejectsEmptyFile() {
+        DocumentStorage storage = new DocumentStorage(directory);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> storage.save(new ByteArrayInputStream(new byte[0]),
+                        "vide.pdf", "application/pdf"));
+    }
+
+    @Test
+    void storesJpegAndPngUnderRandomNamesWithRealMime() {
+        DocumentStorage storage = new DocumentStorage(directory);
+        byte[] jpeg = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, (byte) 0xe0, 0x00, 0x10};
+        byte[] png = {(byte) 137, 80, 78, 71, 13, 10, 26, 10, 0x00, 0x00};
+
+        StoredDocument storedJpeg = storage.save(new ByteArrayInputStream(jpeg),
+                "photo.jpeg", "image/jpeg");
+        StoredDocument storedPng = storage.save(new ByteArrayInputStream(png),
+                "diagnostic.png", "image/png");
+
+        assertEquals("image/jpeg", storedJpeg.mimeType());
+        assertTrue(storedJpeg.path().getFileName().toString().endsWith(".jpg"));
+        assertFalse(storedJpeg.path().getFileName().toString().contains("photo"));
+        assertEquals("image/png", storedPng.mimeType());
+        assertTrue(storedPng.path().getFileName().toString().endsWith(".png"));
+        assertTrue(storedJpeg.path().startsWith(directory));
+        assertTrue(storedPng.path().startsWith(directory));
+    }
+
     @Test
     void readsStoredFileOnlyWhenSizeMatches() {
         DocumentStorage storage = new DocumentStorage(directory);
