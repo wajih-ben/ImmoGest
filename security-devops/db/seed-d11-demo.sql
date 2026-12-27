@@ -1,7 +1,11 @@
 -- ==============================================================================
 -- ImmoGest - Seeder D-11 (Jeu de donnees de demonstration)
 -- Exigence PDF D-11 : 100 biens, 30 proprietaires, 80 locataires, 5 employes, 1 compte par role
--- Idempotent : peut etre re-execute sans creer de doublons.
+-- Idempotent : peut etre re-execute sans creer de doublons ni ecraser les donnees existantes.
+-- Donnees fictives identifiees (clerk_id seed_*, emails *@immogest.ma, references IMMO-/MND-/BAIL-2026-*).
+-- Les comptes sont des lignes locales uniquement : aucun compte Clerk n'est cree ici
+-- (les 1 compte par role connectables sont les comptes de test Clerk de la phase 0).
+-- Application : .\scripts\neon-apply-sql.ps1 -SqlFile security-devops\db\seed-d11-demo.sql
 -- ==============================================================================
 
 BEGIN;
@@ -166,10 +170,14 @@ DECLARE
     v_img_size BIGINT;
     i INT;
 BEGIN
-    SELECT array_agg(id ORDER BY id) INTO v_prop_ids FROM proprietaire;
-    SELECT array_agg(id ORDER BY id) INTO v_mandat_ids FROM mandat_gestion;
-    SELECT array_agg(id ORDER BY id) INTO v_gest_ids FROM utilisateur WHERE role = 'GESTIONNAIRE';
-    SELECT array_agg(id ORDER BY id) INTO v_res_ids FROM residence;
+    -- Perimetre strictement limite aux lignes de demonstration : sur une base
+    -- contenant deja des donnees de l'equipe, les biens seed ne doivent jamais
+    -- etre rattaches a un proprietaire/mandat/gestionnaire/residence reels,
+    -- et proprietaire i reste aligne avec son mandat MND-2026-i.
+    SELECT array_agg(id ORDER BY substring(email FROM 'proprietaire([0-9]+)@')::int) INTO v_prop_ids FROM proprietaire WHERE email LIKE 'proprietaire%@immogest.ma';
+    SELECT array_agg(id ORDER BY reference) INTO v_mandat_ids FROM mandat_gestion WHERE reference LIKE 'MND-2026-%';
+    SELECT array_agg(id ORDER BY clerk_id) INTO v_gest_ids FROM utilisateur WHERE clerk_id LIKE 'seed_gest_%';
+    SELECT array_agg(id ORDER BY nom) INTO v_res_ids FROM residence WHERE nom IN ('Residence Les Palmiers', 'Residence Al Majd', 'Residence Atlas', 'Residence Detroit', 'Residence Saiss');
     SELECT id INTO v_type_app FROM type_bien WHERE code = 'APPARTEMENT';
     SELECT id INTO v_type_mai FROM type_bien WHERE code = 'MAISON';
     SELECT id INTO v_type_loc FROM type_bien WHERE code = 'LOCAL';
@@ -295,9 +303,10 @@ DECLARE
     v_cand_idx INT := 1;
     v_bail_ref TEXT;
 BEGIN
-    SELECT array_agg(id ORDER BY id) INTO v_cand_ids FROM candidat;
+    -- Meme perimetre demo : candidats seed et biens seed uniquement.
+    SELECT array_agg(id ORDER BY substring(email FROM 'locataire([0-9]+)@')::int) INTO v_cand_ids FROM candidat WHERE email LIKE 'locataire%@immogest.ma';
 
-    FOR v_bien IN SELECT id, loyer_base, charges FROM bien WHERE statut = 'LOUE' ORDER BY id LIMIT 25 LOOP
+    FOR v_bien IN SELECT id, loyer_base, charges FROM bien WHERE statut = 'LOUE' AND reference LIKE 'IMMO-%' ORDER BY reference LIMIT 25 LOOP
         v_bail_ref := format('BAIL-2026-%s', lpad(v_cand_idx::text, 3, '0'));
         v_cand_id := v_cand_ids[1 + ((v_cand_idx - 1) % array_length(v_cand_ids, 1))];
 
@@ -323,5 +332,12 @@ BEGIN
         v_cand_idx := v_cand_idx + 1;
     END LOOP;
 END $$;
+
+-- 8. Controle D-11 (comptes du perimetre demonstration uniquement)
+SELECT 'biens_seed' AS controle, count(*) AS n FROM bien WHERE reference LIKE 'IMMO-%'
+UNION ALL SELECT 'proprietaires_seed', count(*) FROM proprietaire WHERE email LIKE 'proprietaire%@immogest.ma'
+UNION ALL SELECT 'locataires_seed', count(*) FROM candidat WHERE email LIKE 'locataire%@immogest.ma'
+UNION ALL SELECT 'employes_seed', count(*) FROM utilisateur WHERE clerk_id IN ('seed_gest_1', 'seed_gest_2', 'seed_agent_1', 'seed_tech_1', 'seed_compta_1')
+UNION ALL SELECT 'roles_couverts_seed', count(DISTINCT role) FROM utilisateur WHERE clerk_id LIKE 'seed\_%';
 
 COMMIT;
