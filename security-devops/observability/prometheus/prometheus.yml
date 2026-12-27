@@ -1,0 +1,62 @@
+# ImmoGest - Prometheus (0.84)
+# Scrape interne uniquement : chaque service exige l'en-tete
+# X-Immogest-Scrape-Token (valeur lue depuis le fichier ecrit au
+# demarrage du conteneur depuis IMMOGEST_SCRAPE_TOKEN) ET une source
+# sur le reseau prive Compose. Depuis l'hote, /actuator/prometheus
+# reste ADMIN-only (JWT Clerk), sans jeton = 401.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: api-gateway
+    metrics_path: /actuator/prometheus
+    http_headers:
+      X-Immogest-Scrape-Token:
+        files: [/tmp/scrape-token]
+    static_configs:
+      - targets: [api-gateway:8080]
+
+  - job_name: maintenance-service
+    metrics_path: /actuator/prometheus
+    http_headers:
+      X-Immogest-Scrape-Token:
+        files: [/tmp/scrape-token]
+    static_configs:
+      - targets: [maintenance-service:8081]
+
+  - job_name: incident-service
+    metrics_path: /actuator/prometheus
+    http_headers:
+      X-Immogest-Scrape-Token:
+        files: [/tmp/scrape-token]
+    static_configs:
+      - targets: [incident-service:8082]
+
+  - job_name: rent-service
+    metrics_path: /actuator/prometheus
+    http_headers:
+      X-Immogest-Scrape-Token:
+        files: [/tmp/scrape-token]
+    static_configs:
+      - targets: [rent-service:8083]
+
+  - job_name: notification-service
+    metrics_path: /actuator/prometheus
+    http_headers:
+      X-Immogest-Scrape-Token:
+        files: [/tmp/scrape-token]
+    static_configs:
+      - targets: [notification-service:8084]
+
+  # Plugin rabbitmq_prometheus, port 15692 interne au reseau Compose
+  # uniquement (jamais publie sur l'hote).
+  - job_name: rabbitmq
+    metrics_path: /metrics
+    static_configs:
+      - targets: [rabbitmq:15692]
+
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/per-object
+    static_configs:
+      - targets: [rabbitmq:15692]

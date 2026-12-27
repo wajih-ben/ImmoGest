@@ -1,6 +1,7 @@
 package com.immogest.ms.apigateway.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -39,5 +40,16 @@ class SecurityConfigTest {
         AbstractAuthenticationToken unknown = config
             .clerkJwtAuthenticationConverter().convert(jwtWithRole("SUPERADMIN")).block();
         assertTrue(unknown.getAuthorities().isEmpty(), "S-02 : role inconnu refuse");
+    }
+
+    @Test
+    void scrapeRequiresTokenAndInternalContainerSource() {
+        assertTrue(SecurityConfig.scrapeAllowed("jeton-test", "jeton-test", "172.20.0.9"));
+        assertFalse(SecurityConfig.scrapeAllowed("jeton-test", "mauvais", "172.20.0.9"));
+        assertFalse(SecurityConfig.scrapeAllowed("jeton-test", null, "172.20.0.9"));
+        // Hote via port publie : passerelle bridge (.1) ou loopback, refuse meme avec jeton.
+        assertFalse(SecurityConfig.scrapeAllowed("jeton-test", "jeton-test", "172.20.0.1"));
+        assertFalse(SecurityConfig.scrapeAllowed("jeton-test", "jeton-test", "127.0.0.1"));
+        assertFalse(SecurityConfig.scrapeAllowed("", "", "172.20.0.9"));
     }
 }

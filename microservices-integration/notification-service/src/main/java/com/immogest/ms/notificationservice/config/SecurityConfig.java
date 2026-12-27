@@ -1,8 +1,12 @@
 package com.immogest.ms.notificationservice.config;
 
 import java.util.Collection;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -12,6 +16,8 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -27,6 +33,9 @@ public class SecurityConfig {
             "ADMIN", "GESTIONNAIRE", "AGENT_VISITE", "TECHNICIEN",
             "PROPRIETAIRE", "COMPTABLE", "LOCATAIRE");
 
+    @Value("${IMMOGEST_SCRAPE_TOKEN:}")
+    private String scrapeToken;
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -34,7 +43,12 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/actuator/health", "/actuator/info").permitAll()
-                .requestMatchers("/actuator/prometheus", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN")
+                .requestMatchers("/actuator/prometheus").access((authentication, context) ->
+                        new AuthorizationDecision(isAdmin(authentication.get())
+                                || scrapeAllowed(scrapeToken,
+                                        context.getRequest().getHeader("X-Immogest-Scrape-Token"),
+                                        context.getRequest().getRemoteAddr())))
+                .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
@@ -60,5 +74,36 @@ public class SecurityConfig {
             return List.of();
         }
         return List.of(new SimpleGrantedAuthority("ROLE_" + effectiveRole));
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+    }
+
+    /**
+     * Scrape Prometheus interne (0.84) : jeton dedie en en-tete ET source
+     * sur le reseau prive Compose. L'hote via port publie arrive par la
+     * passerelle du bridge (.1) ou en loopback : refuse, meme avec le jeton.
+     * L'acces externe reste le JWT Clerk ADMIN.
+     */
+    static boolean scrapeAllowed(String expectedToken, String providedToken, String remoteAddress) {
+        if (expectedToken == null || expectedToken.isBlank() || providedToken == null) {
+            return false;
+        }
+        boolean tokenOk = MessageDigest.isEqual(
+                expectedToken.getBytes(StandardCharsets.UTF_8),
+                providedToken.getBytes(StandardCharsets.UTF_8));
+        if (!tokenOk || remoteAddress == null) {
+            return false;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(remoteAddress);
+            byte[] bytes = address.getAddress();
+            boolean bridgeGateway = bytes.length == 4 && bytes[3] == 1;
+            return address.isSiteLocalAddress() && !address.isLoopbackAddress() && !bridgeGateway;
+        } catch (Exception e) {
+            return false;
+        }
     }
 }
