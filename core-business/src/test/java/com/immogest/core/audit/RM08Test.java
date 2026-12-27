@@ -186,4 +186,21 @@ class RM08Test {
 
         verify(em, never()).persist(any());
     }
+
+    @Test
+    void journalAuditIsInsertOnlyInVersionedSchema() throws Exception {
+        // RM-08 (0.82) : le schema versionne doit garder le trigger qui rejette
+        // UPDATE et DELETE sur journal_audit. La preuve reelle contre Neon
+        // (UPDATE/DELETE rejetes, comptes inchanges) a ete executee le 2026-12-27
+        // via scripts/neon-apply-sql.ps1 sur une ligne de test identifiee.
+        java.nio.file.Path schema = java.nio.file.Path.of(
+                "..", "security-devops", "db", "01-immogest-core.sql");
+        String sql = java.nio.file.Files.readString(schema);
+        org.junit.jupiter.api.Assertions.assertTrue(
+                sql.contains("BEFORE UPDATE OR DELETE ON journal_audit"),
+                "trigger insert-only journal_audit absent du schema");
+        org.junit.jupiter.api.Assertions.assertTrue(
+                sql.contains("fn_prevent_audit_mutation"),
+                "fonction fn_prevent_audit_mutation absente du schema");
+    }
 }
