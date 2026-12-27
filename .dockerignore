@@ -1,0 +1,22 @@
+# Secrets : jamais dans le contexte de build (S-16)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Git et IDE
+.git
+.idea
+*.iml
+
+# Artefacts de build locaux
+**/target
+node_modules
+**/node_modules
+data
+
+# Divers
+*.log
+.DS_Store
+Thumbs.db
