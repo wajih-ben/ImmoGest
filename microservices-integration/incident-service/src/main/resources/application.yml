@@ -20,7 +20,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${CLERK_ISSUER_URL:https://example.clerk.accounts.dev}
+          issuer-uri: ${CLERK_ISSUER_URL:https://glowing-lemur-7885.clerk.accounts.dev}
 
 eureka:
   client:

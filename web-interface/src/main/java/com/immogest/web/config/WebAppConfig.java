@@ -8,6 +8,13 @@ import java.util.function.Function;
  */
 public final class WebAppConfig {
 
+    // Public Development instance shared by the team (phase 0). The secret
+    // key has no default and must come from the environment.
+    static final String DEFAULT_CLERK_PUBLISHABLE_KEY =
+            "pk_test_Z2xvd2luZy1sZW11ci03ODg1LmNsZXJrLmFjY291bnRzLmRldiQ";
+    static final String DEFAULT_CLERK_ISSUER_URL =
+            "https://glowing-lemur-7885.clerk.accounts.dev";
+
     private final Function<String, String> lookup;
 
     public WebAppConfig() {
@@ -28,7 +35,8 @@ public final class WebAppConfig {
     }
 
     public String clerkPublishableKey() {
-        return lookup.apply("CLERK_PUBLISHABLE_KEY");
+        String key = lookup.apply("CLERK_PUBLISHABLE_KEY");
+        return key != null ? key : DEFAULT_CLERK_PUBLISHABLE_KEY;
     }
 
     /**
@@ -42,7 +50,7 @@ public final class WebAppConfig {
     public String clerkIssuerUrl() {
         String issuer = lookup.apply("CLERK_ISSUER_URL");
         if (issuer == null) {
-            return null;
+            return DEFAULT_CLERK_ISSUER_URL;
         }
         return issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer;
     }
