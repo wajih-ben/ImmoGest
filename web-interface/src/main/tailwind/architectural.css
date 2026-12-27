@@ -26,7 +26,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .ig-menu-button { display: none; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; border: 1px solid var(--color-line); border-radius: 8px; }
 .ig-mobile-panel { border-top: 1px solid var(--color-line); padding-block: 12px; }
 .ig-mobile-panel:not(.hidden) { animation: ig-arrive 180ms var(--ig-ease); }
-.ig-main { width: min(calc(100% - 64px), 1440px); margin-inline: auto; flex: 1; min-width: 0; padding-block: 28px 36px; animation: ig-arrive 450ms var(--ig-ease); }
+.ig-main { width: min(calc(100% - 64px), 1440px); margin-inline: auto; flex: 1; min-width: 0; padding-block: 28px 36px; animation: ig-arrive 140ms var(--ig-ease); }
 .ig-main > section > div > h1, .ig-main > section > div > div > h1 { font-family: var(--font-display); font-weight: 400; letter-spacing: -.02em; }
 .ig-flashes:empty { display: none; }
 .ig-flashes { padding-top: 16px; }

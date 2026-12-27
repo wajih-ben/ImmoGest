@@ -1,6 +1,5 @@
 package com.immogest.web.servlet;
 
-import com.immogest.core.dto.DashboardIndicatorsDto;
 import com.immogest.core.dto.DownloadDto;
 import com.immogest.core.ejb.DashboardIndicatorsService;
 import com.immogest.web.dashboard.DashboardExportGenerator;
@@ -26,22 +25,18 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 /**
  * F-30 / F-31 / F-32 reporting dashboard, dynamic filters, SVG charts, and Excel/PDF exports.
  * Routes: GET /dashboard, GET /dashboard/export?format=xlsx|pdf
  */
-@WebServlet(urlPatterns = {"/dashboard", "/dashboard/export"})
+@WebServlet(urlPatterns = {"/dashboard", "/dashboard/export", "/dashboard/metrics"})
 public class DashboardServlet extends HttpServlet {
 
     public static final String VIEW_DASHBOARD = "/WEB-INF/jsp/dashboard/index.jsp";
 
     @EJB
     private DashboardReportService reportService;
-
-    @EJB
-    private DashboardIndicatorsService indicatorsService;
 
     @EJB
     private E3DashboardMetricsClient e3MetricsClient;
@@ -51,7 +46,13 @@ public class DashboardServlet extends HttpServlet {
 
     public DashboardServlet(DashboardReportService reportService, DashboardIndicatorsService indicatorsService) {
         this.reportService = reportService;
-        this.indicatorsService = indicatorsService;
+
+    }
+
+    public DashboardServlet(DashboardReportService reportService, DashboardIndicatorsService indicatorsService,
+                            E3DashboardMetricsClient metricsClient) {
+        this(reportService, indicatorsService);
+        this.e3MetricsClient = metricsClient;
     }
 
     @Override
@@ -61,6 +62,20 @@ public class DashboardServlet extends HttpServlet {
         CurrentUserView user = currentUser(request);
         if (!user.authenticated()) {
             response.sendRedirect(request.getContextPath() + "/connexion");
+            return;
+        }
+
+        if (!java.util.Set.of(Role.ADMIN, Role.GESTIONNAIRE, Role.PROPRIETAIRE, Role.COMPTABLE).contains(user.role())) {
+            WebErrorSupport.handle(request, response, new SecurityException("Dashboard role required"));
+            return;
+        }
+        if ("/dashboard/metrics".equals(request.getServletPath())) {
+            String jwt = extractJwt(request);
+            String correlationId = String.valueOf(request.getAttribute(EncodingAndCorrelationFilter.ATTR_CORRELATION_ID));
+            request.setAttribute("e3Summary", com.immogest.web.support.RequestPerformance.measure("external", () ->
+                    e3MetricsClient.fetchSummary(jwt, correlationId)));
+            response.setHeader("Cache-Control", "no-store");
+            com.immogest.web.support.RequestPerformance.render(request, response, "/WEB-INF/jsp/dashboard/metrics.jsp");
             return;
         }
 
@@ -94,28 +109,14 @@ public class DashboardServlet extends HttpServlet {
         if (!errors.isEmpty()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("hasValidationError", Boolean.TRUE);
-            request.getRequestDispatcher(VIEW_DASHBOARD).forward(request, response);
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_DASHBOARD);
             return;
         }
 
         try {
-            DashboardReportDto report = reportService.buildReport(user.subject(), user.role(), filter);
+            DashboardReportDto report = com.immogest.web.support.RequestPerformance.measure("dashboard-sql", () -> reportService.buildReport(user.subject(), user.role(), filter));
             request.setAttribute("report", report);
-            if (Role.GESTIONNAIRE.equals(user.role()) && indicatorsService != null) {
-                try {
-                    DashboardIndicatorsDto asyncIndicators = indicatorsService.forCurrentManager()
-                            .get(3, TimeUnit.SECONDS);
-                    request.setAttribute("managerIndicators", asyncIndicators);
-                } catch (Exception ignored) {
-                    // Fallback gracefully to DashboardReportDto if async EJB call times out.
-                }
-            }
-            if (e3MetricsClient != null) {
-                String jwt = extractJwt(request);
-                String correlationId = String.valueOf(request.getAttribute(EncodingAndCorrelationFilter.ATTR_CORRELATION_ID));
-                request.setAttribute("e3Summary", e3MetricsClient.fetchSummary(jwt, correlationId));
-            }
-            request.getRequestDispatcher(VIEW_DASHBOARD).forward(request, response);
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_DASHBOARD);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);
         }
@@ -133,7 +134,7 @@ public class DashboardServlet extends HttpServlet {
             format = "pdf";
         }
         try {
-            DashboardReportDto report = reportService.buildReport(user.subject(), user.role(), filter);
+            DashboardReportDto report = com.immogest.web.support.RequestPerformance.measure("dashboard-sql", () -> reportService.buildReport(user.subject(), user.role(), filter));
             DownloadDto download;
             if ("xlsx".equalsIgnoreCase(format)) {
                 download = new DownloadDto(

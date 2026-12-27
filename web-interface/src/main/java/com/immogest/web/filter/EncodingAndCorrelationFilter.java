@@ -49,6 +49,7 @@ public class EncodingAndCorrelationFilter implements Filter {
             MDC.put("correlationId", correlationId);
         }
 
+        com.immogest.web.support.RequestPerformance.start();
         long start = System.nanoTime();
         try {
             chain.doFilter(req, res);
@@ -58,6 +59,7 @@ public class EncodingAndCorrelationFilter implements Filter {
                 log.infof("http_request method=%s path=%s status=%d durationMs=%d",
                         httpReq.getMethod(), httpReq.getRequestURI(), httpRes.getStatus(), durationMs);
             }
+            com.immogest.web.support.RequestPerformance.finish(req instanceof HttpServletRequest http ? http.getServletPath() : "");
             MDC.remove("correlationId");
             AuditRequestContext.clear();
         }

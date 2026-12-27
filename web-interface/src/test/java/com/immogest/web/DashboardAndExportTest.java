@@ -36,7 +36,7 @@ import static org.mockito.Mockito.*;
 class DashboardAndExportTest {
 
     @Test
-    void rendersDashboardWithScopedReportAndAsyncManagerIndicators() throws Exception {
+    void rendersScopedReportWithoutWaitingForDuplicateIndicators() throws Exception {
         DashboardReportService reportService = mock(DashboardReportService.class);
         DashboardIndicatorsService asyncService = mock(DashboardIndicatorsService.class);
         DashboardReportDto dto = sampleReport();
@@ -61,8 +61,46 @@ class DashboardAndExportTest {
         servlet.service(req, res);
 
         verify(req).setAttribute("report", dto);
-        verify(req).setAttribute(eq("managerIndicators"), any(DashboardIndicatorsDto.class));
+        verify(asyncService, never()).forCurrentManager();
         verify(dispatcher).forward(req, res);
+    }
+
+    @Test
+    void mainPageNeverWaitsForExternalMetrics() throws Exception {
+        DashboardReportService reports = mock(DashboardReportService.class);
+        var metrics = mock(com.immogest.web.dashboard.E3DashboardMetricsClient.class);
+        when(reports.buildReport(any(), any(), any())).thenReturn(sampleReport());
+        DashboardServlet servlet = new DashboardServlet(reports, null, metrics);
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        when(req.getMethod()).thenReturn("GET");
+        when(req.getServletPath()).thenReturn("/dashboard");
+        when(req.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                .thenReturn(new CurrentUserView(true, "user_admin", Role.ADMIN, "Admin", null));
+        when(req.getRequestDispatcher(DashboardServlet.VIEW_DASHBOARD)).thenReturn(mock(RequestDispatcher.class));
+        servlet.service(req, res);
+        verify(req).setAttribute("report", sampleReport());
+        verifyNoInteractions(metrics);
+    }
+
+    @Test
+    void metricsEndpointDoesNotRebuildReportAndRejectsUnauthorizedRoles() throws Exception {
+        for (String role : List.of(Role.ADMIN, Role.LOCATAIRE)) {
+            DashboardReportService reports = mock(DashboardReportService.class);
+            var metrics = mock(com.immogest.web.dashboard.E3DashboardMetricsClient.class);
+            DashboardServlet servlet = new DashboardServlet(reports, null, metrics);
+            HttpServletRequest req = mock(HttpServletRequest.class);
+            HttpServletResponse res = mock(HttpServletResponse.class);
+            when(req.getMethod()).thenReturn("GET");
+            when(req.getServletPath()).thenReturn("/dashboard/metrics");
+            when(req.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                    .thenReturn(new CurrentUserView(true, "user_test", role, "User", null));
+            when(req.getRequestDispatcher(anyString())).thenReturn(mock(RequestDispatcher.class));
+            servlet.service(req, res);
+            verifyNoInteractions(reports);
+            if (Role.ADMIN.equals(role)) verify(metrics).fetchSummary(any(), anyString());
+            else { verifyNoInteractions(metrics); verify(res).setStatus(403); }
+        }
     }
 
     @Test

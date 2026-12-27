@@ -24,6 +24,34 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener('submit', event => {
     if (!event.defaultPrevented && !event.target.action.includes('/export') && event.target.target !== '_blank') beginNavigation();
   });
+  const metrics = document.querySelector('[data-dashboard-metrics]');
+  if (metrics) {
+    const status = metrics.querySelector('[data-metrics-status]');
+    const initialStatus = status.textContent;
+    const retry = metrics.querySelector('[data-metrics-retry]');
+    const loadMetrics = async () => {
+      metrics.setAttribute('aria-busy', 'true');
+      retry.hidden = true;
+      status.textContent = initialStatus;
+      try {
+        const response = await fetch(metrics.dataset.metricsUrl, {
+          credentials: 'same-origin', headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+          signal: AbortSignal.timeout(6000)
+        });
+        if (!response.ok || response.redirected) throw new Error('metrics unavailable');
+        const markup = await response.text();
+        const content = new DOMParser().parseFromString(markup, 'text/html');
+        const section = content.getElementById('e3-metrics-heading')?.closest('section');
+        if (!section) throw new Error('invalid metrics');
+        metrics.replaceChildren(document.importNode(section, true));
+      } catch (_error) {
+        status.textContent = document.documentElement.lang === 'en' ? 'Indicators unavailable for now.' : 'Indicateurs indisponibles pour le moment.';
+        retry.hidden = false;
+      } finally { metrics.setAttribute('aria-busy', 'false'); }
+    };
+    retry.addEventListener('click', loadMetrics);
+    loadMetrics();
+  }
   const menuBtn = document.querySelector("[data-mobile-menu-toggle]");
   const menuPanel = document.querySelector("[data-mobile-menu-panel]");
   if (menuBtn && menuPanel) {

@@ -77,6 +77,43 @@
         <url-pattern>/*</url-pattern>
     </filter-mapping>
 
+    <!-- Compile common JSPs before accepting the first visitor; no URL mappings. -->
+    <servlet>
+        <servlet-name>warm-jsp-1</servlet-name>
+        <jsp-file>/WEB-INF/jsp/home.jsp</jsp-file>
+        <load-on-startup>1</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-2</servlet-name>
+        <jsp-file>/WEB-INF/jsp/biens/list.jsp</jsp-file>
+        <load-on-startup>2</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-3</servlet-name>
+        <jsp-file>/WEB-INF/jsp/admin/users.jsp</jsp-file>
+        <load-on-startup>3</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-4</servlet-name>
+        <jsp-file>/WEB-INF/jsp/dashboard/index.jsp</jsp-file>
+        <load-on-startup>4</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-5</servlet-name>
+        <jsp-file>/WEB-INF/jsp/dashboard/metrics.jsp</jsp-file>
+        <load-on-startup>5</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-6</servlet-name>
+        <jsp-file>/WEB-INF/jsp/messages/index.jsp</jsp-file>
+        <load-on-startup>6</load-on-startup>
+    </servlet>
+    <servlet>
+        <servlet-name>warm-jsp-7</servlet-name>
+        <jsp-file>/WEB-INF/jsp/auth/login.jsp</jsp-file>
+        <load-on-startup>7</load-on-startup>
+    </servlet>
+
     <welcome-file-list>
         <welcome-file>accueil</welcome-file>
     </welcome-file-list>

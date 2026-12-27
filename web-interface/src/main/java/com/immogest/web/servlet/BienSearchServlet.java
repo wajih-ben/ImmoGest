@@ -96,7 +96,7 @@ public class BienSearchServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("searchResult", new BienSearchResultDto(List.of(), 0L, DEFAULT_PAGE, DEFAULT_PAGE_SIZE));
             request.setAttribute("hasValidationError", Boolean.TRUE);
-            request.getRequestDispatcher(VIEW_LIST).forward(request, response);
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_LIST);
             return;
         }
 
@@ -107,14 +107,14 @@ public class BienSearchServlet extends HttpServlet {
                     loyerMin, loyerMax,
                     page, pageSize
             );
-            BienSearchResultDto result = searchService.searchAvailable(searchRequest);
+            BienSearchResultDto result = com.immogest.web.support.RequestPerformance.measure("catalog-sql", () -> searchService.searchAvailable(searchRequest));
             request.setAttribute("searchResult", result);
-            request.getRequestDispatcher(VIEW_LIST).forward(request, response);
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_LIST);
         } catch (IllegalArgumentException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("searchResult", new BienSearchResultDto(List.of(), 0L, DEFAULT_PAGE, DEFAULT_PAGE_SIZE));
             request.setAttribute("hasValidationError", Boolean.TRUE);
-            request.getRequestDispatcher(VIEW_LIST).forward(request, response);
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_LIST);
         } catch (RuntimeException exception) {
             WebErrorSupport.handle(request, response, exception);
         }

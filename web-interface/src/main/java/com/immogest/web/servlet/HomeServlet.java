@@ -19,6 +19,6 @@ public class HomeServlet extends HttpServlet {
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         FlashMessages.consume(request);
-        request.getRequestDispatcher("/WEB-INF/jsp/home.jsp").forward(request, response);
+        com.immogest.web.support.RequestPerformance.render(request, response, "/WEB-INF/jsp/home.jsp");
     }
 }

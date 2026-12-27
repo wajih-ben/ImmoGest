@@ -13,11 +13,33 @@ public class LocalUserProfileService {
     public LocalUserProfileService() { profiles = new ClerkProfileClient(); }
     LocalUserProfileService(EntityManager em, ClerkProfileClient profiles) { this.em = em; this.profiles = profiles; }
 
-    public CurrentUserView ensureProfile(CurrentUserView user) {
+    public static final String REQUEST_ACCOUNT = LocalUserProfileService.class.getName() + ".account";
+    public record LocalAccount(boolean active, String firstName, String lastName, String email) {}
+    public record AccountLookup(String subject, LocalAccount account) {
+        public boolean deactivated() { return account != null && !account.active(); }
+    }
+
+    public AccountLookup lookupAccount(String subject) {
+        List<Object[]> rows = findBySubject(subject);
+        if (rows.isEmpty()) return new AccountLookup(subject, null);
+        Object[] r = rows.get(0);
+        return new AccountLookup(subject, new LocalAccount(Boolean.TRUE.equals(r[0]),
+                r[1] == null ? "" : r[1].toString(), r[2] == null ? "" : r[2].toString(),
+                r[3] == null ? null : r[3].toString()));
+    }
+
+    public CurrentUserView ensureProfile(CurrentUserView user) { return ensureProfile(user, null); }
+
+    public CurrentUserView ensureProfile(CurrentUserView user, AccountLookup requestAccount) {
         if (user == null || !user.authenticated() || !Role.ALL.contains(user.role()))
             throw new SecurityException("Authenticated identity required");
-        List<Object[]> existing = findBySubject(user.subject());
-        if (!existing.isEmpty()) return view(user, existing.get(0));
+        AccountLookup lookup = requestAccount != null && user.subject().equals(requestAccount.subject())
+                ? requestAccount : lookupAccount(user.subject());
+        if (lookup.account() != null) {
+            LocalAccount account = lookup.account();
+            return view(user, new Object[]{account.active(), account.firstName(), account.lastName(), account.email()});
+        }
+        List<Object[]> existing;
         ClerkProfileClient.Profile profile = profiles.fetch(user.subject());
         // Serialize first requests for this subject and verified email, including different browser tabs.
         em.createNativeQuery("SELECT pg_advisory_xact_lock(hashtext(:identity))")
@@ -64,7 +86,7 @@ public class LocalUserProfileService {
 
     @SuppressWarnings("unchecked")
     private List<Object[]> findBySubject(String subject) {
-        return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE clerk_id = :sub")
+        return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE clerk_id = :sub OR login = :sub")
                 .setParameter("sub", subject).setMaxResults(1).getResultList();
     }
     private static String fit(String value) { return value == null ? "" : value.substring(0, Math.min(100, value.length())); }

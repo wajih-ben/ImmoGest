@@ -18,7 +18,7 @@ class ActiveAccountFilterTest {
     @Test
     void deactivatedUserIsRejectedOnWebRoute() throws Exception {
         LocalUserProfileService profiles = mock(LocalUserProfileService.class);
-        when(profiles.isDeactivated("user_off")).thenReturn(true);
+        when(profiles.lookupAccount("user_off")).thenReturn(new LocalUserProfileService.AccountLookup("user_off", new LocalUserProfileService.LocalAccount(false, "User", "", "user@example.test")));
         ActiveAccountFilter filter = new ActiveAccountFilter(profiles);
         HttpServletRequest req = request("/immogest/gestion/biens", "user_off");
         HttpServletResponse res = mock(HttpServletResponse.class);
@@ -36,7 +36,7 @@ class ActiveAccountFilterTest {
     @Test
     void deactivatedUserIsRejectedOnApi() throws Exception {
         LocalUserProfileService profiles = mock(LocalUserProfileService.class);
-        when(profiles.isDeactivated("user_off")).thenReturn(true);
+        when(profiles.lookupAccount("user_off")).thenReturn(new LocalUserProfileService.AccountLookup("user_off", new LocalUserProfileService.LocalAccount(false, "User", "", "user@example.test")));
         ActiveAccountFilter filter = new ActiveAccountFilter(profiles);
         HttpServletRequest req = request("/immogest/api/v1/biens/42", "user_off");
         HttpServletResponse res = mock(HttpServletResponse.class);
@@ -51,7 +51,7 @@ class ActiveAccountFilterTest {
     @Test
     void activeAndAnonymousUsersPass() throws Exception {
         LocalUserProfileService profiles = mock(LocalUserProfileService.class);
-        when(profiles.isDeactivated("user_on")).thenReturn(false);
+        when(profiles.lookupAccount("user_on")).thenReturn(new LocalUserProfileService.AccountLookup("user_on", new LocalUserProfileService.LocalAccount(true, "User", "", "user@example.test")));
         ActiveAccountFilter filter = new ActiveAccountFilter(profiles);
         HttpServletResponse res = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
@@ -72,7 +72,7 @@ class ActiveAccountFilterTest {
     @Test
     void deactivatedUserCanStillReachLoginAndPublicPages() throws Exception {
         LocalUserProfileService profiles = mock(LocalUserProfileService.class);
-        when(profiles.isDeactivated("user_off")).thenReturn(true);
+        when(profiles.lookupAccount("user_off")).thenReturn(new LocalUserProfileService.AccountLookup("user_off", new LocalUserProfileService.LocalAccount(false, "User", "", "user@example.test")));
         ActiveAccountFilter filter = new ActiveAccountFilter(profiles);
         HttpServletResponse res = mock(HttpServletResponse.class);
         FilterChain chain = mock(FilterChain.class);
@@ -80,7 +80,7 @@ class ActiveAccountFilterTest {
         HttpServletRequest login = request("/immogest/connexion", "user_off");
         filter.doFilter(login, res, chain);
         verify(chain).doFilter(login, res);
-        verify(profiles, never()).isDeactivated(anyString());
+        verify(profiles, never()).lookupAccount(anyString());
     }
 
     private HttpServletRequest request(String uri, String subject) {

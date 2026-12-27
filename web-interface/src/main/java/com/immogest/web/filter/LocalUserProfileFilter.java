@@ -16,7 +16,7 @@ public class LocalUserProfileFilter implements Filter {
         HttpServletResponse res = (HttpServletResponse) response;
         Object value = req.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER);
         String path = req.getRequestURI().substring(req.getContextPath().length());
-        boolean profilePage = path.startsWith("/admin/")
+        boolean profilePage = !path.equals("/dashboard/metrics") && (path.startsWith("/admin/")
                 || path.equals("/dashboard") || path.startsWith("/dashboard/")
                 || path.equals("/messages") || path.startsWith("/messages/")
                 || path.startsWith("/gestion/")
@@ -24,10 +24,11 @@ public class LocalUserProfileFilter implements Filter {
                 || path.startsWith("/locataire/")
                 || path.startsWith("/technicien/")
                 || path.startsWith("/proprietaire/")
-                || path.startsWith("/comptable/");
+                || path.startsWith("/comptable/"));
         if (profilePage && value instanceof CurrentUserView user && user.authenticated()) {
             try {
-                req.setAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER, profiles.ensureProfile(user));
+                req.setAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER, com.immogest.web.support.RequestPerformance.measure("profile", () -> profiles.ensureProfile(user,
+                        req.getAttribute(LocalUserProfileService.REQUEST_ACCOUNT) instanceof LocalUserProfileService.AccountLookup lookup ? lookup : null)));
             } catch (RuntimeException ex) {
                 WebErrorSupport.handle(req, res, ex);
                 return;

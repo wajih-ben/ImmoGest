@@ -14,6 +14,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.function.Function;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Optional, non-blocking client fetching real aggregate counts from E3 microservices
@@ -71,46 +73,37 @@ public class E3DashboardMetricsClient {
                 || correlationId.contains("\r") || correlationId.contains("\n"))
                 ? "dashboard-e3" : correlationId;
 
-        return new E3DashboardSummary(
-                fetchTotal(BINDING_MAINTENANCE, "/api/v1/maintenance/interventions?page=0&size=1", jwt, safeCorrelationId),
-                fetchTotal(BINDING_INCIDENT, "/api/v1/incidents?page=0&size=1", jwt, safeCorrelationId),
-                fetchTotal(BINDING_RENT, "/api/v1/rents/loyers?page=0&size=1", jwt, safeCorrelationId)
-        );
+        // Resolve bindings on the request thread, launch all requests before waiting for any.
+        var maintenance = fetchTotal(BINDING_MAINTENANCE, "/api/v1/maintenance/interventions?page=0&size=1", jwt, safeCorrelationId);
+        var incidents = fetchTotal(BINDING_INCIDENT, "/api/v1/incidents?page=0&size=1", jwt, safeCorrelationId);
+        var rents = fetchTotal(BINDING_RENT, "/api/v1/rents/loyers?page=0&size=1", jwt, safeCorrelationId);
+        CompletableFuture.allOf(maintenance, incidents, rents).join();
+        return new E3DashboardSummary(maintenance.join(), incidents.join(), rents.join());
     }
 
-    private ServiceMetric fetchTotal(String binding, String path, String jwt, String correlationId) {
+    private CompletableFuture<ServiceMetric> fetchTotal(String binding, String path, String jwt, String correlationId) {
         String baseUrl = jndiLookup.apply(binding);
-        if (baseUrl == null || baseUrl.isBlank()) {
-            return ServiceMetric.unavailable();
-        }
+        if (baseUrl == null || baseUrl.isBlank()) return CompletableFuture.completedFuture(ServiceMetric.unavailable());
         try {
             URI base = URI.create(baseUrl.trim());
-            if (!("http".equals(base.getScheme()) || "https".equals(base.getScheme())) || base.getHost() == null) {
-                return ServiceMetric.unavailable();
-            }
-            HttpRequest req = HttpRequest.newBuilder(base.resolve(path))
-                    .timeout(Duration.ofSeconds(2))
-                    .header("Authorization", "Bearer " + jwt)
-                    .header("X-Correlation-Id", correlationId)
-                    .GET()
-                    .build();
-            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (resp.statusCode() != 200 || resp.body() == null || resp.body().isBlank()) {
-                return ServiceMetric.unavailable();
-            }
-            JsonNode root = MAPPER.readTree(resp.body());
-            if (root.has("totalElements") && root.get("totalElements").canConvertToLong()) {
-                return new ServiceMetric(true, root.get("totalElements").longValue());
-            }
-            if (root.isArray()) {
-                return new ServiceMetric(true, (long) root.size());
-            }
-            return ServiceMetric.unavailable();
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            return ServiceMetric.unavailable();
+            if (!("http".equals(base.getScheme()) || "https".equals(base.getScheme())) || base.getHost() == null)
+                return CompletableFuture.completedFuture(ServiceMetric.unavailable());
+            HttpRequest req = HttpRequest.newBuilder(base.resolve(path)).timeout(Duration.ofSeconds(2))
+                    .header("Authorization", "Bearer " + jwt).header("X-Correlation-Id", correlationId).GET().build();
+            return httpClient.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                    .thenApply(resp -> {
+                        if (resp.statusCode() != 200 || resp.body() == null || resp.body().isBlank()) return ServiceMetric.unavailable();
+                        try {
+                            JsonNode root = MAPPER.readTree(resp.body());
+                            if (root.has("totalElements") && root.get("totalElements").canConvertToLong())
+                                return new ServiceMetric(true, root.get("totalElements").longValue());
+                            if (root.isArray()) return new ServiceMetric(true, (long) root.size());
+                        } catch (Exception ignored) { }
+                        return ServiceMetric.unavailable();
+                    }).completeOnTimeout(ServiceMetric.unavailable(), 2200, TimeUnit.MILLISECONDS)
+                    .exceptionally(error -> ServiceMetric.unavailable());
         } catch (Exception ignored) {
-            return ServiceMetric.unavailable();
+            return CompletableFuture.completedFuture(ServiceMetric.unavailable());
         }
     }
 

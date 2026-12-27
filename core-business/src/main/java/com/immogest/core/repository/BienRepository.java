@@ -73,6 +73,9 @@ public class BienRepository {
 
         CriteriaQuery<Bien> selection = builder.createQuery(Bien.class);
         Root<Bien> bien = selection.from(Bien.class);
+        // The public DTO always reads the type code. Fetch this to-one association in
+        // the paginated query instead of issuing an extra query for each distinct type.
+        bien.fetch("typeBien", jakarta.persistence.criteria.JoinType.LEFT);
         selection.select(bien).where(predicates(builder, bien, filter))
                 .orderBy(builder.asc(bien.get("id")));
         TypedQuery<Bien> pageQuery = entityManager.createQuery(selection);

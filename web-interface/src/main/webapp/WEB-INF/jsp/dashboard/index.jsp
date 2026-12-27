@@ -89,40 +89,14 @@
                 </article>
             </div>
 
-            <c:if test="${e3Summary != null}">
-                <section aria-labelledby="e3-metrics-heading" class="ig-card p-6 space-y-4">
-                    <h2 id="e3-metrics-heading" class="text-base font-medium text-ink"><fmt:message key="dash.e3.title" /></h2>
-                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <article class="rounded-xl border border-line bg-raised p-4">
-                            <p class="text-xs font-medium text-ink-muted"><fmt:message key="dash.e3.interventions" /></p>
-                            <p class="mt-1 text-2xl font-medium text-ink">
-                                <c:choose>
-                                    <c:when test="${e3Summary.interventions().available()}"><c:out value="${e3Summary.interventions().totalCount()}" /></c:when>
-                                    <c:otherwise><span class="text-sm font-medium text-ink-muted"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
-                                </c:choose>
-                            </p>
-                        </article>
-                        <article class="rounded-xl border border-line bg-raised p-4">
-                            <p class="text-xs font-medium text-ink-muted"><fmt:message key="dash.e3.incidents" /></p>
-                            <p class="mt-1 text-2xl font-medium text-ink">
-                                <c:choose>
-                                    <c:when test="${e3Summary.incidents().available()}"><c:out value="${e3Summary.incidents().totalCount()}" /></c:when>
-                                    <c:otherwise><span class="text-sm font-medium text-ink-muted"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
-                                </c:choose>
-                            </p>
-                        </article>
-                        <article class="rounded-xl border border-line bg-raised p-4">
-                            <p class="text-xs font-medium text-ink-muted"><fmt:message key="dash.e3.rents" /></p>
-                            <p class="mt-1 text-2xl font-medium text-ink">
-                                <c:choose>
-                                    <c:when test="${e3Summary.rentSchedules().available()}"><c:out value="${e3Summary.rentSchedules().totalCount()}" /></c:when>
-                                    <c:otherwise><span class="text-sm font-medium text-ink-muted"><fmt:message key="dash.e3.unavailable" /></span></c:otherwise>
-                                </c:choose>
-                            </p>
-                        </article>
-                    </div>
+            <div data-dashboard-metrics data-metrics-url="${ctx}/dashboard/metrics" aria-live="polite" aria-busy="true">
+                <section class="ig-card p-6 space-y-4">
+                    <h2 class="text-base font-medium text-ink"><fmt:message key="dash.e3.title" /></h2>
+                    <p data-metrics-status class="text-sm text-ink-muted"><fmt:message key="dash.e3.loading" /></p>
+                    <button type="button" data-metrics-retry hidden class="ig-btn-secondary-sm"><fmt:message key="dash.e3.retry" /></button>
+                    <noscript><a href="${ctx}/dashboard/metrics"><fmt:message key="dash.e3.open" /></a></noscript>
                 </section>
-            </c:if>
+            </div>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <section class="ig-card p-6 space-y-4">

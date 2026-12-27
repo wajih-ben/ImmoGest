@@ -64,8 +64,8 @@ class NotificationRelayAndE3MetricsTest {
     @Test
     void e3MetricsReturnsUnavailableWhenJwtMissingOrServicesDown() throws Exception {
         HttpClient http = mock(HttpClient.class);
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenThrow(new java.io.IOException("connection refused"));
+        when(http.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(new java.io.IOException("connection refused")));
 
         E3DashboardMetricsClient client = new E3DashboardMetricsClient(
                 binding -> "http://localhost:8081",
@@ -96,8 +96,15 @@ class NotificationRelayAndE3MetricsTest {
         when(r3.statusCode()).thenReturn(503);
         when(r3.body()).thenReturn("");
 
-        when(http.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
-                .thenReturn(r1, r2, r3);
+        when(http.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class)))
+                .thenAnswer(invocation -> {
+                    HttpRequest request = invocation.getArgument(0);
+                    return java.util.concurrent.CompletableFuture.completedFuture(switch (request.uri().getPort()) {
+                        case 8081 -> r1;
+                        case 8082 -> r2;
+                        default -> r3;
+                    });
+                });
 
         Map<String, String> urls = Map.of(
                 E3DashboardMetricsClient.BINDING_MAINTENANCE, "http://localhost:8081",
@@ -112,6 +119,37 @@ class NotificationRelayAndE3MetricsTest {
         assertEquals(12L, summary.interventions().totalCount());
         assertEquals(4L, summary.incidents().totalCount());
         assertFalse(summary.rentSchedules().available());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void allThreeRequestsStartBeforeWaitingForAnyResult() throws Exception {
+        HttpClient http = mock(HttpClient.class);
+        var requestsStarted = new java.util.concurrent.CountDownLatch(3);
+        var responses = new java.util.concurrent.ConcurrentHashMap<Integer, java.util.concurrent.CompletableFuture<HttpResponse<String>>>();
+        when(http.sendAsync(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenAnswer(invocation -> {
+            HttpRequest req = invocation.getArgument(0);
+            var pending = new java.util.concurrent.CompletableFuture<HttpResponse<String>>();
+            responses.put(req.uri().getPort(), pending);
+            requestsStarted.countDown();
+            return pending;
+        });
+        var urls = Map.of(E3DashboardMetricsClient.BINDING_MAINTENANCE, "http://localhost:8081",
+                E3DashboardMetricsClient.BINDING_INCIDENT, "http://localhost:8082", E3DashboardMetricsClient.BINDING_RENT, "http://localhost:8083");
+        var client = new E3DashboardMetricsClient(urls::get, http);
+        var summary = java.util.concurrent.CompletableFuture.supplyAsync(() -> client.fetchSummary("jwt", "test"));
+        assertTrue(requestsStarted.await(2, java.util.concurrent.TimeUnit.SECONDS), "Requests must run concurrently");
+        assertFalse(summary.isDone());
+        for (int port : java.util.List.of(8083, 8082, 8081)) {
+            HttpResponse<String> response = mock(HttpResponse.class);
+            when(response.statusCode()).thenReturn(200);
+            when(response.body()).thenReturn("{\"totalElements\":" + port + "}");
+            responses.get(port).complete(response);
+        }
+        var result = summary.get(1, java.util.concurrent.TimeUnit.SECONDS);
+        assertEquals(8081L, result.interventions().totalCount());
+        assertEquals(8082L, result.incidents().totalCount());
+        assertEquals(8083L, result.rentSchedules().totalCount());
     }
 
     private static HttpServletRequest setMethod(HttpServletRequest req, String method) {

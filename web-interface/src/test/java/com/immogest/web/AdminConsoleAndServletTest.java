@@ -80,12 +80,12 @@ class AdminConsoleAndServletTest {
     }
 
     @Test
-    void adminGetLoadsUsersAgenciesTypesAndAuditLogs() throws Exception {
+    void adminGetLoadsOnlyUsersPageAndAgencyChoices() throws Exception {
         AdminConsoleService service = mock(AdminConsoleService.class);
-        when(service.listUsers("user_admin", Role.ADMIN)).thenReturn(List.of(
+        when(service.searchUsers("user_admin", Role.ADMIN, "", "", 0)).thenReturn(new AdminConsoleService.UserPage(List.of(
                 new AdminUserDto(1L, "user_1", "mgr1", "mgr@test.ma", "Alami", "Sara", null,
                         Role.GESTIONNAIRE, true, 1L, "Agence Meknes", LocalDateTime.now())
-        ));
+        ), 1L, 0));
         when(service.listAgencies("user_admin", Role.ADMIN)).thenReturn(List.of(
                 new AgencyDto(1L, "Agence Meknes", "Meknes", "Av Hassan II", null, null)
         ));
@@ -112,9 +112,32 @@ class AdminConsoleAndServletTest {
 
         verify(req).setAttribute(eq("users"), any());
         verify(req).setAttribute(eq("agencies"), any());
-        verify(req).setAttribute(eq("propertyTypes"), any());
-        verify(req).setAttribute(eq("auditLogs"), any());
+        verify(service, never()).listUsers(any(), any());
+        verify(service, never()).listPropertyTypes(any(), any());
+        verify(service, never()).countAuditLogs(any(), any(), any());
+        verify(service, never()).listAuditLogs(any(), any(), any(), anyInt(), anyInt());
         verify(dispatcher).forward(req, res);
+    }
+
+    @Test
+    void referenceTabsDoNotLoadUnrelatedUserData() throws Exception {
+        for (String section : List.of("agencies", "types", "audit")) {
+            AdminConsoleService service = mock(AdminConsoleService.class);
+            AdminUsersServlet servlet = new AdminUsersServlet(service);
+            HttpServletRequest req = mock(HttpServletRequest.class);
+            HttpServletResponse res = mock(HttpServletResponse.class);
+            when(req.getMethod()).thenReturn("GET");
+            when(req.getServletPath()).thenReturn("/admin/utilisateurs");
+            when(req.getParameter("section")).thenReturn(section);
+            when(req.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                    .thenReturn(new CurrentUserView(true, "user_admin", Role.ADMIN, "Admin", null));
+            when(req.getRequestDispatcher(AdminUsersServlet.VIEW_ADMIN)).thenReturn(mock(RequestDispatcher.class));
+            servlet.service(req, res);
+            verify(service, never()).searchUsers(any(), any(), any(), any(), anyInt());
+            if (!section.equals("agencies")) verify(service, never()).listAgencies(any(), any());
+            if (!section.equals("types")) verify(service, never()).listPropertyTypes(any(), any());
+            if (!section.equals("audit")) verify(service, never()).countAuditLogs(any(), any(), any());
+        }
     }
 
     @Test

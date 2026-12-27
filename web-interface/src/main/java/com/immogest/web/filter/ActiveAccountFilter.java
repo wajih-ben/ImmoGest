@@ -50,7 +50,10 @@ public class ActiveAccountFilter implements Filter {
             chain.doFilter(req, res);
             return;
         }
-        if (profiles != null && profiles.isDeactivated(user.subject())) {
+        LocalUserProfileService.AccountLookup account = profiles == null ? null
+                : com.immogest.web.support.RequestPerformance.measure("account-sql", () -> profiles.lookupAccount(user.subject()));
+        if (account != null) httpReq.setAttribute(LocalUserProfileService.REQUEST_ACCOUNT, account);
+        if (account != null && account.deactivated()) {
             LOGGER.warning(() -> "Deactivated account rejected (403) user=" + user.subject()
                     + " path=" + normalizedPath(httpReq));
             if (expectsJson(httpReq)) {

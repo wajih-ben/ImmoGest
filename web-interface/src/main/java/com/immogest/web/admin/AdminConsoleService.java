@@ -155,6 +155,35 @@ public class AdminConsoleService {
                 .toList();
     }
 
+    public record UserPage(List<AdminUserDto> items, long total, int page) {}
+
+    /** Search, count and page in PostgreSQL; only the displayed rows cross the network. */
+    public UserPage searchUsers(String actorSubject, String actorRole, String search, String role, int page) {
+        requireAdmin(actorSubject, actorRole);
+        String query = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
+        if (query.length() > 150) query = query.substring(0, 150);
+        String roleFilter = role == null ? "" : role;
+        if (!roleFilter.isEmpty() && !Role.ALL.contains(roleFilter)) throw new IllegalArgumentException("Invalid role filter");
+        String where = " WHERE (:role = '' OR u.role = :role) AND (:search = '' OR "
+                + "POSITION(:search IN LOWER(CONCAT_WS(' ', u.prenom, u.nom, u.login, u.email))) > 0) ";
+        long total = ((Number) entityManager.createNativeQuery("SELECT COUNT(*) FROM utilisateur u" + where)
+                .setParameter("role", roleFilter).setParameter("search", query).getSingleResult()).longValue();
+        int selectedPage = (int) Math.max(0, Math.min(page, Math.max(0, (total - 1) / 10)));
+        if (total == 0) return new UserPage(List.of(), 0, 0);
+        @SuppressWarnings("unchecked")
+        List<Object[]> rows = entityManager.createNativeQuery("""
+                SELECT u.id, u.clerk_id, u.login, u.email, u.nom, u.prenom,
+                       u.telephone, u.role, u.actif, u.agence_id, a.nom, u.created_at
+                FROM utilisateur u LEFT JOIN agence a ON a.id = u.agence_id
+                """ + where + " ORDER BY u.created_at DESC, u.id DESC")
+                .setParameter("role", roleFilter).setParameter("search", query)
+                .setFirstResult(selectedPage * 10).setMaxResults(10).getResultList();
+        return new UserPage(rows.stream().map(r -> new AdminUserDto(
+                ((Number) r[0]).longValue(), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]),
+                str(r[6]), str(r[7]), Boolean.TRUE.equals(r[8]), r[9] instanceof Number n ? n.longValue() : null,
+                str(r[10]), toDateTime(r[11]))).toList(), total, selectedPage);
+    }
+
     public List<AgencyDto> listAgencies(String actorSubject, String actorRole) {
         requireAdmin(actorSubject, actorRole);
         @SuppressWarnings("unchecked")

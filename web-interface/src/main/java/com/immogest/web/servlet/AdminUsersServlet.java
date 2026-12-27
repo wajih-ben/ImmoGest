@@ -79,8 +79,8 @@ public class AdminUsersServlet extends HttpServlet {
                 response.getOutputStream().write(csv);
                 return;
             }
-            populateReferenceModel(request, user);
-            request.getRequestDispatcher(VIEW_ADMIN).forward(request, response);
+            com.immogest.web.support.RequestPerformance.measure("admin-data", () -> { populateReferenceModel(request, user); return null; });
+            com.immogest.web.support.RequestPerformance.render(request, response, VIEW_ADMIN);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);
         }
@@ -270,7 +270,7 @@ public class AdminUsersServlet extends HttpServlet {
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);
         populateReferenceModel(request, user);
-        request.getRequestDispatcher(VIEW_ADMIN).forward(request, response);
+        com.immogest.web.support.RequestPerformance.render(request, response, VIEW_ADMIN);
     }
 
     private void populateReferenceModel(HttpServletRequest request, CurrentUserView user) {
@@ -279,46 +279,47 @@ public class AdminUsersServlet extends HttpServlet {
         if ("/admin/types-bien".equals(request.getServletPath())) section = "types";
         if (!List.of("users", "agencies", "types", "audit").contains(section == null ? "" : section)) section = "users";
         request.setAttribute("adminSection", section);
-        String query = FormInputs.safeEcho(request.getParameter("q"));
-        if (query == null) query = "";
-        query = query.substring(0, Math.min(150, query.length()));
-        String roleFilter = request.getParameter("filterRole");
-        if (!ALL_ROLES.contains(roleFilter == null ? "" : roleFilter)) roleFilter = "";
-        final String search = query.toLowerCase(Locale.ROOT);
-        final String selectedRole = roleFilter;
-        List<AdminConsoleService.AdminUserDto> allUsers = adminService.listUsers(user.subject(), user.role());
-        List<AdminConsoleService.AdminUserDto> filtered = allUsers.stream()
-                .filter(u -> selectedRole.isEmpty() || selectedRole.equals(u.role()))
-                .filter(u -> search.isBlank() || (u.prenom() + " " + u.nom() + " " + u.login() + " " + u.email())
-                        .toLowerCase(Locale.ROOT).contains(search)).toList();
-        int page = 0;
-        try { page = Integer.parseInt(request.getParameter("page")); } catch (NumberFormatException ignored) { }
-        page = Math.max(0, Math.min(page, Math.max(0, (filtered.size() - 1) / 10)));
-        request.setAttribute("users", filtered.subList(page * 10, Math.min(filtered.size(), page * 10 + 10)));
-        request.setAttribute("adminUserTotal", (long) filtered.size());
-        request.setAttribute("adminUserPage", page);
-        request.setAttribute("adminQuery", query);
-        request.setAttribute("adminRoleFilter", roleFilter);
-        request.setAttribute("adminPaginationUrl", request.getContextPath() + "/admin/utilisateurs?section=users&q="
-                + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&filterRole=" + roleFilter);
         if (request.getAttribute("formValues") == null) request.setAttribute("formValues", Map.of("role", Role.LOCATAIRE));
-        request.setAttribute("agencies", adminService.listAgencies(user.subject(), user.role()));
-        request.setAttribute("propertyTypes", adminService.listPropertyTypes(user.subject(), user.role()));
-        AdminConsoleService.AuditFilter auditFilter = auditFilter(request);
-        long auditTotal = adminService.countAuditLogs(user.subject(), user.role(), auditFilter);
-        int auditPage = 0;
-        try { auditPage = Integer.parseInt(request.getParameter("auditPage")); }
-        catch (NumberFormatException ignored) { }
-        auditPage = Math.max(0, Math.min(auditPage, (int) Math.max(0, (auditTotal - 1) / 25)));
-        request.setAttribute("auditLogs",
-                adminService.listAuditLogs(user.subject(), user.role(), auditFilter, auditPage, 25));
-        request.setAttribute("auditTotal", auditTotal);
-        request.setAttribute("auditPage", auditPage);
-        request.setAttribute("auditFilter", auditFilter);
-        request.setAttribute("auditExportQuery", auditQuery(auditFilter));
-        String auditQuery = auditQuery(auditFilter);
-        request.setAttribute("auditFilterQueryAmp",
-                auditQuery.isEmpty() ? "" : "&" + auditQuery.substring(1));
+        if ("users".equals(section)) {
+            String query = FormInputs.safeEcho(request.getParameter("q"));
+            if (query == null) query = "";
+            query = query.substring(0, Math.min(150, query.length()));
+            String roleFilter = request.getParameter("filterRole");
+            if (!ALL_ROLES.contains(roleFilter == null ? "" : roleFilter)) roleFilter = "";
+            int page = 0;
+            try { page = Integer.parseInt(request.getParameter("page")); } catch (NumberFormatException ignored) { }
+            AdminConsoleService.UserPage results = adminService.searchUsers(user.subject(), user.role(), query, roleFilter, page);
+            request.setAttribute("users", results.items());
+            request.setAttribute("adminUserTotal", results.total());
+            request.setAttribute("adminUserPage", results.page());
+            request.setAttribute("adminQuery", query);
+            request.setAttribute("adminRoleFilter", roleFilter);
+            request.setAttribute("adminPaginationUrl", request.getContextPath() + "/admin/utilisateurs?section=users&q="
+                    + URLEncoder.encode(query, StandardCharsets.UTF_8) + "&filterRole=" + roleFilter);
+        }
+        if ("users".equals(section) || "agencies".equals(section)) {
+            request.setAttribute("agencies", adminService.listAgencies(user.subject(), user.role()));
+        }
+        if ("types".equals(section)) {
+            request.setAttribute("propertyTypes", adminService.listPropertyTypes(user.subject(), user.role()));
+        }
+        if ("audit".equals(section)) {
+            AdminConsoleService.AuditFilter auditFilter = auditFilter(request);
+            long auditTotal = adminService.countAuditLogs(user.subject(), user.role(), auditFilter);
+            int auditPage = 0;
+            try { auditPage = Integer.parseInt(request.getParameter("auditPage")); }
+            catch (NumberFormatException ignored) { }
+            auditPage = Math.max(0, Math.min(auditPage, (int) Math.max(0, (auditTotal - 1) / 25)));
+            request.setAttribute("auditLogs",
+                    adminService.listAuditLogs(user.subject(), user.role(), auditFilter, auditPage, 25));
+            request.setAttribute("auditTotal", auditTotal);
+            request.setAttribute("auditPage", auditPage);
+            request.setAttribute("auditFilter", auditFilter);
+            request.setAttribute("auditExportQuery", auditQuery(auditFilter));
+            String auditQuery = auditQuery(auditFilter);
+            request.setAttribute("auditFilterQueryAmp",
+                    auditQuery.isEmpty() ? "" : "&" + auditQuery.substring(1));
+        }
         request.setAttribute("allRoles", ALL_ROLES);
     }
 
