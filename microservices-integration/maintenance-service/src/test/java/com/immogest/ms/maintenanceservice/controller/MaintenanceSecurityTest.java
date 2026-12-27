@@ -82,6 +82,19 @@ class MaintenanceSecurityTest {
     }
 
     @Test
+    void sensitiveEndpoints_shouldNotBePublic() throws Exception {
+        mockMvc.perform(get("/actuator/prometheus"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/v3/api-docs"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/swagger-ui/index.html"))
+            .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/actuator/prometheus")
+                .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_GESTIONNAIRE"))))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void locataire_shouldBeForbiddenEvenForRead() throws Exception {
         mockMvc.perform(get("/api/v1/maintenance/prestataires")
                 .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_LOCATAIRE"))))
