@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.LeaseDto;
 import com.immogest.core.entity.Bail;
 import com.immogest.core.entity.Bien;
@@ -11,6 +12,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.json.Json;
 import jakarta.json.JsonReader;
 import jakarta.persistence.EntityManager;
@@ -30,6 +32,7 @@ import java.util.UUID;
 /** F-11: activates a draft only after diagnostics and rent scheduling succeed. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class LeaseSigningService {
     @PersistenceContext(unitName = "immogestPU")

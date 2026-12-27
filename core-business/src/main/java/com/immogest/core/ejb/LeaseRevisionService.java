@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.RentRevisionDto;
 import com.immogest.core.entity.Bail;
 import com.immogest.core.jms.BusinessEventPublisher;
@@ -8,6 +9,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
@@ -26,6 +28,7 @@ import java.util.UUID;
 /** RM-06: one rent revision per rolling year, capped by the agreed percentage. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class LeaseRevisionService {
     @PersistenceContext(unitName = "immogestPU")

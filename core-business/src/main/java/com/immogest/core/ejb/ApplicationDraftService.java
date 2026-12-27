@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.ApplicationDto;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidat;
@@ -11,6 +12,7 @@ import jakarta.ejb.SessionContext;
 import jakarta.ejb.Stateful;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
@@ -23,6 +25,7 @@ import java.util.Objects;
 /** F-07 staged, persisted candidature for the authenticated candidate. */
 @Stateful
 @RolesAllowed("LOCATAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class ApplicationDraftService {
     @PersistenceContext(unitName = "immogestPU")

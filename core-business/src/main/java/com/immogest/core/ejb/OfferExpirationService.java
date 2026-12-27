@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Bail;
 import com.immogest.core.entity.Candidature;
@@ -8,6 +9,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceContext;
@@ -23,6 +25,7 @@ import java.util.UUID;
 
 /** RM-01: expires a single offer and promotes the next eligible candidate. */
 @Stateless
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRES_NEW)
 public class OfferExpirationService {
     @PersistenceContext(unitName = "immogestPU")

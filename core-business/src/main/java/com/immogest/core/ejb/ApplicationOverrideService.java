@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.ApplicationDto;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidature;
@@ -10,6 +11,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.json.Json;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -23,6 +25,7 @@ import java.util.UUID;
 /** RM-02: a manager may force a solvency-blocked application with a reason. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class ApplicationOverrideService {
     @PersistenceContext(unitName = "immogestPU")

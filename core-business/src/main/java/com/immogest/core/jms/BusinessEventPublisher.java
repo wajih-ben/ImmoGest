@@ -20,6 +20,9 @@ public class BusinessEventPublisher {
     @Resource(lookup = "java:/jms/topic/ImmoGestEvents")
     private Topic events;
 
+    @Inject
+    private RabbitMqEventBridge rabbitMqBridge;
+
     public void publish(String eventType, String eventId, long aggregateId, JsonObject payload) {
         if (eventType == null || eventType.isBlank() || eventId == null || eventId.isBlank()
                 || aggregateId <= 0 || payload == null) {
@@ -35,5 +38,8 @@ public class BusinessEventPublisher {
                 .add("payload", payload)
                 .build().toString();
         jms.createProducer().send(events, envelope);
+        if (rabbitMqBridge != null) {
+            rabbitMqBridge.publishToTopic(eventType, envelope);
+        }
     }
 }

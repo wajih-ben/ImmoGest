@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.LeaseDto;
 import com.immogest.core.entity.Bail;
 import com.immogest.core.entity.Bien;
@@ -9,6 +10,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.json.Json;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
@@ -25,6 +27,7 @@ import java.util.UUID;
 /** Ends an active lease and makes its property available again. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class LeaseTerminationService {
     @PersistenceContext(unitName = "immogestPU")

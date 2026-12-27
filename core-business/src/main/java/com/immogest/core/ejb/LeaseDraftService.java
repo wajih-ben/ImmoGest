@@ -1,5 +1,6 @@
 package com.immogest.core.ejb;
 
+import com.immogest.core.audit.AuditInterceptor;
 import com.immogest.core.dto.LeaseDraftRequest;
 import com.immogest.core.dto.LeaseDto;
 import com.immogest.core.entity.Bail;
@@ -10,6 +11,7 @@ import jakarta.ejb.EJB;
 import jakarta.ejb.Stateless;
 import jakarta.ejb.TransactionAttribute;
 import jakarta.ejb.TransactionAttributeType;
+import jakarta.interceptor.Interceptors;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.persistence.LockModeType;
@@ -23,6 +25,7 @@ import java.util.Objects;
 /** F-11 creates a lease awaiting signature from the retained candidature. */
 @Stateless
 @RolesAllowed("GESTIONNAIRE")
+@Interceptors(AuditInterceptor.class)
 @TransactionAttribute(TransactionAttributeType.REQUIRED)
 public class LeaseDraftService {
     @PersistenceContext(unitName = "immogestPU")
