@@ -76,6 +76,20 @@ function Get-ClerkUserIdByEmail {
     return $null
 }
 
+function Get-ClerkUsername {
+    param([string]$UserEmail)
+    # Same derivation as ClerkAdminClient.deriveUsername: Clerk requires a
+    # username on API user creation in this instance.
+    $local = $UserEmail.Trim().ToLowerInvariant()
+    $at = $local.IndexOf('@')
+    if ($at -gt 0) { $local = $local.Substring(0, $at) }
+    $plus = $local.IndexOf('+')
+    if ($plus -gt 0) { $local = $local.Substring(0, $plus) }
+    $username = $local -replace '[^a-z0-9_]', '_'
+    if ($username.Length -lt 4) { $username = "${username}_user" }
+    return $username
+}
+
 function New-ClerkAdminUser {
     param(
         [string]$Secret,
@@ -86,6 +100,7 @@ function New-ClerkAdminUser {
     )
     $payload = @{
         email_address   = @($UserEmail.Trim())
+        username        = Get-ClerkUsername -UserEmail $UserEmail
         password        = $PlainPassword
         first_name      = $FirstName
         last_name       = $LastName

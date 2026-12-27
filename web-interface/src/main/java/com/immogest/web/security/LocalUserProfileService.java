@@ -1,5 +1,6 @@
 package com.immogest.web.security;
 
+import com.immogest.core.audit.AuditRequestContext;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.*;
 import java.util.List;
@@ -64,8 +65,8 @@ public class LocalUserProfileService {
                     .setParameter("role", user.role()).executeUpdate();
             em.createNativeQuery("""
                     INSERT INTO journal_audit (utilisateur_login, action, entite, details, adresse_ip)
-                    VALUES (:sub, 'CREATION', 'UTILISATEUR', 'Profil local initialise depuis une identite Clerk verifiee', '0.0.0.0')
-                    """).setParameter("sub", user.subject()).executeUpdate();
+                    VALUES (:sub, 'CREATION', 'UTILISATEUR', 'Profil local initialise depuis une identite Clerk verifiee', :ip)
+                    """).setParameter("sub", user.subject()).setParameter("ip", auditIp()).executeUpdate();
         }
         return view(user, findBySubject(user.subject()).get(0));
     }
@@ -88,6 +89,11 @@ public class LocalUserProfileService {
     private List<Object[]> findBySubject(String subject) {
         return em.createNativeQuery("SELECT actif, prenom, nom, email FROM utilisateur WHERE clerk_id = :sub OR login = :sub")
                 .setParameter("sub", subject).setMaxResults(1).getResultList();
+    }
+    /** Real client IP from the web filter; honest fallback outside HTTP, never 0.0.0.0. */
+    static String auditIp() {
+        String ip = AuditRequestContext.clientIp();
+        return ip == null || ip.isBlank() ? "internal" : ip.trim();
     }
     private static String fit(String value) { return value == null ? "" : value.substring(0, Math.min(100, value.length())); }
     private static CurrentUserView view(CurrentUserView user, Object[] row) {

@@ -667,7 +667,7 @@ public class AdminConsoleService {
      */
     private void insertAudit(String actorSubject, String action, String entite, Long entiteId,
                              String details, String actorIp) {
-        String safeIp = (actorIp == null || actorIp.isBlank()) ? "0.0.0.0" : actorIp.trim();
+        String safeIp = (actorIp == null || actorIp.isBlank()) ? "internal" : actorIp.trim(); // honest fallback, never 0.0.0.0
         if (auditTrail != null) {
             auditTrail.record(actorSubject, action, entite, entiteId, details, safeIp);
             return;

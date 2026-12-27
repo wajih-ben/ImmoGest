@@ -1,5 +1,6 @@
 package com.immogest.web;
 
+import com.immogest.core.audit.AuditRequestContext;
 import com.immogest.web.admin.AdminConsoleService;
 import com.immogest.web.admin.ClerkAdminClient;
 import com.immogest.web.dashboard.DashboardExportGenerator;
@@ -185,6 +186,20 @@ class WebCoverageBoostTest {
         assertEquals("Amine Nahli", resolved.displayName());
         assertThrows(SecurityException.class,
                 () -> service.ensureProfile(com.immogest.web.security.CurrentUserView.anonymous()));
+    }
+
+    @Test
+    void localProfileAuditIpUsesRequestIpOrHonestFallback() throws Exception {
+        var auditIp = com.immogest.web.security.LocalUserProfileService.class.getDeclaredMethod("auditIp");
+        auditIp.setAccessible(true);
+        try {
+            AuditRequestContext.clear();
+            assertEquals("internal", auditIp.invoke(null));
+            AuditRequestContext.setClientIp("192.0.2.10");
+            assertEquals("192.0.2.10", auditIp.invoke(null));
+        } finally {
+            AuditRequestContext.clear();
+        }
     }
 
     @Test
