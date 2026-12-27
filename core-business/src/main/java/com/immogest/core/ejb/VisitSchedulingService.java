@@ -193,7 +193,7 @@ public class VisitSchedulingService {
         visit.setDateFin(end);
         visit.setRappelEnvoye(false);
         entityManager.flush();
-        remindIfTomorrow(visit);
+        remindIfTomorrow(visit.getId(), start.toLocalDate());
         return new VisitDto(visit.getId(), bien.getId(), visit.getAgent().getId(),
                 visit.getCandidat().getId(), start, end, visit.getStatut());
     }
@@ -239,8 +239,14 @@ public class VisitSchedulingService {
     }
 
     private void remindIfTomorrow(Visite visit) {
-        if (visit.getDateDebut().toLocalDate().equals(LocalDate.now().plusDays(1))) {
-            reminders.remind(visit.getId(), visit.getDateDebut().toLocalDate());
+        if (visit != null && visit.getDateDebut() != null) {
+            remindIfTomorrow(visit.getId(), visit.getDateDebut().toLocalDate());
+        }
+    }
+
+    private void remindIfTomorrow(Long visitId, LocalDate visitDate) {
+        if (visitId != null && visitDate != null && visitDate.equals(LocalDate.now().plusDays(1))) {
+            reminders.remind(visitId, visitDate);
         }
     }
 

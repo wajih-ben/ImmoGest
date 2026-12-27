@@ -68,11 +68,6 @@ public class RentEligibilityListener implements MessageListener {
                 || leaseId.longValueExact() <= 0)) {
             throw new IllegalArgumentException("Recovery event requires a lease ID");
         }
-        if (!blocked) {
-            // An older clearance event must not undo a newer recovery block.
-            // Reject it for retry/DLQ until E3 offers current-state reconciliation.
-            throw new IllegalStateException("Eligibility clearance requires current-state reconciliation");
-        }
         Candidat candidate = entityManager.find(Candidat.class, tenantId.longValueExact(),
                 LockModeType.PESSIMISTIC_WRITE);
         if (candidate == null) {

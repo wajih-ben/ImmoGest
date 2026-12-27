@@ -8,7 +8,9 @@ import jakarta.ejb.SessionContext;
 import jakarta.ejb.Stateless;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.TypedQuery;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -51,9 +53,30 @@ public class ManagerAccess {
     }
 
     public void requireDirectPortfolio(Bien bien) {
-        if (!Objects.equals(bien.getGestionnaire().getId(), current().getId())) {
-            // E4's delegation service will extend this check when its contract is available.
+        if (bien == null || bien.getGestionnaire() == null) {
             throw new SecurityException("Property outside manager portfolio");
         }
+        Utilisateur caller = current();
+        if (Objects.equals(bien.getGestionnaire().getId(), caller.getId())) {
+            return;
+        }
+        TypedQuery<Long> delegationQuery = entityManager.createQuery(
+                "SELECT COUNT(d) FROM DelegationPortefeuille d "
+                        + "WHERE d.gestionnaireSource.id = :sourceId "
+                        + "AND d.gestionnaireCible.id = :cibleId "
+                        + "AND d.active = true "
+                        + "AND :today BETWEEN d.dateDebut AND d.dateFin",
+                Long.class);
+        if (delegationQuery != null) {
+            Long activeCount = delegationQuery
+                    .setParameter("sourceId", bien.getGestionnaire().getId())
+                    .setParameter("cibleId", caller.getId())
+                    .setParameter("today", LocalDate.now())
+                    .getSingleResult();
+            if (activeCount != null && activeCount > 0L) {
+                return;
+            }
+        }
+        throw new SecurityException("Property outside manager portfolio");
     }
 }
