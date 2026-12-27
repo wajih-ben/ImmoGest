@@ -1,0 +1,207 @@
+# ImmoGest - stack complete (E4 DevOps)
+# Demarrage : docker compose up -d --build
+# Variables : .env (optionnel) puis .env.local (priorite locale, comme les scripts).
+# Neon, MongoDB Atlas, Clerk et Resend restent externes via ces fichiers.
+# Les URLs internes ci-dessous forcent les noms de services Docker et
+# ecrasent les valeurs localhost des fichiers env.
+
+x-env: &env
+  env_file:
+    - path: .env
+      required: false
+    - path: .env.local
+      required: false
+
+x-service-env: &service-env
+  EUREKA_URL: http://discovery-service:8761/eureka/
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  BROKER_USER: ${BROKER_USER:-immogest}
+  BROKER_PASSWORD: ${BROKER_PASSWORD:-immogest-dev}
+
+services:
+  discovery-service:
+    build:
+      context: .
+      dockerfile: microservices-integration/discovery-service/Dockerfile
+    image: immogest/discovery-service
+    container_name: immogest-discovery
+    ports:
+      - "8761:8761"
+    networks: [backend]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: immogest-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${BROKER_USER:-immogest}
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-immogest-dev}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend, data]
+    restart: unless-stopped
+
+  api-gateway:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/api-gateway/Dockerfile
+    image: immogest/api-gateway
+    container_name: immogest-gateway
+    environment:
+      <<: *service-env
+      GATEWAY_PORT: "8080"
+    ports:
+      - "8091:8080"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+  maintenance-service:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/maintenance-service/Dockerfile
+    image: immogest/maintenance-service
+    container_name: immogest-maintenance
+    environment:
+      <<: *service-env
+      MAINTENANCE_PORT: "8081"
+    ports:
+      - "8081:8081"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend, data]
+    restart: unless-stopped
+
+  incident-service:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/incident-service/Dockerfile
+    image: immogest/incident-service
+    container_name: immogest-incident
+    environment:
+      <<: *service-env
+      INCIDENT_PORT: "8082"
+    ports:
+      - "8082:8082"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend, data]
+    restart: unless-stopped
+
+  rent-service:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/rent-service/Dockerfile
+    image: immogest/rent-service
+    container_name: immogest-rent
+    environment:
+      <<: *service-env
+      RENT_PORT: "8083"
+      GARANTIE_SOAP_URL: http://garantie-soap-service:8085/ws
+    ports:
+      - "8083:8083"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      garantie-soap-service:
+        condition: service_healthy
+    networks: [backend, data]
+    restart: unless-stopped
+
+  notification-service:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/notification-service/Dockerfile
+    image: immogest/notification-service
+    container_name: immogest-notification
+    environment:
+      <<: *service-env
+      NOTIFICATION_PORT: "8084"
+    ports:
+      - "8084:8084"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend, data]
+    restart: unless-stopped
+
+  garantie-soap-service:
+    <<: *env
+    build:
+      context: .
+      dockerfile: microservices-integration/garantie-soap-service/Dockerfile
+    image: immogest/garantie-soap-service
+    container_name: immogest-garantie-soap
+    environment:
+      <<: *service-env
+      GARANTIE_SOAP_PORT: "8085"
+    ports:
+      - "8085:8085"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks: [backend]
+    restart: unless-stopped
+
+  web:
+    <<: *env
+    build:
+      context: .
+      dockerfile: web-interface/Dockerfile
+    image: immogest/web
+    container_name: immogest-web
+    environment:
+      MAINTENANCE_SERVICE_BASE_URL: http://maintenance-service:8081
+      INCIDENT_SERVICE_BASE_URL: http://incident-service:8082
+      RENT_SERVICE_BASE_URL: http://rent-service:8083
+      UPLOAD_STORAGE_DIR: /app/uploads
+    ports:
+      - "8080:8080"
+      - "9990:9990"
+    volumes:
+      - web-uploads:/app/uploads
+    depends_on:
+      maintenance-service:
+        condition: service_healthy
+      incident-service:
+        condition: service_healthy
+      rent-service:
+        condition: service_healthy
+    networks: [frontend, backend, data]
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+  data:
+
+volumes:
+  rabbitmq-data:
+  web-uploads:
