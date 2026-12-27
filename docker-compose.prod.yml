@@ -1,0 +1,289 @@
+﻿# ImmoGest - stack production (images GHCR, aucun build local)
+# Demarrage : docker compose -f docker-compose.prod.yml up -d
+# Version : IMMOGEST_TAG=v0.3.0 (defaut latest). Variables : .env puis .env.local.
+# Ports techniques lies a localhost ; seuls web et gateway sont exposes.
+
+# ImmoGest - stack complete (E4 DevOps)
+# Demarrage : docker compose up -d --build
+# Variables : .env (optionnel) puis .env.local (priorite locale, comme les scripts).
+# Neon, MongoDB Atlas, Clerk et Resend restent externes via ces fichiers.
+# Les URLs internes ci-dessous forcent les noms de services Docker et
+# ecrasent les valeurs localhost des fichiers env.
+
+x-env: &env
+  env_file:
+    - path: .env
+      required: false
+    - path: .env.local
+      required: false
+
+x-service-env: &service-env
+  EUREKA_URL: http://discovery-service:8761/eureka/
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  BROKER_USER: ${BROKER_USER:-immogest}
+  BROKER_PASSWORD: ${BROKER_PASSWORD:-immogest-dev}
+  # Jeton de scrape Prometheus interne (0.84), valeur de demo a changer.
+  IMMOGEST_SCRAPE_TOKEN: ${IMMOGEST_SCRAPE_TOKEN:-immogest-scrape-demo-change-me}
+
+services:
+  discovery-service:
+    image: ghcr.io/wajih-ben/immogest-discovery-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-discovery
+    ports:
+      - "127.0.0.1:8761:8761"
+    networks: [backend]
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: immogest-rabbitmq
+    # Plugin metriques Prometheus (port 15692 interne uniquement, 0.84).
+    command:
+      - sh
+      - -c
+      - rabbitmq-plugins enable --offline rabbitmq_prometheus && exec docker-entrypoint.sh rabbitmq-server
+    environment:
+      RABBITMQ_DEFAULT_USER: ${BROKER_USER:-immogest}
+      RABBITMQ_DEFAULT_PASS: ${BROKER_PASSWORD:-immogest-dev}
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [backend, data]
+    restart: unless-stopped
+
+  # Declare la topologie du contrat E1-E3 (idempotent, equivalent Docker
+  # de scripts/bootstrap-rabbitmq.ps1 sans dependre des identifiants locaux).
+  rabbitmq-init:
+    image: curlimages/curl:latest
+    container_name: immogest-rabbitmq-init
+    environment:
+      BROKER_USER: ${BROKER_USER:-immogest}
+      BROKER_PASSWORD: ${BROKER_PASSWORD:-immogest-dev}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        set -e
+        API=http://rabbitmq:15672/api
+        AUTH="$$BROKER_USER:$$BROKER_PASSWORD"
+        i=0; until curl -fsS -u "$$AUTH" "$$API/overview" >/dev/null; do i=$$((i+1)); [ $$i -ge 30 ] && exit 1; sleep 2; done
+        put() { curl -fsS -u "$$AUTH" -H 'content-type: application/json' -X PUT "$$API$$1" -d "$$2"; echo; }
+        put /exchanges/%2F/immogest.events.topic '{"type":"topic","durable":true}'
+        put /queues/%2F/immogest.events.topic '{"durable":true}'
+        put /queues/%2F/immogest.incidents.queue '{"durable":true}'
+        put /queues/%2F/immogest.dlq '{"durable":true}'
+        curl -fsS -u "$$AUTH" -H 'content-type: application/json' -X POST "$$API/bindings/%2F/e/immogest.events.topic/q/immogest.events.topic" -d '{"routing_key":"#"}'; echo
+        echo 'Topologie RabbitMQ declaree'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend, data]
+
+  api-gateway:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-api-gateway:${IMMOGEST_TAG:-latest}
+    container_name: immogest-gateway
+    environment:
+      <<: *service-env
+      GATEWAY_PORT: "8080"
+    ports:
+      - "8091:8080"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks: [frontend, backend]
+    restart: unless-stopped
+
+  maintenance-service:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-maintenance-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-maintenance
+    environment:
+      <<: *service-env
+      MAINTENANCE_PORT: "8081"
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    networks: [backend, data]
+    restart: unless-stopped
+
+  incident-service:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-incident-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-incident
+    environment:
+      <<: *service-env
+      INCIDENT_PORT: "8082"
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    networks: [backend, data]
+    restart: unless-stopped
+
+  rent-service:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-rent-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-rent
+    environment:
+      <<: *service-env
+      RENT_PORT: "8083"
+      GARANTIE_SOAP_URL: http://garantie-soap-service:8085/ws
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+      garantie-soap-service:
+        condition: service_healthy
+    networks: [backend, data]
+    restart: unless-stopped
+
+  notification-service:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-notification-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-notification
+    environment:
+      <<: *service-env
+      NOTIFICATION_PORT: "8084"
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      rabbitmq-init:
+        condition: service_completed_successfully
+    networks: [backend, data]
+    restart: unless-stopped
+
+  garantie-soap-service:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-garantie-soap-service:${IMMOGEST_TAG:-latest}
+    container_name: immogest-garantie-soap
+    environment:
+      <<: *service-env
+      GARANTIE_SOAP_PORT: "8085"
+    ports:
+      - "127.0.0.1:8085:8085"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks: [backend]
+    restart: unless-stopped
+
+  web:
+    <<: *env
+    image: ghcr.io/wajih-ben/immogest-web:${IMMOGEST_TAG:-latest}
+    container_name: immogest-web
+    environment:
+      MAINTENANCE_SERVICE_BASE_URL: http://maintenance-service:8081
+      INCIDENT_SERVICE_BASE_URL: http://incident-service:8082
+      RENT_SERVICE_BASE_URL: http://rent-service:8083
+      UPLOAD_STORAGE_DIR: /app/uploads
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:9990:9990"
+    volumes:
+      - web-uploads:/app/uploads
+    depends_on:
+      maintenance-service:
+        condition: service_healthy
+      incident-service:
+        condition: service_healthy
+      rent-service:
+        condition: service_healthy
+    networks: [frontend, backend, data]
+    restart: unless-stopped
+
+  # Observabilite (0.84) : ports lies a localhost uniquement.
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    container_name: immogest-prometheus
+    environment:
+      IMMOGEST_SCRAPE_TOKEN: ${IMMOGEST_SCRAPE_TOKEN:-immogest-scrape-demo-change-me}
+    entrypoint:
+      - sh
+      - -c
+      - printf %s "$$IMMOGEST_SCRAPE_TOKEN" > /tmp/scrape-token && exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --storage.tsdb.retention.time=7d --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./security-devops/observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      maintenance-service:
+        condition: service_healthy
+      incident-service:
+        condition: service_healthy
+      rent-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [backend]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.0.2
+    container_name: immogest-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-immogest-grafana-demo}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./security-devops/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./security-devops/observability/grafana/dashboards:/etc/grafana/dashboards-json:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    networks: [backend]
+    restart: unless-stopped
+
+networks:
+  frontend:
+  backend:
+  data:
+
+volumes:
+  rabbitmq-data:
+  web-uploads:
+  prometheus-data:
+  grafana-data:
+
+
