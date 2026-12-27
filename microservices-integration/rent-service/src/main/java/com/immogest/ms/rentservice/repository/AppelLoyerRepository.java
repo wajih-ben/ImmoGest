@@ -12,6 +12,7 @@ public interface AppelLoyerRepository extends JpaRepository<AppelLoyer, Long> {
     boolean existsByBailIdAndMoisAndAnnee(Long bailId, Integer mois, Integer annee);
     Optional<AppelLoyer> findByBailIdAndMoisAndAnnee(Long bailId, Integer mois, Integer annee);
     Page<AppelLoyer> findByBailIdOrderByAnneeDescMoisDesc(Long bailId, Pageable pageable);
+    Page<AppelLoyer> findAllByOrderByAnneeDescMoisDesc(Pageable pageable);
     List<AppelLoyer> findByBailIdOrderByAnneeDescMoisDesc(Long bailId);
     List<AppelLoyer> findByStatutInAndDateEcheanceBefore(List<String> statuts, LocalDate dateReference);
 }

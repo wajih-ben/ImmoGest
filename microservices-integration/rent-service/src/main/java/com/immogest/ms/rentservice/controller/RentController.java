@@ -10,6 +10,7 @@ import com.immogest.ms.rentservice.dto.ReversementDto;
 import com.immogest.ms.rentservice.dto.ReversementRequest;
 import com.immogest.ms.rentservice.dto.ScheduleCreatedDto;
 import com.immogest.ms.rentservice.dto.SoldeAppelDto;
+import com.immogest.ms.rentservice.security.OwnershipGuard;
 import com.immogest.ms.rentservice.service.AppelLoyerService;
 import com.immogest.ms.rentservice.service.AppelLoyerService.EmittedAppelResult;
 import com.immogest.ms.rentservice.service.ImpayeService;
@@ -25,6 +26,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -74,11 +76,14 @@ public class RentController {
     @GetMapping("/loyers")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE', 'PROPRIETAIRE', 'LOCATAIRE')")
     public ResponseEntity<Page<AppelLoyerDto>> listLoyers(
-        @RequestParam Long bailId,
-        @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(value = "bailId", required = false) Long bailId,
+        @RequestParam(value = "page", defaultValue = "0") int page,
+        @RequestParam(value = "size", defaultValue = "20") int size,
+        Authentication auth
     ) {
-        return ResponseEntity.ok(appelLoyerService.listLoyers(bailId, PageRequest.of(page, size)));
+        Page<AppelLoyerDto> result = appelLoyerService.listLoyers(bailId, PageRequest.of(page, size));
+        OwnershipGuard.checkAppelPage(auth, result);
+        return ResponseEntity.ok(result);
     }
 
     @PostMapping("/paiements")
@@ -89,27 +94,27 @@ public class RentController {
 
     @GetMapping("/appels/{id}/solde")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE', 'PROPRIETAIRE', 'LOCATAIRE')")
-    public ResponseEntity<SoldeAppelDto> getSoldeAppel(@PathVariable Long id) {
+    public ResponseEntity<SoldeAppelDto> getSoldeAppel(@PathVariable("id") Long id) {
         return ResponseEntity.ok(paiementService.getSoldeAppel(id));
     }
 
     @PostMapping("/impayes/detecter")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE')")
     public ResponseEntity<List<DossierImpayeDto>> detecterImpayes(
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference
+        @RequestParam(value = "dateReference", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateReference
     ) {
         return ResponseEntity.ok(impayeService.detecterImpayes(dateReference));
     }
 
     @PostMapping("/impayes/{id}/garantie")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE')")
-    public ResponseEntity<DossierImpayeDto> declarerGarantieSoap(@PathVariable Long id) {
+    public ResponseEntity<DossierImpayeDto> declarerGarantieSoap(@PathVariable("id") Long id) {
         return ResponseEntity.ok(impayeService.declarerGarantieSoap(id));
     }
 
     @GetMapping("/impayes")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE', 'PROPRIETAIRE')")
-    public ResponseEntity<List<DossierImpayeDto>> listImpayes(@RequestParam Long bailId) {
+    public ResponseEntity<List<DossierImpayeDto>> listImpayes(@RequestParam("bailId") Long bailId) {
         return ResponseEntity.ok(impayeService.listImpayesByBail(bailId));
     }
 
@@ -123,13 +128,17 @@ public class RentController {
 
     @PatchMapping("/reversements/{id}/verser")
     @PreAuthorize("hasAnyRole('ADMIN', 'COMPTABLE')")
-    public ResponseEntity<ReversementDto> verserReversement(@PathVariable Long id) {
+    public ResponseEntity<ReversementDto> verserReversement(@PathVariable("id") Long id) {
         return ResponseEntity.ok(reversementService.verserReversement(id));
     }
 
     @GetMapping("/reversements")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'COMPTABLE', 'PROPRIETAIRE')")
-    public ResponseEntity<List<ReversementDto>> listReversements(@RequestParam Long proprietaireId) {
+    public ResponseEntity<List<ReversementDto>> listReversements(
+        @RequestParam("proprietaireId") Long proprietaireId,
+        Authentication auth
+    ) {
+        OwnershipGuard.checkProprietaireId(auth, proprietaireId);
         return ResponseEntity.ok(reversementService.listByProprietaire(proprietaireId));
     }
 }

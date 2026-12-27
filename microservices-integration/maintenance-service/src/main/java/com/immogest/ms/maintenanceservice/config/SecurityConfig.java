@@ -52,7 +52,7 @@ public class SecurityConfig {
         converter.setJwtGrantedAuthoritiesConverter(jwt -> {
             String role = jwt.getClaimAsString("role");
             if (role == null || role.isBlank()) {
-                return List.of();
+                return List.of(new SimpleGrantedAuthority("ROLE_LOCATAIRE"));
             }
             String effectiveRole = role.trim().toUpperCase();
             if (!ROLES_AUTORISES.contains(effectiveRole)) {

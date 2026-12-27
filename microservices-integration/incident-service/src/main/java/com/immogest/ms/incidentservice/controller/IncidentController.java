@@ -1,6 +1,7 @@
 package com.immogest.ms.incidentservice.controller;
 
 import com.immogest.ms.incidentservice.dto.*;
+import com.immogest.ms.incidentservice.security.OwnershipGuard;
 import com.immogest.ms.incidentservice.service.IncidentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -31,6 +32,7 @@ public class IncidentController {
         @Valid @RequestBody IncidentDeclareRequest request,
         Authentication auth
     ) {
+        OwnershipGuard.checkDeclareLocataire(auth, request.locataireId());
         String auteur = auth != null ? auth.getName() : null;
         return ResponseEntity.status(HttpStatus.CREATED).body(service.declarer(request, auteur));
     }
@@ -41,9 +43,12 @@ public class IncidentController {
     public Page<IncidentDto> list(
         @RequestParam(required = false) Long bienId,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size,
+        Authentication auth
     ) {
-        return service.list(bienId, page, size);
+        Page<IncidentDto> result = service.list(bienId, page, size);
+        OwnershipGuard.checkIncidentPage(auth, result);
+        return result;
     }
 
     @GetMapping("/prioritaires")
@@ -56,8 +61,10 @@ public class IncidentController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE', 'LOCATAIRE')")
     @Operation(summary = "Consulter un incident par ID")
-    public IncidentDto getById(@PathVariable Long id) {
-        return service.getById(id);
+    public IncidentDto getById(@PathVariable Long id, Authentication auth) {
+        IncidentDto dto = service.getById(id);
+        OwnershipGuard.checkIncidentAccess(auth, dto);
+        return dto;
     }
 
     @PatchMapping("/{id}/qualifier")
@@ -101,13 +108,15 @@ public class IncidentController {
         @RequestBody(required = false) TransitionIncidentRequest request,
         Authentication auth
     ) {
+        OwnershipGuard.checkIncidentAccess(auth, service.getById(id));
         return service.cloturer(id, request, auth != null ? auth.getName() : null);
     }
 
     @GetMapping("/{id}/historique")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE', 'LOCATAIRE')")
     @Operation(summary = "Consulter l'historique des transitions d'un incident")
-    public List<HistoriqueIncidentDto> getHistorique(@PathVariable Long id) {
+    public List<HistoriqueIncidentDto> getHistorique(@PathVariable Long id, Authentication auth) {
+        OwnershipGuard.checkIncidentAccess(auth, service.getById(id));
         return service.getHistorique(id);
     }
 }

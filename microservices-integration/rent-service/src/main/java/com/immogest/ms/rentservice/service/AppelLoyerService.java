@@ -16,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -28,6 +30,7 @@ public class AppelLoyerService {
 
     private final AppelLoyerRepository appelLoyerRepository;
     private final RentEventPublisher eventPublisher;
+    private final Set<Long> bauxResilies = ConcurrentHashMap.newKeySet();
 
     public AppelLoyerService(
         AppelLoyerRepository appelLoyerRepository,
@@ -35,6 +38,12 @@ public class AppelLoyerService {
     ) {
         this.appelLoyerRepository = appelLoyerRepository;
         this.eventPublisher = eventPublisher;
+    }
+
+    public void markBailTermine(Long bailId) {
+        if (bailId != null) {
+            bauxResilies.add(bailId);
+        }
     }
 
     /**
@@ -158,6 +167,9 @@ public class AppelLoyerService {
 
         int created = 0;
         for (AppelLoyer template : latestByBail.values()) {
+            if (bauxResilies.contains(template.getBailId()) || "RESILIE".equalsIgnoreCase(template.getStatut())) {
+                continue;
+            }
             if (!appelLoyerRepository.existsByBailIdAndMoisAndAnnee(template.getBailId(), mois, annee)) {
                 AppelLoyer saved = appelLoyerRepository.save(buildAppel(
                     template.getBailId(),
@@ -184,6 +196,10 @@ public class AppelLoyerService {
 
     @Transactional(readOnly = true)
     public Page<AppelLoyerDto> listLoyers(Long bailId, Pageable pageable) {
+        if (bailId == null) {
+            return appelLoyerRepository.findAllByOrderByAnneeDescMoisDesc(pageable)
+                .map(AppelLoyerDto::fromEntity);
+        }
         return appelLoyerRepository.findByBailIdOrderByAnneeDescMoisDesc(bailId, pageable)
             .map(AppelLoyerDto::fromEntity);
     }

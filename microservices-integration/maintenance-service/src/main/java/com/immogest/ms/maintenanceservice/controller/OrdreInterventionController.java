@@ -1,6 +1,7 @@
 package com.immogest.ms.maintenanceservice.controller;
 
 import com.immogest.ms.maintenanceservice.dto.*;
+import com.immogest.ms.maintenanceservice.security.OwnershipGuard;
 import com.immogest.ms.maintenanceservice.service.OrdreInterventionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,16 +39,22 @@ public class OrdreInterventionController {
     public Page<OrdreInterventionDto> listOrdres(
         @RequestParam(required = false) Long bienId,
         @RequestParam(defaultValue = "0") int page,
-        @RequestParam(defaultValue = "20") int size
+        @RequestParam(defaultValue = "20") int size,
+        Authentication auth
     ) {
-        return service.listOrdres(bienId, page, size);
+        OwnershipGuard.checkBienAccess(auth, bienId);
+        Page<OrdreInterventionDto> result = service.listOrdres(bienId, page, size);
+        OwnershipGuard.checkOrdrePage(auth, result);
+        return result;
     }
 
     @GetMapping("/interventions/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'GESTIONNAIRE', 'TECHNICIEN', 'PROPRIETAIRE')")
     @Operation(summary = "Consulter un ordre d'intervention")
-    public OrdreInterventionDto getOrdre(@PathVariable Long id) {
-        return service.getOrdre(id);
+    public OrdreInterventionDto getOrdre(@PathVariable Long id, Authentication auth) {
+        OrdreInterventionDto dto = service.getOrdre(id);
+        OwnershipGuard.checkBienAccess(auth, dto.bienId());
+        return dto;
     }
 
     @PostMapping("/interventions/{id}/devis")
@@ -99,8 +106,10 @@ public class OrdreInterventionController {
     public HistoriqueCoutsBienDto getHistoriqueEtCouts(
         @PathVariable Long bienId,
         @RequestParam(required = false) LocalDate dateDebut,
-        @RequestParam(required = false) LocalDate dateFin
+        @RequestParam(required = false) LocalDate dateFin,
+        Authentication auth
     ) {
+        OwnershipGuard.checkBienAccess(auth, bienId);
         return service.getHistoriqueEtCouts(bienId, dateDebut, dateFin);
     }
 }

@@ -11,6 +11,7 @@ import com.immogest.ms.rentservice.event.RentEventPublisher;
 import com.immogest.ms.rentservice.repository.AppelLoyerRepository;
 import com.immogest.ms.rentservice.repository.DossierImpayeRepository;
 import com.immogest.ms.rentservice.repository.PaiementRepository;
+import com.immogest.ms.rentservice.service.GarantieRetryScheduler;
 import com.immogest.ms.rentservice.service.ImpayeService;
 import com.immogest.ms.rentservice.soap.GarantieDecision;
 import com.immogest.ms.rentservice.soap.GarantieSoapClient;
@@ -142,5 +143,33 @@ class RM03Test {
         assertEquals("COUVERT", result.get(0).statutGarantie());
         assertEquals(new BigDecimal("4000.00"), result.get(0).montantCouvert());
         assertEquals(1, result.get(0).nbTentativesSoap());
+    }
+
+    @Test
+    @DisplayName("RM-03 : Ordonnanceur @Scheduled relance uniquement les dossiers EN_ATTENTE_GARANTIE eligibles")
+    void scheduler_retriesPendingDossiers() {
+        DossierImpaye pending = new DossierImpaye();
+        pending.setId(101L);
+        pending.setStatutGarantie("EN_ATTENTE_GARANTIE");
+        pending.setNbTentativesSoap(2);
+        pending.setProcedureRecouvrement(false);
+
+        DossierImpaye maxAttemptsReached = new DossierImpaye();
+        maxAttemptsReached.setId(102L);
+        maxAttemptsReached.setStatutGarantie("EN_ATTENTE_GARANTIE");
+        maxAttemptsReached.setNbTentativesSoap(10);
+        maxAttemptsReached.setProcedureRecouvrement(false);
+
+        when(dossierImpayeRepository.findByStatutGarantie("EN_ATTENTE_GARANTIE"))
+            .thenReturn(List.of(pending, maxAttemptsReached));
+
+        ImpayeService mockImpayeService = mock(ImpayeService.class);
+        GarantieRetryScheduler scheduler = new GarantieRetryScheduler(dossierImpayeRepository, mockImpayeService, 10);
+
+        int retried = scheduler.relancerDossiersEnAttente();
+
+        assertEquals(1, retried);
+        verify(mockImpayeService).declarerGarantieSoap(101L);
+        verify(mockImpayeService, never()).declarerGarantieSoap(102L);
     }
 }
