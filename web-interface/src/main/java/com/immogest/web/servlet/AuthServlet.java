@@ -42,6 +42,7 @@ public class AuthServlet extends HttpServlet {
             cleared.setMaxAge(0);
             cleared.setHttpOnly(true);
             cleared.setSecure(request.isSecure());
+            cleared.setAttribute("SameSite", "Lax");
             response.addCookie(cleared);
             FlashMessages.info(request, "auth.logged_out", null);
             response.sendRedirect(request.getContextPath() + "/accueil");

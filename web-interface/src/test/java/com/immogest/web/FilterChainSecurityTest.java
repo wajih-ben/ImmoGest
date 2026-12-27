@@ -64,7 +64,25 @@ class FilterChainSecurityTest {
                         && csp.matches("(?i).*style-src [^;]*'unsafe-inline'.*")
                         && !csp.matches(".*script-src [^;]*'unsafe-inline'.*")
                         && csp.contains("https://example.clerk.accounts.dev")));
-        verify(chain).doFilter(req, res);
+        verify(chain).doFilter(eq(req), argThat(r -> r instanceof HttpServletResponse));
+    }
+
+    @Test
+    void securityHeadersFilterAddsSameSiteLaxToSetCookie() throws Exception {
+        SecurityHeadersFilter filter = new SecurityHeadersFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        doAnswer(inv -> {
+            ((HttpServletResponse) inv.getArgument(1))
+                    .addHeader("Set-Cookie", "JSESSIONID=test; path=/immogest; HttpOnly");
+            return null;
+        }).when(chain).doFilter(any(), any());
+
+        filter.doFilter(req, res, chain);
+
+        verify(res).addHeader("Set-Cookie",
+                "JSESSIONID=test; path=/immogest; HttpOnly; SameSite=Lax");
     }
 
     @Test
@@ -121,6 +139,46 @@ class FilterChainSecurityTest {
 
         verify(chain).doFilter(req, res);
         verify(res, never()).setStatus(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
+    void csrfFilterAllowsBearerApiPostWithoutCsrfTokenOrSession() throws Exception {
+        CsrfFilter filter = new CsrfFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+
+        when(req.getMethod()).thenReturn("POST");
+        when(req.getRequestURI()).thenReturn("/immogest/api/v1/biens");
+        when(req.getContextPath()).thenReturn("/immogest");
+        when(req.getHeader("Authorization")).thenReturn("Bearer jeton-de-test");
+
+        filter.doFilter(req, res, chain);
+
+        verify(chain).doFilter(req, res);
+        verify(req, never()).getSession(true);
+        verify(res, never()).setStatus(HttpServletResponse.SC_FORBIDDEN);
+    }
+
+    @Test
+    void csrfFilterStillRejectsCookieApiPostWithoutToken() throws Exception {
+        CsrfFilter filter = new CsrfFilter();
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        FilterChain chain = mock(FilterChain.class);
+        HttpSession session = mockSession();
+        RequestDispatcher dispatcher = mock(RequestDispatcher.class);
+
+        when(req.getMethod()).thenReturn("POST");
+        when(req.getRequestURI()).thenReturn("/immogest/api/v1/biens");
+        when(req.getContextPath()).thenReturn("/immogest");
+        when(req.getSession(false)).thenReturn(session);
+        when(req.getRequestDispatcher(CsrfFilter.VIEW_403)).thenReturn(dispatcher);
+
+        filter.doFilter(req, res, chain);
+
+        verify(res).setStatus(HttpServletResponse.SC_FORBIDDEN);
+        verify(chain, never()).doFilter(any(), any());
     }
 
     private static HttpSession mockSession() {

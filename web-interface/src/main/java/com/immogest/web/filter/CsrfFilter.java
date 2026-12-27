@@ -32,10 +32,22 @@ public class CsrfFilter implements Filter {
             return;
         }
 
-        CsrfTokens.bindToRequest(httpReq);
+        // Pas de session creee pour l'API ni les assets: le jeton CSRF ne sert
+        // qu'aux formulaires de l'interface (authentification par cookie).
+        if (!isApiRequest(httpReq) && !isAssetRequest(httpReq)) {
+            CsrfTokens.bindToRequest(httpReq);
+        }
 
         String method = httpReq.getMethod();
         if (method == null || SAFE_METHODS.contains(method.toUpperCase())) {
+            chain.doFilter(req, res);
+            return;
+        }
+
+        // Un appel API en Bearer n'est pas une authentification ambiante:
+        // le navigateur ne joint pas l'en-tete tout seul, donc pas de CSRF
+        // possible. Les appels API par cookie __session restent proteges.
+        if (isApiRequest(httpReq) && hasBearerToken(httpReq)) {
             chain.doFilter(req, res);
             return;
         }
@@ -81,6 +93,30 @@ public class CsrfFilter implements Filter {
             }
         }
         return null;
+    }
+
+    private static String pathOf(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        String ctx = request.getContextPath();
+        return (ctx != null && !ctx.isEmpty() && uri != null && uri.startsWith(ctx))
+                ? uri.substring(ctx.length())
+                : uri;
+    }
+
+    private static boolean isApiRequest(HttpServletRequest request) {
+        String path = pathOf(request);
+        return path != null && (path.equals("/api") || path.startsWith("/api/"));
+    }
+
+    private static boolean isAssetRequest(HttpServletRequest request) {
+        String path = pathOf(request);
+        return path != null && path.startsWith("/assets/");
+    }
+
+    private static boolean hasBearerToken(HttpServletRequest request) {
+        String auth = request.getHeader("Authorization");
+        return auth != null && auth.regionMatches(true, 0, "Bearer ", 0, 7)
+                && !auth.substring(7).isBlank();
     }
 
     private static boolean isInternalRelayRequest(HttpServletRequest request) {

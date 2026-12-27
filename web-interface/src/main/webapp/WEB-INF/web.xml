@@ -9,6 +9,10 @@
         <session-timeout>30</session-timeout>
         <cookie-config>
             <http-only>true</http-only>
+            <!-- SameSite=Lax (S-10) est pose par AppLifecycleListener via
+                 SessionCookieConfig: le parseur WildFly 31 rejette l'element
+                 <attribute> dans web.xml. Secure reste lie au HTTPS reel:
+                 le forcer casserait la demo locale en http. -->
         </cookie-config>
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>

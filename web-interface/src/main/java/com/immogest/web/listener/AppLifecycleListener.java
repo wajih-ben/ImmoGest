@@ -38,6 +38,12 @@ public class AppLifecycleListener implements ServletContextListener, HttpSession
     @Override
     public void contextInitialized(ServletContextEvent sce) {
         ServletContext context = sce.getServletContext();
+        // S-10 : cookie de session HttpOnly + SameSite=Lax (la session ne part
+        // pas sur les POST cross-site, ce qui renforce le jeton CSRF). Pose en
+        // code car le parseur WildFly 31 rejette <attribute> dans web.xml.
+        // Secure n'est pas force : il casserait la demo locale en http.
+        context.getSessionCookieConfig().setHttpOnly(true);
+        context.getSessionCookieConfig().setAttribute("SameSite", "Lax");
         String publishableKey = config.clerkPublishableKey();
         context.setAttribute(ATTR_CLERK_PUBLISHABLE_KEY, publishableKey == null ? "" : publishableKey);
         context.setAttribute(ATTR_CLERK_ENABLED, config.isClerkConfigured());
