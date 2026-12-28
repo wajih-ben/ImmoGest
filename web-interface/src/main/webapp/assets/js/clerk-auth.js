@@ -107,6 +107,42 @@
       });
   }
 
+  function attachDemoEmailFill(mount) {
+    const container = document.getElementById("ig-demo-role-fill");
+    if (!container) {
+      return;
+    }
+    const status = document.getElementById("ig-demo-fill-status");
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      "value"
+    ).set;
+
+    container.querySelectorAll("button[data-demo-email]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const email = btn.dataset.demoEmail;
+        if (!email) {
+          return;
+        }
+        const input = mount.querySelector(
+          'input[name="identifier"], input[type="email"], input[name="emailAddress"]'
+        );
+        if (input && nativeSetter) {
+          nativeSetter.call(input, email);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          input.focus();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(email).catch(function () {});
+        }
+        if (status) {
+          status.textContent = email;
+        }
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     const keepalive = document.getElementById("clerk-session-keepalive");
     if (keepalive) {
@@ -117,6 +153,7 @@
     if (!mount) {
       return;
     }
+    attachDemoEmailFill(mount);
     const publishableKey = mount.dataset.clerkPublishableKey;
     const defaultRedirect = (document.body.dataset.contextPath || "/immogest") + "/accueil";
     const rawRedirect = mount.dataset.redirectUrl || defaultRedirect;
@@ -172,6 +209,9 @@
         const signUpUrl = authPath + "?mode=signup";
         const isSignUpMode = new URLSearchParams(window.location.search).get("mode") === "signup";
         const sharedAppearance = {
+          layout: {
+            unsafe_disableDevelopmentModeWarnings: true,
+          },
           variables: {
             colorPrimary: "#963f2e",
             colorText: "#252722",

@@ -62,6 +62,23 @@
                             </svg>
                             <span><fmt:message key="auth.loading_widget" /></span>
                         </div>
+                        <div id="ig-demo-role-fill" class="mt-5 border-t border-line pt-4">
+                            <p class="text-xs font-medium text-ink-secondary mb-2">
+                                <c:choose>
+                                    <c:when test="${activeLocale == 'en'}">Quick-fill demo account email:</c:when>
+                                    <c:otherwise>Remplir l'e-mail d'un compte de démonstration :</c:otherwise>
+                                </c:choose>
+                            </p>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" data-demo-email="gestionnaire+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">GESTIONNAIRE</button>
+                                <button type="button" data-demo-email="agent+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">AGENT_VISITE</button>
+                                <button type="button" data-demo-email="technicien+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">TECHNICIEN</button>
+                                <button type="button" data-demo-email="proprietaire+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">PROPRIETAIRE</button>
+                                <button type="button" data-demo-email="comptable+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">COMPTABLE</button>
+                                <button type="button" data-demo-email="locataire+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">LOCATAIRE</button>
+                            </div>
+                            <p id="ig-demo-fill-status" class="mt-2 text-xs text-ink-muted min-h-[1rem]"></p>
+                        </div>
                     </c:when>
                     <c:otherwise>
                         <div role="alert" class="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
