@@ -10,7 +10,7 @@ import java.time.Duration;
 /** Retrieves identity only from the authenticated Clerk Backend API, never browser fields. */
 public class ClerkProfileClient {
     public record Profile(String subject, String email, String firstName, String lastName) {}
-    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static final ObjectMapper JSON = new ObjectMapper();
 
     public Profile fetch(String subject) {
@@ -18,18 +18,30 @@ public class ClerkProfileClient {
         if (secret == null || subject == null || !subject.matches("user_[A-Za-z0-9]{1,95}")) {
             throw new ProfileUnavailableException();
         }
-        try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.clerk.com/v1/users/" + subject))
-                    .header("Authorization", "Bearer " + secret).timeout(Duration.ofSeconds(5)).GET().build();
-            HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) throw new ProfileUnavailableException();
-            return parse(subject, JSON.readTree(response.body()));
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
-            throw new ProfileUnavailableException();
-        } catch (java.io.IOException ex) {
-            throw new ProfileUnavailableException();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.clerk.com/v1/users/" + subject))
+                .header("Authorization", "Bearer " + secret).timeout(Duration.ofSeconds(5)).GET().build();
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+                int status = response.statusCode();
+                if (status == 200) {
+                    return parse(subject, JSON.readTree(response.body()));
+                }
+                if (attempt == 0 && (status >= 500 || status == 429)) {
+                    continue;
+                }
+                throw new ProfileUnavailableException();
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new ProfileUnavailableException();
+            } catch (java.io.IOException ex) {
+                if (attempt == 0) {
+                    continue;
+                }
+                throw new ProfileUnavailableException();
+            }
         }
+        throw new ProfileUnavailableException();
     }
 
     static Profile parse(String subject, JsonNode data) {
