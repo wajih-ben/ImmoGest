@@ -165,50 +165,68 @@
 
         mount.innerHTML = "";
         mount.className = "ig-clerk-widget";
-        window.Clerk.mountSignIn(mount, {
-          forceRedirectUrl: redirectUrl,
-          signUpForceRedirectUrl: redirectUrl,
-          fallbackRedirectUrl: redirectUrl,
-          signUpFallbackRedirectUrl: redirectUrl,
-          appearance: {
-            variables: {
-              colorPrimary: "#963f2e",
-              colorText: "#252722",
-              colorTextSecondary: "#565a53",
-              colorBackground: "#faf9f6",
-              colorInputBackground: "#faf9f6",
-              colorInputText: "#252722",
-              colorDanger: "#be123c",
-              borderRadius: "0.625rem",
-              fontFamily: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif',
+
+        const ctxPath = document.body.dataset.contextPath || "/immogest";
+        const authPath = window.location.origin + (ctxPath.startsWith("/") ? ctxPath : "/" + ctxPath) + "/connexion";
+        const signInUrl = authPath;
+        const signUpUrl = authPath + "?mode=signup";
+        const isSignUpMode = new URLSearchParams(window.location.search).get("mode") === "signup";
+        const sharedAppearance = {
+          variables: {
+            colorPrimary: "#963f2e",
+            colorText: "#252722",
+            colorTextSecondary: "#565a53",
+            colorBackground: "#faf9f6",
+            colorInputBackground: "#faf9f6",
+            colorInputText: "#252722",
+            colorDanger: "#be123c",
+            borderRadius: "0.625rem",
+            fontFamily: '"Instrument Sans", ui-sans-serif, system-ui, sans-serif',
+          },
+          elements: {
+            rootBox: { width: "100%", maxWidth: "100%" },
+            cardBox: {
+              width: "100%",
+              maxWidth: "100%",
+              boxShadow: "none",
+              border: "none",
+              borderRadius: "0",
             },
-            elements: {
-              rootBox: { width: "100%", maxWidth: "100%" },
-              cardBox: {
-                width: "100%",
-                maxWidth: "100%",
-                boxShadow: "none",
-                border: "none",
-                borderRadius: "0",
-              },
-              header: { display: "none" },
-              card: {
-                width: "100%",
-                maxWidth: "100%",
-                boxShadow: "none",
-                border: "none",
-                backgroundColor: "transparent",
-              },
-              formButtonPrimary: {
-                backgroundColor: "#963f2e",
-                backgroundImage: "none",
-                minHeight: "48px",
-                fontWeight: "500",
-                boxShadow: "none",
-              },
+            header: { display: "none" },
+            card: {
+              width: "100%",
+              maxWidth: "100%",
+              boxShadow: "none",
+              border: "none",
+              backgroundColor: "transparent",
+            },
+            formButtonPrimary: {
+              backgroundColor: "#963f2e",
+              backgroundImage: "none",
+              minHeight: "48px",
+              fontWeight: "500",
+              boxShadow: "none",
             },
           },
-        });
+        };
+
+        if (isSignUpMode && typeof window.Clerk.mountSignUp === "function") {
+          window.Clerk.mountSignUp(mount, {
+            signInUrl: signInUrl,
+            forceRedirectUrl: redirectUrl,
+            fallbackRedirectUrl: redirectUrl,
+            appearance: sharedAppearance,
+          });
+        } else {
+          window.Clerk.mountSignIn(mount, {
+            signUpUrl: signUpUrl,
+            forceRedirectUrl: redirectUrl,
+            signUpForceRedirectUrl: redirectUrl,
+            fallbackRedirectUrl: redirectUrl,
+            signUpFallbackRedirectUrl: redirectUrl,
+            appearance: sharedAppearance,
+          });
+        }
       })
       .catch(function () {
         showLoadError(mount);
