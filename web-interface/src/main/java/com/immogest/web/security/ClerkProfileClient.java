@@ -41,7 +41,13 @@ public class ClerkProfileClient {
                     && "verified".equals(email.path("verification").path("status").asText())) {
                 String address = email.path("email_address").asText().trim();
                 if (address.isBlank() || address.length() > 150 || !address.contains("@")) break;
-                return new Profile(subject, address, data.path("first_name").asText(""), data.path("last_name").asText(""));
+                String firstName = data.path("first_name").asText("").trim();
+                String lastName = data.path("last_name").asText("").trim();
+                if (firstName.isBlank() && lastName.isBlank()) {
+                    String username = data.path("username").asText("").trim();
+                    firstName = !username.isBlank() ? username : address.substring(0, address.indexOf('@'));
+                }
+                return new Profile(subject, address, firstName, lastName);
             }
         }
         throw new ProfileUnavailableException();

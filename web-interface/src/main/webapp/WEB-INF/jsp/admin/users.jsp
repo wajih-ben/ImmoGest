@@ -108,10 +108,27 @@
                                     <tr class="hover:bg-raised">
                                         <td class="px-4 py-3">
                                             <div class="font-medium text-ink">
-                                                <c:out value="${u.prenom()}" /> <c:out value="${u.nom()}" />
+                                                <c:choose>
+                                                    <c:when test="${not empty u.prenom() or not empty u.nom()}">
+                                                        <c:out value="${u.prenom()}" /> <c:out value="${u.nom()}" />
+                                                    </c:when>
+                                                    <c:when test="${not empty u.email()}">
+                                                        <c:out value="${fn:substringBefore(u.email(), '@')}" />
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <c:out value="${u.login()}" />
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </div>
                                             <div class="text-xs text-ink-muted">
-                                                <c:out value="${u.login()}" /> &middot; <c:out value="${u.email()}" />
+                                                <c:choose>
+                                                    <c:when test="${not empty u.login() and not fn:startsWith(u.login(), 'user_') and u.login() != u.email()}">
+                                                        <c:out value="${u.login()}" /> &middot; <c:out value="${u.email()}" />
+                                                    </c:when>
+                                                    <c:otherwise>
+                                                        <c:out value="${u.email()}" />
+                                                    </c:otherwise>
+                                                </c:choose>
                                             </div>
                                         </td>
                                         <td class="px-4 py-3 text-xs font-mono text-ink-secondary" title="${fn:escapeXml(u.clerkId())}">
