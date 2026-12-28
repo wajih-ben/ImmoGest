@@ -1,0 +1,21 @@
+flowchart LR
+    Browser["Navigateur Web\n(Tailwind CSS + Chart.js + ClerkJS)"] -->|"HTTP / WebSocket"| E2["E2 : WildFly\n(web-interface.war)"]
+    E2 -->|"EJB / JPA"| E1["E1 : Cœur Métier\n(core-business.jar)"]
+    E1 -->|"SQL / JDBC"| PG1[("PostgreSQL Neon\nimmogest_core")]
+
+    E2 -->|"REST + Bearer JWT + X-Correlation-Id"| GW["E3 : API Gateway\n(Spring Cloud Gateway :8091)"]
+    GW <-->|"Service Discovery"| Eureka["Eureka Server\n(:8761)"]
+    GW --> Maint["maintenance-service\n(:8081)"]
+    GW --> Incid["incident-service\n(:8082)"]
+    GW --> Rent["rent-service\n(:8083)"]
+
+    Maint & Incid & Rent -->|"SQL / JPA"| PG2[("PostgreSQL Neon\nimmogest_ms")]
+    Rent -->|"SOAP / WSDL (RM-03)"| SOAP["garantie-soap-service\n(:8085)"]
+
+    Maint & Incid & Rent -->|"Events AMQP"| RMQ["RabbitMQ\n(:5672 / :15672)"]
+    RMQ -->|"Consume"| Notif["notification-service\n(:8084)"]
+    Notif -->|"Documents JSON"| Mongo[("MongoDB Atlas\nnotifications & event_logs")]
+    Notif -->|"HTTPS REST"| Resend["Resend API\n(E-mails transactionnels)"]
+
+    Browser <-->|"OIDC / JWT RS256"| Clerk["Clerk Auth"]
+    E2 & GW -->|"JWKS / Backend API"| Clerk
