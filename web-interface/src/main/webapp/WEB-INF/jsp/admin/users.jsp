@@ -11,7 +11,7 @@
 
 <fmt:message key="admin.page.title" var="pageTitle" />
 <fmt:message key="admin.users.empty" var="emptyUsersTitle" />
-<fmt:message key="admin.users.new.clerk_id" var="lblClerkId" />
+<fmt:message key="admin.users.new.password" var="lblPassword" />
 <fmt:message key="admin.users.new.login" var="lblLogin" />
 <fmt:message key="admin.users.new.email" var="lblEmail" />
 <fmt:message key="admin.users.new.nom" var="lblNom" />
@@ -24,7 +24,7 @@
 <fmt:message key="admin.types.libelle" var="lblTypeLibelle" />
 <fmt:message key="admin.users.confirm_deactivate" var="confirmDeactivateMsg" />
 
-<c:if test="${not empty fieldErrors['clerkId']}"><fmt:message key="${fieldErrors['clerkId']}" var="errClerkId" /></c:if>
+<c:if test="${not empty fieldErrors['password']}"><fmt:message key="${fieldErrors['password']}" var="errPassword" /></c:if>
 <c:if test="${not empty fieldErrors['login']}"><fmt:message key="${fieldErrors['login']}" var="errLogin" /></c:if>
 <c:if test="${not empty fieldErrors['email']}"><fmt:message key="${fieldErrors['email']}" var="errEmail" /></c:if>
 <c:if test="${not empty fieldErrors['nom']}"><fmt:message key="${fieldErrors['nom']}" var="errNom" /></c:if>
@@ -201,8 +201,8 @@
                               value="${formValues['prenom']}" error="${errPrenom}" />
                     <ui:field id="new-user-nom" name="nom" label="${lblNom}" required="true"
                               value="${formValues['nom']}" error="${errNom}" />
-                    <ui:field id="new-user-clerk-id" name="clerkId" label="${lblClerkId}"
-                              value="${formValues['clerkId']}" error="${errClerkId}" />
+                    <ui:field id="new-user-password" name="password" type="password" label="${lblPassword}" required="true"
+                              value="" error="${errPassword}" />
                     <ui:field id="new-user-tel" name="telephone" label="${lblTelephone}"
                               value="${formValues['telephone']}" error="${errTelephone}" />
                     <div class="space-y-1.5">

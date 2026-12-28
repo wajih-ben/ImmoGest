@@ -135,20 +135,22 @@ public class AdminUsersServlet extends HttpServlet {
     private void handleCreateUser(HttpServletRequest request, HttpServletResponse response,
                                   CurrentUserView user, Map<String, String> values,
                                   Map<String, String> errors) throws ServletException, IOException {
-        String clerkId = capture(values, "clerkId", request.getParameter("clerkId"));
         String login = capture(values, "login", request.getParameter("login"));
         String email = capture(values, "email", request.getParameter("email"));
         String nom = capture(values, "nom", request.getParameter("nom"));
         String prenom = capture(values, "prenom", request.getParameter("prenom"));
+        String password = request.getParameter("password");
         String telephone = capture(values, "telephone", request.getParameter("telephone"));
         String role = capture(values, "role", request.getParameter("role"));
         String agenceRaw = capture(values, "agenceId", request.getParameter("agenceId"));
 
-        String validClerkId = FormInputs.optionalText("clerkId", clerkId, 100, errors);
         String validLogin = FormInputs.requiredText("login", login, 100, errors);
         String validEmail = FormInputs.email("email", email, true, errors);
         String validNom = FormInputs.requiredText("nom", nom, 100, errors);
         String validPrenom = FormInputs.requiredText("prenom", prenom, 100, errors);
+        if (password == null || password.length() < 8 || password.length() > 128) {
+            errors.put("password", "admin.error.password_min");
+        }
         String validTel = FormInputs.optionalText("telephone", telephone, 30, errors);
         Long agenceId = FormInputs.longId("agenceId", agenceRaw, false, errors);
 
@@ -164,10 +166,11 @@ public class AdminUsersServlet extends HttpServlet {
             return;
         }
 
-        AdminActionOutcome outcome = adminService.createUser(
+        AdminActionOutcome outcome = adminService.provisionUser(
                 user.subject(), user.role(),
-                new UserCreateRequest(validClerkId, validLogin, validEmail, validNom, validPrenom,
+                new UserCreateRequest(null, validLogin, validEmail, validNom, validPrenom,
                         validTel, validRole, agenceId),
+                password,
                 clientIp(request));
         FlashMessages.success(request,
                 outcome.clerkSynced() ? "admin.flash.user_created" : "admin.flash.user_created_local",
