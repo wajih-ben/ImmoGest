@@ -77,7 +77,7 @@ class ClerkJwtVerifierAndMechanismTest {
     }
 
     @Test
-    void rejectsTokenWhenRoleIsMissingOrUnknown() throws Exception {
+    void defaultsMissingRoleToLocataireAndRejectsUnknownRole() throws Exception {
         String missingRole = signJwt(
                 "{\"alg\":\"RS256\",\"kid\":\"" + KID + "\"}",
                 "{\"iss\":\"" + ISSUER + "\",\"sub\":\"user_loc99\",\"exp\":" + (NOW.getEpochSecond() + 300) + "}",
@@ -89,7 +89,9 @@ class ClerkJwtVerifierAndMechanismTest {
                 keyPair.getPrivate()
         );
 
-        assertTrue(verifier.verify(missingRole).isEmpty());
+        Optional<ClerkJwtVerifier.VerifiedToken> missingResult = verifier.verify(missingRole);
+        assertTrue(missingResult.isPresent());
+        assertEquals(Role.LOCATAIRE, missingResult.get().role());
         assertTrue(verifier.verify(unknownRole).isEmpty());
     }
 

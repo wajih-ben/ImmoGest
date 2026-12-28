@@ -134,9 +134,16 @@ public class ClerkJwtVerifier {
         }
 
         String rawRole = extractRawRole(claims);
-        Optional<String> normalizedRole = Role.normalize(rawRole);
-        if (normalizedRole.isEmpty()) {
-            return Optional.empty();
+        String resolvedRole;
+        if (rawRole == null || rawRole.isBlank()) {
+            // Self-registered Clerk users start without public_metadata.role and default to LOCATAIRE.
+            resolvedRole = Role.LOCATAIRE;
+        } else {
+            Optional<String> normalizedRole = Role.normalize(rawRole);
+            if (normalizedRole.isEmpty()) {
+                return Optional.empty();
+            }
+            resolvedRole = normalizedRole.get();
         }
 
         String email = textOrNull(claims.get("email"));
@@ -147,7 +154,7 @@ public class ClerkJwtVerifier {
             String combined = (first + " " + last).trim();
             name = combined.isBlank() ? (email != null ? email : subject) : combined;
         }
-        return Optional.of(new VerifiedToken(subject, normalizedRole.get(), email, name));
+        return Optional.of(new VerifiedToken(subject, resolvedRole, email, name));
     }
 
     private static String extractRawRole(JsonNode claims) {
