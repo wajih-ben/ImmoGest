@@ -69,6 +69,9 @@
                                 <a href="${ctx}/gestion/candidatures/forcage" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                                     <fmt:message key="nav.override" />
                                 </a>
+                                <a href="${ctx}/gestion/delegations" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
+                                    <fmt:message key="nav.delegations" />
+                                </a>
                                 <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                                     <fmt:message key="nav.dashboard" />
                                 </a>
@@ -107,6 +110,9 @@
                             <c:when test="${currentUser.role() == 'ADMIN'}">
                                 <a href="${ctx}/admin/utilisateurs" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                                     <fmt:message key="nav.admin" />
+                                </a>
+                                <a href="${ctx}/admin/delegations" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
+                                    <fmt:message key="nav.delegations" />
                                 </a>
                                 <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                                     <fmt:message key="nav.dashboard" />
@@ -191,6 +197,12 @@
                         <a href="${ctx}/gestion/candidatures/forcage" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.override" />
                         </a>
+                        <a href="${ctx}/gestion/delegations" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.delegations" />
+                        </a>
+                        <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.dashboard" />
+                        </a>
                     </c:if>
                     <c:if test="${currentUser.role() == 'AGENT_VISITE'}">
                         <a href="${ctx}/agent/visites" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
@@ -211,15 +223,24 @@
                         <a href="${ctx}/proprietaire/biens" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.owner_portal" />
                         </a>
+                        <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.dashboard" />
+                        </a>
                     </c:if>
                     <c:if test="${currentUser.role() == 'COMPTABLE'}">
                         <a href="${ctx}/comptable/loyers" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.accounting" />
                         </a>
+                        <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.dashboard" />
+                        </a>
                     </c:if>
                     <c:if test="${currentUser.role() == 'ADMIN'}">
                         <a href="${ctx}/admin/utilisateurs" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.admin" />
+                        </a>
+                        <a href="${ctx}/admin/delegations" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.delegations" />
                         </a>
                         <a href="${ctx}/dashboard" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.dashboard" />

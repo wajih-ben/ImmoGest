@@ -3,6 +3,7 @@
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<c:set var="delegationAction" value="${ctx}${not empty requestScope['jakarta.servlet.forward.servlet_path'] ? requestScope['jakarta.servlet.forward.servlet_path'] : '/gestion/delegations'}" />
 
 <ui:layout title="Délégations de portefeuille (F-35)" page="gestion">
     <section class="space-y-6">
@@ -15,7 +16,7 @@
             </p>
         </div>
 
-        <form method="post" action="${ctx}${pageContext.request.servletPath}"
+        <form method="post" action="${delegationAction}"
               class="rounded-xl border border-border bg-surface p-5 space-y-4">
             <input type="hidden" name="_csrf" value="${csrfToken}" />
             <input type="hidden" name="action" value="create" />
@@ -26,7 +27,15 @@
                     <select id="sourceId" name="sourceId" required class="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm">
                         <c:forEach var="mgr" items="${managers}">
                             <option value="${mgr.id}">
-                                <c:out value="${mgr.prenom} ${mgr.nom} (${mgr.login})" />
+                                <c:choose>
+                                    <c:when test="${not empty mgr.prenom or not empty mgr.nom}">
+                                        <c:out value="${mgr.prenom} ${mgr.nom}" />
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:out value="${mgr.email}" />
+                                    </c:otherwise>
+                                </c:choose>
+                                (<c:out value="${mgr.email}" />)
                             </option>
                         </c:forEach>
                     </select>
@@ -37,7 +46,15 @@
                     <select id="targetId" name="targetId" required class="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm">
                         <c:forEach var="mgr" items="${managers}">
                             <option value="${mgr.id}">
-                                <c:out value="${mgr.prenom} ${mgr.nom} (${mgr.login})" />
+                                <c:choose>
+                                    <c:when test="${not empty mgr.prenom or not empty mgr.nom}">
+                                        <c:out value="${mgr.prenom} ${mgr.nom}" />
+                                    </c:when>
+                                    <c:otherwise>
+                                        <c:out value="${mgr.email}" />
+                                    </c:otherwise>
+                                </c:choose>
+                                (<c:out value="${mgr.email}" />)
                             </option>
                         </c:forEach>
                     </select>
@@ -86,21 +103,21 @@
                 <tbody class="divide-y divide-border">
                     <c:forEach var="d" items="${delegations}">
                         <tr>
-                            <td class="px-4 py-3"><c:out value="${d.gestionnaireSourceNom}" /></td>
-                            <td class="px-4 py-3"><c:out value="${d.gestionnaireCibleNom}" /></td>
-                            <td class="px-4 py-3"><c:out value="${d.dateDebut}" /> → <c:out value="${d.dateFin}" /></td>
-                            <td class="px-4 py-3"><c:out value="${empty d.motif ? '-' : d.motif}" /></td>
+                            <td class="px-4 py-3"><c:out value="${d.gestionnaireSourceNom()}" /></td>
+                            <td class="px-4 py-3"><c:out value="${d.gestionnaireCibleNom()}" /></td>
+                            <td class="px-4 py-3"><c:out value="${d.dateDebut()}" /> → <c:out value="${d.dateFin()}" /></td>
+                            <td class="px-4 py-3"><c:out value="${empty d.motif() ? '-' : d.motif()}" /></td>
                             <td class="px-4 py-3">
-                                <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${d.active ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-700'}">
-                                    ${d.active ? 'ACTIVE' : 'RÉVOQUÉE'}
+                                <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${d.active() ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-100 text-zinc-700'}">
+                                    ${d.active() ? 'ACTIVE' : 'RÉVOQUÉE'}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <c:if test="${d.active}">
-                                    <form method="post" action="${ctx}${pageContext.request.servletPath}" class="inline">
+                                <c:if test="${d.active()}">
+                                    <form method="post" action="${delegationAction}" class="inline">
                                         <input type="hidden" name="_csrf" value="${csrfToken}" />
                                         <input type="hidden" name="action" value="revoke" />
-                                        <input type="hidden" name="delegationId" value="${d.id}" />
+                                        <input type="hidden" name="delegationId" value="${d.id()}" />
                                         <button type="submit" class="text-xs font-medium text-red-600 hover:underline">
                                             Révoquer
                                         </button>

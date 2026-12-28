@@ -4,6 +4,10 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
+<c:set var="activeLocale" value="${not empty sessionScope['immogest.locale'] ? sessionScope['immogest.locale'] : 'fr'}" />
+<fmt:setLocale value="${activeLocale}" />
+<fmt:setBundle basename="i18n.messages" />
+
 <div data-inspection-lines-container class="space-y-3">
     <div class="flex items-center justify-between">
         <h3 class="text-sm font-medium text-ink"><fmt:message key="inspection.lines.heading" /></h3>

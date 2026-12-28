@@ -65,11 +65,12 @@
                         <div id="ig-demo-role-fill" class="mt-5 border-t border-line pt-4">
                             <p class="text-xs font-medium text-ink-secondary mb-2">
                                 <c:choose>
-                                    <c:when test="${activeLocale == 'en'}">Quick-fill demo account email:</c:when>
-                                    <c:otherwise>Remplir l'e-mail d'un compte de démonstration :</c:otherwise>
+                                    <c:when test="${activeLocale == 'en'}">Test accounts only (dev environment) — quick-fill email:</c:when>
+                                    <c:otherwise>Comptes de test uniquement (environnement dev) — remplir l'e-mail :</c:otherwise>
                                 </c:choose>
                             </p>
                             <div class="flex flex-wrap gap-1.5">
+                                <button type="button" data-demo-email="admin+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">ADMIN</button>
                                 <button type="button" data-demo-email="gestionnaire+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">GESTIONNAIRE</button>
                                 <button type="button" data-demo-email="agent+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">AGENT_VISITE</button>
                                 <button type="button" data-demo-email="technicien+clerk_test@example.com" class="rounded-lg border border-line bg-raised px-2.5 py-1 text-xs font-medium text-ink hover:border-ink-secondary transition-colors">TECHNICIEN</button>

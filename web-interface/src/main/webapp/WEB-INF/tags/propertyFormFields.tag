@@ -7,6 +7,10 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 
+<c:set var="activeLocale" value="${not empty sessionScope['immogest.locale'] ? sessionScope['immogest.locale'] : 'fr'}" />
+<fmt:setLocale value="${activeLocale}" />
+<fmt:setBundle basename="i18n.messages" />
+
 <fmt:message key="property.field.reference" var="lblReference" />
 <fmt:message key="property.field.residence_id" var="lblResidenceId" />
 <fmt:message key="property.field.rue" var="lblRue" />
