@@ -3,6 +3,8 @@ package com.immogest.web.servlet;
 import com.immogest.core.dto.BienSearchRequest;
 import com.immogest.core.dto.BienSearchResultDto;
 import com.immogest.core.ejb.BienSearchService;
+import com.immogest.web.ai.NaturalLanguageSearchAiService;
+import com.immogest.web.ai.NaturalLanguageSearchAiService.ParsedSearchFilters;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
@@ -36,11 +38,19 @@ public class BienSearchServlet extends HttpServlet {
     @EJB
     private BienSearchService searchService;
 
+    private final NaturalLanguageSearchAiService nlSearchService;
+
     public BienSearchServlet() {
+        this.nlSearchService = new NaturalLanguageSearchAiService();
     }
 
     public BienSearchServlet(BienSearchService searchService) {
+        this(searchService, new NaturalLanguageSearchAiService());
+    }
+
+    public BienSearchServlet(BienSearchService searchService, NaturalLanguageSearchAiService nlSearchService) {
         this.searchService = searchService;
+        this.nlSearchService = nlSearchService;
     }
 
     @Override
@@ -48,6 +58,7 @@ public class BienSearchServlet extends HttpServlet {
             throws ServletException, IOException {
         FlashMessages.consume(request);
 
+        String aiQuery = trimToNull(request.getParameter("q"));
         String ville = trimToNull(request.getParameter("ville"));
         String quartier = trimToNull(request.getParameter("quartier"));
         String type = trimToNull(request.getParameter("type"));
@@ -57,6 +68,19 @@ public class BienSearchServlet extends HttpServlet {
         String loyerMaxRaw = trimToNull(request.getParameter("loyerMax"));
         String pageRaw = trimToNull(request.getParameter("page"));
         String pageSizeRaw = trimToNull(request.getParameter("pageSize"));
+
+        if (aiQuery != null && nlSearchService != null) {
+            ParsedSearchFilters parsed = nlSearchService.parse(aiQuery);
+            if (ville == null) ville = parsed.ville();
+            if (quartier == null) quartier = parsed.quartier();
+            if (type == null) type = parsed.codeType();
+            if (surfaceMinRaw == null && parsed.surfaceMin() != null) surfaceMinRaw = parsed.surfaceMin().toPlainString();
+            if (surfaceMaxRaw == null && parsed.surfaceMax() != null) surfaceMaxRaw = parsed.surfaceMax().toPlainString();
+            if (loyerMinRaw == null && parsed.loyerMin() != null) loyerMinRaw = parsed.loyerMin().toPlainString();
+            if (loyerMaxRaw == null && parsed.loyerMax() != null) loyerMaxRaw = parsed.loyerMax().toPlainString();
+            request.setAttribute("aiQuery", aiQuery);
+            request.setAttribute("aiSource", parsed.source());
+        }
 
         Map<String, String> formValues = new LinkedHashMap<>();
         formValues.put("ville", safeEcho(ville));

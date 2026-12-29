@@ -60,6 +60,8 @@
 
             <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" />
 
+            <ui:propertyAiAssist endpoint="${ctx}/gestion/biens/ai-assist" rentInputId="prop-loyer" />
+
             <div class="flex flex-wrap items-center gap-3 pt-2">
                 <button type="submit"
                         class="ig-btn-primary">

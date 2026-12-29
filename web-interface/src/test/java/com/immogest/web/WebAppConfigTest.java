@@ -2,11 +2,18 @@ package com.immogest.web;
 
 import com.immogest.web.config.WebAppConfig;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class WebAppConfigTest {
 
@@ -34,5 +41,24 @@ class WebAppConfigTest {
 
         assertEquals("pk_test_custom", config.clerkPublishableKey());
         assertEquals("https://custom.clerk.accounts.dev", config.clerkIssuerUrl());
+    }
+
+    @Test
+    void dotEnvLookupPrioritizesEnvLocalAndFiltersPlaceholder(@TempDir Path tempDir) throws Exception {
+        Path envBase = tempDir.resolve(".env");
+        Path envLocal = tempDir.resolve(".env.local");
+        Files.writeString(envBase, "OPENAI_API_KEY=sk-proj-CHANGE_ME\n", StandardCharsets.UTF_8);
+        Files.writeString(envLocal, "# comment\nOPENAI_API_KEY=\"sk-local-demo-key\"\n", StandardCharsets.UTF_8);
+
+        String resolved = WebAppConfig.lookupDotEnv("OPENAI_API_KEY", List.of(envLocal, envBase));
+        assertEquals("sk-local-demo-key", resolved);
+
+        WebAppConfig placeholderCfg = new WebAppConfig(Map.of("OPENAI_API_KEY", "sk-proj-CHANGE_ME")::get);
+        assertFalse(placeholderCfg.isOpenAiConfigured());
+        assertNull(placeholderCfg.openAiApiKey());
+
+        WebAppConfig validCfg = new WebAppConfig(Map.of("OPENAI_API_KEY", resolved)::get);
+        assertTrue(validCfg.isOpenAiConfigured());
+        assertEquals("sk-local-demo-key", validCfg.openAiApiKey());
     }
 }

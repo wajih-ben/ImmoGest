@@ -111,6 +111,7 @@
                         <ui:field id="edit-loyer" name="loyerBase" label="${lblLoyer}" value="${formValues['loyerBase']}" required="true" error="${errLoyer}" />
                         <ui:field id="edit-charges" name="charges" label="${lblCharges}" value="${formValues['charges']}" required="true" error="${errCharges}" />
                     </div>
+                    <ui:propertyAiAssist endpoint="${ctx}/gestion/biens/ai-assist" rentInputId="edit-loyer" propertyType="${bien.type()}" />
                     <button type="submit"
                             class="ig-btn-primary">
                         <fmt:message key="property.detail.edit_submit" />

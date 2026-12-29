@@ -65,6 +65,28 @@
             </form>
             </aside>
             <div class="ig-catalog-results" tabindex="0" role="region" aria-label="${resultsRegionLabel}">
+                <form method="get" action="${ctx}/biens" class="mb-5 rounded-xl border border-line bg-card p-3.5 shadow-xs">
+                    <label for="ai-search-q" class="block text-xs font-medium text-ink-secondary mb-1.5">
+                        <fmt:message key="biens.ai.heading" />
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <fmt:message key="biens.ai.placeholder" var="aiPlaceholder" />
+                        <input id="ai-search-q" type="search" name="q" value="${fn:escapeXml(aiQuery)}"
+                               maxlength="300" placeholder="${fn:escapeXml(aiPlaceholder)}"
+                               class="flex-1 rounded-lg border border-line bg-paper px-3 py-2 text-sm text-ink focus:border-accent" />
+                        <button type="submit" class="ig-btn-primary shrink-0">
+                            <fmt:message key="biens.ai.submit" />
+                        </button>
+                    </div>
+                    <c:if test="${not empty aiSource}">
+                        <p class="mt-2 text-xs text-ink-secondary">
+                            <c:choose>
+                                <c:when test="${aiSource == 'openai'}"><fmt:message key="biens.ai.badge_openai" /></c:when>
+                                <c:otherwise><fmt:message key="biens.ai.badge_fallback" /></c:otherwise>
+                            </c:choose>
+                        </p>
+                    </c:if>
+                </form>
                 <div class="ig-results-toolbar">
                     <p><fmt:message key="biens.results.count"><fmt:param value="${searchResult.total()}" /></fmt:message></p>
                     <div class="ig-page-size"><label for="filter-page-size"><fmt:message key="biens.filter.page_size" /></label>

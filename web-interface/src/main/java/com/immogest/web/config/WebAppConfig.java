@@ -1,5 +1,10 @@
 package com.immogest.web.config;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -14,6 +19,8 @@ public final class WebAppConfig {
             "pk_test_Z2xvd2luZy1sZW11ci03ODg1LmNsZXJrLmFjY291bnRzLmRldiQ";
     static final String DEFAULT_CLERK_ISSUER_URL =
             "https://glowing-lemur-7885.clerk.accounts.dev";
+    static final String DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
+    static final String DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
     private final Function<String, String> lookup;
 
@@ -31,7 +38,53 @@ public final class WebAppConfig {
             return sys.trim();
         }
         String env = System.getenv(key);
-        return env != null && !env.isBlank() ? env.trim() : null;
+        if (env != null && !env.isBlank()) {
+            return env.trim();
+        }
+        return lookupDotEnv(key, List.of(
+                Path.of(".env.local"),
+                Path.of(".env"),
+                Path.of("..", ".env.local"),
+                Path.of("..", ".env")
+        ));
+    }
+
+    public static String lookupDotEnv(String key, List<Path> candidateFiles) {
+        if (key == null || key.isBlank() || candidateFiles == null) {
+            return null;
+        }
+        for (Path path : candidateFiles) {
+            if (path == null || !Files.isRegularFile(path)) {
+                continue;
+            }
+            try {
+                for (String rawLine : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+                    String line = rawLine.trim();
+                    if (!line.isEmpty() && line.charAt(0) == '\uFEFF') {
+                        line = line.substring(1).trim();
+                    }
+                    if (line.isEmpty() || line.startsWith("#") || !line.contains("=")) {
+                        continue;
+                    }
+                    int eq = line.indexOf('=');
+                    String k = line.substring(0, eq).trim();
+                    if (!key.equals(k)) {
+                        continue;
+                    }
+                    String v = line.substring(eq + 1).trim();
+                    if ((v.startsWith("\"") && v.endsWith("\"") && v.length() >= 2)
+                            || (v.startsWith("'") && v.endsWith("'") && v.length() >= 2)) {
+                        v = v.substring(1, v.length() - 1).trim();
+                    }
+                    if (!v.isBlank()) {
+                        return v;
+                    }
+                }
+            } catch (IOException ignored) {
+                // Ignore unreadable env files and continue fallback chain
+            }
+        }
+        return null;
     }
 
     public String clerkPublishableKey() {
@@ -87,5 +140,34 @@ public final class WebAppConfig {
         }
         int slashAfterHost = issuer.indexOf('/', "https://".length());
         return slashAfterHost > 0 ? issuer.substring(0, slashAfterHost) : issuer;
+    }
+
+    /**
+     * Server-side only OpenAI API key for optional AI features.
+     * Never expose to ServletContext, JSP views, or browser scripts.
+     */
+    public String openAiApiKey() {
+        String key = lookup.apply("OPENAI_API_KEY");
+        if (key == null || key.isBlank() || key.contains("CHANGE_ME")) {
+            return null;
+        }
+        return key;
+    }
+
+    public boolean isOpenAiConfigured() {
+        return openAiApiKey() != null;
+    }
+
+    public String openAiBaseUrl() {
+        String url = lookup.apply("OPENAI_BASE_URL");
+        if (url == null) {
+            return DEFAULT_OPENAI_BASE_URL;
+        }
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    public String openAiModel() {
+        String model = lookup.apply("OPENAI_MODEL");
+        return model != null ? model : DEFAULT_OPENAI_MODEL;
     }
 }

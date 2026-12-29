@@ -218,4 +218,107 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateRemoveButtons();
   });
+
+  document.querySelectorAll("[data-ai-assist-panel]").forEach((panel) => {
+    const form = panel.closest("form");
+    const generateBtn = panel.querySelector("[data-ai-generate-btn]");
+    const resultBox = panel.querySelector("[data-ai-result]");
+    const errorEl = panel.querySelector("[data-ai-error]");
+    const rentValueEl = panel.querySelector("[data-ai-rent-value]");
+    const rentRangeEl = panel.querySelector("[data-ai-rent-range]");
+    const sourceBadgeEl = panel.querySelector("[data-ai-source-badge]");
+    const rationaleEl = panel.querySelector("[data-ai-rationale]");
+    const applyBtn = panel.querySelector("[data-ai-apply-rent]");
+    const descFrEl = panel.querySelector("#ai-desc-fr");
+    const descEnEl = panel.querySelector("#ai-desc-en");
+    if (!form || !generateBtn) {
+      return;
+    }
+
+    const originalLabel = generateBtn.textContent;
+    let lastEstimatedRent = "";
+
+    const fieldVal = (name) => {
+      const el = form.querySelector(`[name="${name}"]`);
+      if (!el || el.disabled) return "";
+      if (el.type === "checkbox") return el.checked ? "true" : "false";
+      return (el.value || "").trim();
+    };
+
+    generateBtn.addEventListener("click", async () => {
+      errorEl.classList.add("hidden");
+      errorEl.textContent = "";
+      generateBtn.disabled = true;
+      generateBtn.textContent = panel.dataset.aiMsgLoading || "...";
+
+      const params = new URLSearchParams();
+      const csrfToken = fieldVal("_csrf");
+      if (csrfToken) params.set("_csrf", csrfToken);
+      const typeVal = fieldVal("type") || panel.dataset.aiDefaultType || "APPARTEMENT";
+      params.set("type", typeVal);
+      ["ville", "quartier", "rue", "surface", "nbPieces", "charges", "etage",
+       "ascenseur", "balcon", "surfaceJardin", "garage", "activiteAutorisee", "vitrine"]
+        .forEach((name) => {
+          const val = fieldVal(name);
+          if (val !== "") params.set(name, val);
+        });
+
+      try {
+        const res = await fetch(panel.dataset.aiEndpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+            "Accept": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: params.toString()
+        });
+        if (!res.ok) {
+          throw new Error("HTTP " + res.status);
+        }
+        const data = await res.json();
+        lastEstimatedRent = data.estimatedRentMad != null ? String(data.estimatedRentMad) : "";
+        rentValueEl.textContent = lastEstimatedRent ? `${lastEstimatedRent} MAD` : "-";
+        rentRangeEl.textContent = (data.rentMinMad != null && data.rentMaxMad != null)
+          ? `(${data.rentMinMad} – ${data.rentMaxMad} MAD)` : "";
+        sourceBadgeEl.textContent = data.source === "openai"
+          ? (panel.dataset.aiMsgOpenai || "OpenAI")
+          : (panel.dataset.aiMsgFallback || "Local");
+        rationaleEl.textContent = data.rationale || "";
+        if (descFrEl) descFrEl.value = data.descriptionFr || "";
+        if (descEnEl) descEnEl.value = data.descriptionEn || "";
+        resultBox.classList.remove("hidden");
+      } catch (_err) {
+        errorEl.textContent = panel.dataset.aiMsgError || "Error";
+        errorEl.classList.remove("hidden");
+      } finally {
+        generateBtn.disabled = false;
+        generateBtn.textContent = originalLabel;
+      }
+    });
+
+    if (applyBtn) {
+      applyBtn.addEventListener("click", () => {
+        const target = document.getElementById(panel.dataset.aiRentInput);
+        if (target && lastEstimatedRent) {
+          target.value = lastEstimatedRent;
+          target.focus();
+        }
+      });
+    }
+
+    panel.querySelectorAll("[data-ai-copy-target]").forEach((btn) => {
+      const origCopy = btn.textContent;
+      btn.addEventListener("click", async () => {
+        const target = panel.querySelector("#" + btn.dataset.aiCopyTarget);
+        if (!target || !target.value || !navigator.clipboard) return;
+        try {
+          await navigator.clipboard.writeText(target.value);
+          btn.textContent = panel.dataset.aiMsgCopied || "Copied";
+          setTimeout(() => { btn.textContent = origCopy; }, 1500);
+        } catch (_ignored) {}
+      });
+    });
+  });
 });
