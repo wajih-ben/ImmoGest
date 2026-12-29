@@ -59,7 +59,7 @@ public class PortfolioDelegationServlet extends HttpServlet {
             if ("revoke".equalsIgnoreCase(action)) {
                 long delegationId = parseRequiredLong(request.getParameter("delegationId"));
                 delegationService.revokeDelegation(delegationId);
-                FlashMessages.success(request, "delegation.revoked", "Delegation #" + delegationId + " revoquee");
+                FlashMessages.success(request, "delegation.revoked", null);
             } else {
                 long sourceId = parseRequiredLong(request.getParameter("sourceId"));
                 long targetId = parseRequiredLong(request.getParameter("targetId"));
@@ -69,8 +69,7 @@ public class PortfolioDelegationServlet extends HttpServlet {
 
                 DelegationDto created = delegationService.createDelegation(
                         sourceId, targetId, dateDebut, dateFin, motif);
-                FlashMessages.success(request, "delegation.created",
-                        "Delegation #" + created.id() + " activee");
+                FlashMessages.success(request, "delegation.created", null);
             }
             response.sendRedirect(redirectTarget);
         } catch (RuntimeException ex) {

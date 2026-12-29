@@ -170,7 +170,8 @@ public class OwnerPortalService {
 
     private static LocalDate toLocalDate(Object v) {
         if (v instanceof LocalDate ld) return ld;
-        if (v instanceof Date d) return d.toLocalDate();
+        if (v instanceof java.sql.Date d) return d.toLocalDate();
+        if (v instanceof java.util.Date d) return d.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
         return null;
     }
 }

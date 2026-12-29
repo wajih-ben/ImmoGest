@@ -112,7 +112,8 @@
                     <c:forEach var="bien" items="${searchResult.items()}" varStatus="item">
                         <c:set var="propertyKind" value="${fn:toUpperCase(bien.typeCode())}" />
                         <li>
-                            <article class="ig-property" aria-labelledby="property-title-${item.index}">
+                            <a href="${ctx}/biens/${bien.id()}" class="ig-property-card-link">
+                                <article class="ig-property" aria-labelledby="property-title-${item.index}">
                                 <div class="ig-property-top">
                                     <p class="ig-property-reference"><c:out value="${bien.reference()}" /></p>
                                     <p class="ig-property-status"><span aria-hidden="true"></span><c:out value="${statusAvailable}" /></p>
@@ -150,6 +151,7 @@
                                     </dl>
                                 </div>
                             </article>
+                            </a>
                         </li>
                     </c:forEach>
                 </ol>

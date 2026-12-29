@@ -80,6 +80,12 @@ class ActiveAccountFilterTest {
         HttpServletRequest login = request("/immogest/connexion", "user_off");
         filter.doFilter(login, res, chain);
         verify(chain).doFilter(login, res);
+        HttpServletRequest catalog = request("/immogest/biens", "user_off");
+        filter.doFilter(catalog, res, chain);
+        verify(chain).doFilter(catalog, res);
+        HttpServletRequest detail = request("/immogest/biens/42", "user_off");
+        filter.doFilter(detail, res, chain);
+        verify(chain).doFilter(detail, res);
         verify(profiles, never()).lookupAccount(anyString());
     }
 

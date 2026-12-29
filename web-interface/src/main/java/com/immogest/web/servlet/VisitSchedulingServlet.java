@@ -6,6 +6,7 @@ import com.immogest.core.dto.VisitSlotDto;
 import com.immogest.core.ejb.VisitSchedulingService;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -38,6 +39,9 @@ public class VisitSchedulingServlet extends HttpServlet {
     @EJB
     private VisitSchedulingService visitService;
 
+    @EJB
+    private UiReferenceService references;
+
     public VisitSchedulingServlet() {
     }
 
@@ -63,6 +67,7 @@ public class VisitSchedulingServlet extends HttpServlet {
             request.setAttribute("dailyCount", 0L);
             request.setAttribute("dailyLimit", DAILY_VISIT_LIMIT);
             request.setAttribute("formValues", defaultCreateValues(LocalDate.now()));
+            loadChoices(request);
             request.getRequestDispatcher(VIEW_PLANNING).forward(request, response);
             return;
         }
@@ -131,7 +136,7 @@ public class VisitSchedulingServlet extends HttpServlet {
             LocalDateTime start = LocalDateTime.of(day, startTime);
             LocalDateTime end = LocalDateTime.of(day, endTime);
             VisitDto created = visitService.schedule(new VisitCreateRequest(bienId, candidatId, start, end));
-            FlashMessages.success(request, "visit.flash.created", "#" + created.id());
+            FlashMessages.success(request, "visit.flash.created", null);
             response.sendRedirect(request.getContextPath() + "/agent/visites?day=" + day);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, viewDay, values, errors, ex.getMessage());
@@ -158,7 +163,7 @@ public class VisitSchedulingServlet extends HttpServlet {
 
         try {
             visitService.reschedule(visitId, LocalDateTime.of(day, startTime), LocalDateTime.of(day, endTime));
-            FlashMessages.success(request, "visit.flash.rescheduled", "#" + visitId);
+            FlashMessages.success(request, "visit.flash.rescheduled", null);
             response.sendRedirect(request.getContextPath() + "/agent/visites?day=" + day);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, viewDay, defaultCreateValues(viewDay), errors, ex.getMessage());
@@ -172,7 +177,7 @@ public class VisitSchedulingServlet extends HttpServlet {
         LocalDate viewDay = parseDayOrToday(request.getParameter("day"), new LinkedHashMap<>());
         try {
             visitService.cancel(visitId);
-            FlashMessages.success(request, "visit.flash.cancelled", "#" + visitId);
+            FlashMessages.success(request, "visit.flash.cancelled", null);
             response.sendRedirect(request.getContextPath() + "/agent/visites?day=" + viewDay);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, viewDay, defaultCreateValues(viewDay), Map.of(), ex.getMessage());
@@ -193,7 +198,7 @@ public class VisitSchedulingServlet extends HttpServlet {
 
         try {
             visitService.complete(visitId, report);
-            FlashMessages.success(request, "visit.flash.completed", "#" + visitId);
+            FlashMessages.success(request, "visit.flash.completed", null);
             response.sendRedirect(request.getContextPath() + "/agent/visites?day=" + viewDay);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, viewDay, defaultCreateValues(viewDay), errors, ex.getMessage());
@@ -209,11 +214,30 @@ public class VisitSchedulingServlet extends HttpServlet {
         request.setAttribute("visits", visits);
         request.setAttribute("dailyCount", activeCount);
         request.setAttribute("dailyLimit", DAILY_VISIT_LIMIT);
+        loadChoices(request);
         if (propertyFilterId != null) {
             List<VisitSlotDto> slots = visitService.propertySchedule(propertyFilterId, day);
             request.setAttribute("propertyBienId", propertyFilterId.toString());
+            if (references != null) {
+                request.setAttribute("propertyFilterLabel", references.properties().stream()
+                        .filter(choice -> choice.id() == propertyFilterId)
+                        .map(UiReferenceService.Choice::label).findFirst().orElse("Bien"));
+            }
             request.setAttribute("propertySlots", slots);
         }
+    }
+
+    private void loadChoices(HttpServletRequest request) {
+        if (references == null) return;
+        var properties = references.properties();
+        var candidates = references.candidates();
+        request.setAttribute("propertyChoices", properties);
+        request.setAttribute("availablePropertyChoices", references.availableProperties());
+        request.setAttribute("candidateChoices", candidates);
+        request.setAttribute("propertyLabels", properties.stream().collect(java.util.stream.Collectors.toMap(
+                UiReferenceService.Choice::id, UiReferenceService.Choice::label)));
+        request.setAttribute("candidateLabels", candidates.stream().collect(java.util.stream.Collectors.toMap(
+                UiReferenceService.Choice::id, UiReferenceService.Choice::label)));
     }
 
     private void forwardWithError(HttpServletRequest request, HttpServletResponse response,

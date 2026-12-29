@@ -47,7 +47,19 @@ public class OwnerPortalServlet extends HttpServlet {
             return;
         }
         try {
-            request.setAttribute("portfolio", portalService.loadForSubject(user.subject()));
+            var portfolio = portalService.loadForSubject(user.subject());
+            String selectedId = request.getParameter("bienId");
+            if (selectedId != null) {
+                var selected = portfolio.properties().stream()
+                        .filter(property -> Long.toString(property.id()).equals(selectedId))
+                        .findFirst();
+                if (selected.isEmpty()) {
+                    response.sendError(HttpServletResponse.SC_NOT_FOUND);
+                    return;
+                }
+                request.setAttribute("selectedProperty", selected.get());
+            }
+            request.setAttribute("portfolio", portfolio);
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);

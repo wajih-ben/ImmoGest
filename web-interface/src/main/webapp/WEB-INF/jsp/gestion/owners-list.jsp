@@ -41,7 +41,6 @@
                     <table class="min-w-full divide-y divide-line text-left text-sm">
                         <thead class="bg-raised text-xs font-medium text-ink-secondary">
                         <tr>
-                            <th scope="col" class="px-4 py-3.5">ID</th>
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="owner.list.col.name" /></th>
                             <th scope="col" class="px-4 py-3.5"><fmt:message key="owner.list.col.email" /></th>
                             <th scope="col" class="px-4 py-3.5 text-right"><fmt:message key="owner.list.col.actions" /></th>
@@ -50,7 +49,6 @@
                         <tbody class="divide-y divide-line bg-card">
                         <c:forEach var="owner" items="${ownerPage.items()}">
                             <tr class="hover:bg-raised">
-                                <td class="px-4 py-3.5 font-mono text-xs text-ink-secondary">#<c:out value="${owner.id()}" /></td>
                                 <td class="px-4 py-3.5 font-medium text-ink">
                                     <c:out value="${owner.prenom()}" /> <c:out value="${owner.nom()}" />
                                 </td>

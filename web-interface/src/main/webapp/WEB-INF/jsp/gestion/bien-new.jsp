@@ -45,7 +45,7 @@
                         <option value=""><fmt:message key="property.field.owner_select" /></option>
                         <c:forEach var="owner" items="${owners}">
                             <option value="${owner.id()}" <c:if test="${formValues['proprietaireId'] == owner.id().toString()}">selected="selected"</c:if>>
-                                #<c:out value="${owner.id()}" /> — <c:out value="${owner.prenom()}" /> <c:out value="${owner.nom()}" /> (<c:out value="${owner.email()}" />)
+                                <c:out value="${owner.prenom()}" /> <c:out value="${owner.nom()}" /> (<c:out value="${owner.email()}" />)
                             </option>
                         </c:forEach>
                     </select>
@@ -54,11 +54,15 @@
                     </c:if>
                 </div>
 
-                <ui:field id="prop-mandate-id" name="mandatId" label="${lblMandateId}"
-                          value="${formValues['mandatId']}" error="${errMandateId}" />
+                <div class="space-y-1.5"><label for="prop-mandate-id" class="block text-sm font-medium text-ink"><c:out value="${lblMandateId}" /></label>
+                    <select id="prop-mandate-id" name="mandatId" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                        <option value=""><fmt:message key="property.mandate.none" /></option>
+                        <c:forEach var="mandate" items="${mandates}"><option value="${mandate.id()}" <c:if test="${formValues['mandatId'] == mandate.id().toString()}">selected="selected"</c:if>><c:out value="${mandate.label()}" /></option></c:forEach>
+                    </select><c:if test="${not empty errMandateId}"><p role="alert"><c:out value="${errMandateId}" /></p></c:if>
+                </div>
             </div>
 
-            <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" />
+            <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" residences="${residences}" />
 
             <ui:propertyAiAssist endpoint="${ctx}/gestion/biens/ai-assist" rentInputId="prop-loyer" />
 

@@ -1,7 +1,9 @@
 package com.immogest.web.servlet;
 
 import com.immogest.core.dto.ApplicationDto;
+import com.immogest.core.dto.BienSummaryDto;
 import com.immogest.core.ejb.ApplicationDraftService;
+import com.immogest.core.ejb.BienSearchService;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
 import com.immogest.web.support.WebErrorSupport;
@@ -11,6 +13,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import jakarta.ejb.EJB;
 
 import javax.naming.InitialContext;
 import javax.naming.NamingException;
@@ -32,6 +35,10 @@ public class ApplicationDraftServlet extends HttpServlet {
     public static final String SESSION_DTO_KEY = "immogest.application.currentDto";
     public static final String SESSION_GUARANTOR_NAME_KEY = "immogest.application.guarantorName";
     public static final String SESSION_GUARANTOR_INCOME_KEY = "immogest.application.guarantorIncome";
+    public static final String SESSION_PROPERTY_KEY = "immogest.application.property";
+
+    @EJB
+    private BienSearchService propertySearch;
 
     private final Supplier<ApplicationDraftService> draftServiceLookup;
 
@@ -41,6 +48,12 @@ public class ApplicationDraftServlet extends HttpServlet {
 
     public ApplicationDraftServlet(Supplier<ApplicationDraftService> draftServiceLookup) {
         this.draftServiceLookup = draftServiceLookup;
+    }
+
+    public ApplicationDraftServlet(Supplier<ApplicationDraftService> draftServiceLookup,
+                                   BienSearchService propertySearch) {
+        this.draftServiceLookup = draftServiceLookup;
+        this.propertySearch = propertySearch;
     }
 
     private static ApplicationDraftService defaultLookup() {
@@ -76,6 +89,8 @@ public class ApplicationDraftServlet extends HttpServlet {
         request.setAttribute("applicationDto", currentDto);
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", Map.of());
+        bindSelectedProperty(request, session, preBienId != null ? preBienId
+                : currentDto == null ? null : String.valueOf(currentDto.bienId()));
         request.getRequestDispatcher(VIEW_APPLICATION).forward(request, response);
     }
 
@@ -118,9 +133,12 @@ public class ApplicationDraftServlet extends HttpServlet {
         try {
             ApplicationDto dto = draft.start(bienId, income);
             session.setAttribute(SESSION_DTO_KEY, dto);
+            if (propertySearch != null) {
+                propertySearch.findAvailable(bienId).ifPresent(bien -> session.setAttribute(SESSION_PROPERTY_KEY, bien));
+            }
             session.removeAttribute(SESSION_GUARANTOR_NAME_KEY);
             session.removeAttribute(SESSION_GUARANTOR_INCOME_KEY);
-            FlashMessages.success(request, "application.flash.started", "#" + dto.id());
+            FlashMessages.success(request, "application.flash.started", null);
             response.sendRedirect(request.getContextPath() + "/locataire/candidature");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, values, errors, ex.getMessage());
@@ -186,7 +204,7 @@ public class ApplicationDraftServlet extends HttpServlet {
             if ("BLOQUEE_SOLVABILITE".equals(submitted.statut())) {
                 FlashMessages.error(request, "application.flash.blocked_solvency", null);
             } else {
-                FlashMessages.success(request, "application.flash.submitted", "#" + submitted.id());
+                FlashMessages.success(request, "application.flash.submitted", null);
             }
             response.sendRedirect(request.getContextPath() + "/locataire/candidature");
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -206,6 +224,7 @@ public class ApplicationDraftServlet extends HttpServlet {
             session.removeAttribute(SESSION_DTO_KEY);
             session.removeAttribute(SESSION_GUARANTOR_NAME_KEY);
             session.removeAttribute(SESSION_GUARANTOR_INCOME_KEY);
+            session.removeAttribute(SESSION_PROPERTY_KEY);
         }
         response.sendRedirect(request.getContextPath() + "/locataire/candidature");
     }
@@ -241,10 +260,27 @@ public class ApplicationDraftServlet extends HttpServlet {
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);
         request.setAttribute("hasValidationError", Boolean.TRUE);
+        bindSelectedProperty(request, session, values.get("bienId") != null ? values.get("bienId")
+                : currentDto == null ? null : String.valueOf(currentDto.bienId()));
         if (errorDetail != null && !errorDetail.isBlank()) {
             request.setAttribute("formErrorDetail", errorDetail);
         }
         request.getRequestDispatcher(VIEW_APPLICATION).forward(request, response);
+    }
+
+    private void bindSelectedProperty(HttpServletRequest request, HttpSession session, String rawId) {
+        if (rawId == null) return;
+        try {
+            long id = Long.parseLong(rawId);
+            if (session != null && session.getAttribute(SESSION_PROPERTY_KEY) instanceof BienSummaryDto saved
+                    && saved.id() == id) {
+                request.setAttribute("selectedBien", saved);
+            } else if (propertySearch != null) {
+                propertySearch.findAvailable(id).ifPresent(bien -> request.setAttribute("selectedBien", bien));
+            }
+        } catch (NumberFormatException ignored) {
+            // The form's existing validation handles invalid identifiers.
+        }
     }
 
     private static String capture(Map<String, String> values, String key, String raw) {

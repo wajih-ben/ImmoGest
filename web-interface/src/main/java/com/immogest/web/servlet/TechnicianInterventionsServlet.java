@@ -6,6 +6,7 @@ import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
 import com.immogest.web.support.FlashMessages;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -26,6 +27,9 @@ public class TechnicianInterventionsServlet extends HttpServlet {
 
     @EJB
     private E3PortalClient e3Client;
+
+    @EJB
+    private UiReferenceService references;
 
     public TechnicianInterventionsServlet() {
     }
@@ -53,6 +57,12 @@ public class TechnicianInterventionsServlet extends HttpServlet {
             var portalData = e3Client.fetchTechnicianPortal(jwt, correlationId);
             request.setAttribute("interventions", portalData.interventions());
             request.setAttribute("incidents", portalData.incidents());
+            if (references != null) {
+                var ids = new java.util.ArrayList<String>();
+                portalData.interventions().items().forEach(item -> ids.add(item.bienId()));
+                portalData.incidents().items().forEach(item -> ids.add(item.bienId()));
+                request.setAttribute("propertyLabels", references.propertyLabels(ids));
+            }
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);

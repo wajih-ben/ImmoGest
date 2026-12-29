@@ -125,8 +125,8 @@ public class ClerkAdminClient {
         if (role == null || !Role.ALL.contains(role)) {
             throw new IllegalArgumentException("Unsupported role for Clerk user creation");
         }
-        if (email == null || email.isBlank() || password == null || password.length() < 15) {
-            throw new IllegalArgumentException("Email and a 15+ character password are required");
+        if (email == null || email.isBlank() || password == null || password.length() < 8) {
+            throw new IllegalArgumentException("Email and an 8+ character password are required");
         }
         String secretKey = secretOrNull();
         if (secretKey == null) {

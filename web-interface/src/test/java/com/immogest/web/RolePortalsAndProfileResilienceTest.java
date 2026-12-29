@@ -94,6 +94,38 @@ class RolePortalsAndProfileResilienceTest {
     }
 
     @Test
+    void ownerCanOpenOnlyOwnProperty() throws Exception {
+        OwnerPortalService service = mock(OwnerPortalService.class);
+        var property = new OwnerPortalService.OwnerPropertyDto(7L, "APT-7", "APPARTEMENT", "Meknes",
+                null, java.math.BigDecimal.TEN, 2, java.math.BigDecimal.ONE,
+                java.math.BigDecimal.ZERO, "LOUE");
+        when(service.loadForSubject("user_owner"))
+                .thenReturn(new OwnerPortfolioView(List.of(property), List.of(), List.of(), 1, 0));
+        OwnerPortalServlet servlet = new OwnerPortalServlet(service);
+
+        HttpServletRequest ownReq = mock(HttpServletRequest.class);
+        HttpServletResponse ownRes = mock(HttpServletResponse.class);
+        RequestDispatcher dispatcher = mock(RequestDispatcher.class);
+        when(ownReq.getMethod()).thenReturn("GET");
+        when(ownReq.getParameter("bienId")).thenReturn("7");
+        when(ownReq.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                .thenReturn(new CurrentUserView(true, "user_owner", Role.PROPRIETAIRE, "Owner", null));
+        when(ownReq.getRequestDispatcher(OwnerPortalServlet.VIEW)).thenReturn(dispatcher);
+        servlet.service(ownReq, ownRes);
+        verify(ownReq).setAttribute("selectedProperty", property);
+        verify(dispatcher).forward(ownReq, ownRes);
+
+        HttpServletRequest foreignReq = mock(HttpServletRequest.class);
+        HttpServletResponse foreignRes = mock(HttpServletResponse.class);
+        when(foreignReq.getMethod()).thenReturn("GET");
+        when(foreignReq.getParameter("bienId")).thenReturn("8");
+        when(foreignReq.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                .thenReturn(new CurrentUserView(true, "user_owner", Role.PROPRIETAIRE, "Owner", null));
+        servlet.service(foreignReq, foreignRes);
+        verify(foreignRes).sendError(404);
+    }
+
+    @Test
     void accountantServletForwardsForComptableAndRejectsOtherRoles() throws Exception {
         AccountantRentsService rentsService = mock(AccountantRentsService.class);
         when(rentsService.listActiveAndRecentLeases()).thenReturn(List.of());

@@ -7,6 +7,8 @@
 <fmt:setLocale value="${activeLocale}" />
 <fmt:setBundle basename="i18n.messages" />
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<fmt:message key="portal.lease.unavailable" var="unknownLease" />
+<fmt:message key="acc.call.unavailable" var="unknownCall" />
 
 <fmt:message key="acc.page.title" var="pageTitle" />
 
@@ -43,7 +45,6 @@
                             <table class="min-w-full divide-y divide-line text-sm">
                                 <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                                 <tr>
-                                    <th class="px-3 py-2">#</th>
                                     <th class="px-3 py-2"><fmt:message key="acc.col.lease_id" /></th>
                                     <th class="px-3 py-2"><fmt:message key="portal.col.period" /></th>
                                     <th class="px-3 py-2"><fmt:message key="acc.col.amount" /></th>
@@ -53,11 +54,10 @@
                                 <tbody class="divide-y divide-line">
                                 <c:forEach var="rc" items="${rentCalls.items()}">
                                     <tr>
-                                        <td class="px-3 py-2 ig-ref"><c:out value="${rc.id()}" /></td>
-                                        <td class="px-3 py-2"><c:out value="${rc.bailId()}" /></td>
+                                        <td class="px-3 py-2"><c:out value="${leaseLabels[rc.bailId()]}" default="${unknownLease}" /></td>
                                         <td class="px-3 py-2"><c:out value="${rc.periode()}" /></td>
                                         <td class="px-3 py-2"><c:out value="${rc.montantTotal()}" /> MAD</td>
-                                        <td class="px-3 py-2"><ui:badge value="${rc.statut()}" /></td>
+                                        <td class="px-3 py-2"><ui:badge status="${rc.statut()}" /></td>
                                     </tr>
                                 </c:forEach>
                                 </tbody>
@@ -83,7 +83,6 @@
                             <table class="min-w-full divide-y divide-line text-sm">
                                 <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                                 <tr>
-                                    <th class="px-3 py-2">#</th>
                                     <th class="px-3 py-2"><fmt:message key="acc.col.call_id" /></th>
                                     <th class="px-3 py-2"><fmt:message key="acc.col.amount_due" /></th>
                                     <th class="px-3 py-2"><fmt:message key="portal.col.status" /></th>
@@ -92,10 +91,9 @@
                                 <tbody class="divide-y divide-line">
                                 <c:forEach var="ov" items="${overdueCases.items()}">
                                     <tr>
-                                        <td class="px-3 py-2 ig-ref"><c:out value="${ov.id()}" /></td>
-                                        <td class="px-3 py-2"><c:out value="${ov.appelLoyerId()}" /></td>
+                                        <td class="px-3 py-2"><c:out value="${rentCallPeriods[ov.appelLoyerId()]}" default="${unknownCall}" /></td>
                                         <td class="px-3 py-2"><c:out value="${ov.montantDu()}" /> MAD</td>
-                                        <td class="px-3 py-2"><ui:badge value="${ov.statutGarantie()}" /></td>
+                                        <td class="px-3 py-2"><ui:badge status="${ov.statutGarantie()}" /></td>
                                     </tr>
                                 </c:forEach>
                                 </tbody>
@@ -135,7 +133,7 @@
                                     <td class="px-3 py-2"><c:out value="${l.proprietaireNom()}" /></td>
                                     <td class="px-3 py-2"><c:out value="${l.loyerMensuel()}" /> MAD</td>
                                     <td class="px-3 py-2"><c:out value="${l.chargesMensuelles()}" /> MAD</td>
-                                    <td class="px-3 py-2"><ui:badge value="${l.statut()}" /></td>
+                                    <td class="px-3 py-2"><ui:badge status="${l.statut()}" /></td>
                                 </tr>
                             </c:forEach>
                             </tbody>

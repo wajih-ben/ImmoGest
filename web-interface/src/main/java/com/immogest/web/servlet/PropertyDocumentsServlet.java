@@ -6,6 +6,7 @@ import com.immogest.core.ejb.DocumentBienService;
 import com.immogest.core.ejb.PrivateDocumentService;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -54,6 +55,9 @@ public class PropertyDocumentsServlet extends HttpServlet {
     @EJB
     private PrivateDocumentService privateDownloadService;
 
+    @EJB
+    private UiReferenceService references;
+
     public PropertyDocumentsServlet() {
     }
 
@@ -88,6 +92,7 @@ public class PropertyDocumentsServlet extends HttpServlet {
         try {
             List<DocumentBienDto> docs = documentService.listForProperty(bienId);
             request.setAttribute("bienId", bienId);
+            if (references != null) request.setAttribute("propertyLabel", references.propertyLabel(bienId));
             request.setAttribute("documents", docs);
             request.setAttribute("formValues", Map.of("bienId", bienId.toString(), "categorie", "PHOTO"));
             request.setAttribute("fieldErrors", Map.of());
@@ -221,6 +226,7 @@ public class PropertyDocumentsServlet extends HttpServlet {
         }
         response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         request.setAttribute("bienId", bienId);
+        if (bienId != null && references != null) request.setAttribute("propertyLabel", references.propertyLabel(bienId));
         request.setAttribute("documents", docs);
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);

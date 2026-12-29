@@ -15,6 +15,7 @@ import com.immogest.core.ejb.LeaseTerminationService;
 import com.immogest.core.ejb.PdfGenerationService;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.persistence.OptimisticLockException;
@@ -69,6 +70,9 @@ public class LeaseAndInspectionServlet extends HttpServlet {
     @EJB
     private LeaseTerminationService leaseTerminationService;
 
+    @EJB
+    private UiReferenceService references;
+
     public LeaseAndInspectionServlet() {
     }
 
@@ -112,6 +116,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
                         session.removeAttribute(SESSION_LAST_REVISION);
                     }
                     request.setAttribute("lease", lease);
+                    bindLeaseLabel(request, lease);
                     request.setAttribute("inspections", inspections);
                     request.setAttribute("fieldErrors", Map.of());
                     request.setAttribute("formValues", Map.of(
@@ -124,6 +129,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
                     LeaseDetailsDto lease = leaseQueryService.get(route.leaseId());
                     List<InspectionDto> inspections = inspectionService.listForLease(route.leaseId());
                     request.setAttribute("lease", lease);
+                    bindLeaseLabel(request, lease);
                     request.setAttribute("inspections", inspections);
                     request.setAttribute("formValues", defaultInspectionForm(lease));
                     request.setAttribute("lines", List.of(new InspectionLineRequest("", "", "BON", "")));
@@ -137,6 +143,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
                         return;
                     }
                     request.setAttribute("inspection", inspection);
+                    bindInspectionLabel(request, inspection);
                     request.setAttribute("formValues", toEditForm(inspection));
                     request.setAttribute("lines", inspection.lignes());
                     request.setAttribute("fieldErrors", Map.of());
@@ -251,6 +258,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
             List<InspectionDto> inspections = inspectionService.listForLease(leaseId);
             response.setStatus(status);
             request.setAttribute("lease", lease);
+            bindLeaseLabel(request, lease);
             request.setAttribute("inspections", inspections);
             request.setAttribute("formValues", values);
             request.setAttribute("fieldErrors", errors);
@@ -290,7 +298,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
             InspectionDto created = inspectionService.create(
                     new InspectionCreateRequest(leaseId, expectedVersion, typeEdl, dateEdl, observations, lines)
             );
-            FlashMessages.success(request, "inspection.flash.created", "#" + created.id());
+            FlashMessages.success(request, "inspection.flash.created", null);
             response.sendRedirect(request.getContextPath() + "/gestion/baux/" + leaseId + "/etats-des-lieux/" + created.id());
         } catch (OptimisticLockException ex) {
             forwardCreateError(request, response, leaseId, HttpServletResponse.SC_CONFLICT, null, lines, Map.of(), null, true);
@@ -324,7 +332,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
             inspectionService.update(
                     new InspectionUpdateRequest(inspectionId, expectedVersion, dateEdl, observations, lines)
             );
-            FlashMessages.success(request, "inspection.flash.updated", "#" + inspectionId);
+            FlashMessages.success(request, "inspection.flash.updated", null);
             response.sendRedirect(request.getContextPath() + "/gestion/baux/" + leaseId + "/etats-des-lieux/" + inspectionId);
         } catch (OptimisticLockException ex) {
             forwardEditError(request, response, inspectionId, HttpServletResponse.SC_CONFLICT, null, null, Map.of(), null, true);
@@ -363,6 +371,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
         }
         response.setStatus(status);
         request.setAttribute("lease", lease);
+        bindLeaseLabel(request, lease);
         request.setAttribute("inspections", inspections);
         request.setAttribute("formValues", values != null ? values : defaultInspectionForm(lease));
         request.setAttribute("lines", (lines == null || lines.isEmpty())
@@ -389,6 +398,7 @@ public class LeaseAndInspectionServlet extends HttpServlet {
         }
         response.setStatus(status);
         request.setAttribute("inspection", fresh);
+        bindInspectionLabel(request, fresh);
         request.setAttribute("formValues", values != null ? values : toEditForm(fresh));
         request.setAttribute("lines", (lines == null || lines.isEmpty()) ? fresh.lignes() : lines);
         request.setAttribute("fieldErrors", errors);
@@ -519,6 +529,18 @@ public class LeaseAndInspectionServlet extends HttpServlet {
             return leaseId != null && edlId != null ? new ParsedRoute(RouteKind.INSPECTION_PDF, leaseId, edlId) : null;
         }
         return null;
+    }
+
+    private void bindLeaseLabel(HttpServletRequest request, LeaseDetailsDto lease) {
+        if (references != null && lease.bienId() != null) {
+            request.setAttribute("propertyLabel", references.propertyLabel(lease.bienId()));
+        }
+    }
+
+    private void bindInspectionLabel(HttpServletRequest request, InspectionDto inspection) {
+        if (references != null && inspection.bailId() != null) {
+            request.setAttribute("leaseLabel", references.leaseLabel(inspection.bailId()));
+        }
     }
 
     private static Long positive(String raw) {

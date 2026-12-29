@@ -2,6 +2,7 @@
 <%@ attribute name="values" required="true" type="java.util.Map" %>
 <%@ attribute name="errors" required="true" type="java.util.Map" %>
 <%@ attribute name="propertyTypes" required="false" type="java.util.List" %>
+<%@ attribute name="residences" required="false" type="java.util.List" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
@@ -88,8 +89,12 @@
               value="${values['quartier']}" error="${errQuartier}" />
     <ui:field id="prop-code-postal" name="codePostal" label="${lblCodePostal}"
               value="${values['codePostal']}" error="${errCodePostal}" />
-    <ui:field id="prop-residence-id" name="residenceId" label="${lblResidenceId}"
-              value="${values['residenceId']}" error="${errResidenceId}" />
+    <div class="space-y-1.5"><label for="prop-residence-id" class="block text-sm font-medium text-ink"><c:out value="${lblResidenceId}" /></label>
+        <select id="prop-residence-id" name="residenceId" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+            <option value=""><fmt:message key="property.residence.none" /></option>
+            <c:forEach var="res" items="${residences}"><option value="${res.id()}" <c:if test="${values['residenceId'] == res.id().toString()}">selected="selected"</c:if>><c:out value="${res.label()}" /></option></c:forEach>
+        </select><c:if test="${not empty errResidenceId}"><p role="alert"><c:out value="${errResidenceId}" /></p></c:if>
+    </div>
 
     <ui:field id="prop-surface" name="surface" label="${lblSurface}"
               value="${values['surface']}" required="true" placeholder="58.50" error="${errSurface}" />

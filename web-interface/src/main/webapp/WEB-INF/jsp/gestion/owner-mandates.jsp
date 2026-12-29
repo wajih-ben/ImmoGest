@@ -25,7 +25,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-medium tracking-tight text-ink">
-                    <fmt:message key="mandate.list.title" /> #<c:out value="${ownerId}" />
+                    <fmt:message key="mandate.list.title" />
                 </h1>
                 <c:if test="${not empty mandates}">
                     <p class="mt-1 text-sm text-ink-secondary">

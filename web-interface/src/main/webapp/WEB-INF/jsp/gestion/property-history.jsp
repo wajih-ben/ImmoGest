@@ -12,12 +12,12 @@
 <fmt:message key="history.empty.title" var="emptyTitle" />
 <fmt:message key="history.empty.desc" var="emptyDesc" />
 
-<ui:layout title="${pageTitle} #${bienId}">
+<ui:layout title="${pageTitle} ${propertyLabel}">
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-medium tracking-tight text-ink">
-                    <fmt:message key="history.page.title" /> <c:if test="${bienId != null}">#<c:out value="${bienId}" /></c:if>
+                    <fmt:message key="history.page.title" /> <c:out value="${propertyLabel}" />
                 </h1>
                 <p class="mt-1 text-sm text-ink-secondary">
                     <c:choose>
@@ -87,7 +87,7 @@
                                     <c:if test="${entry.type() == 'BAIL'}">
                                         <a href="${ctx}/gestion/baux/${entry.entityId()}"
                                            class="ml-2 text-xs font-medium text-accent hover:underline">
-                                            #<c:out value="${entry.entityId()}" />
+                                            <fmt:message key="history.action.view_lease" />
                                         </a>
                                     </c:if>
                                 </td>

@@ -15,6 +15,7 @@ import com.immogest.core.ejb.PropertyAssignmentService;
 import com.immogest.core.ejb.PropertyTypeCache;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.persistence.OptimisticLockException;
@@ -55,6 +56,9 @@ public class BienManagementServlet extends HttpServlet {
 
     @EJB
     private LeaseDraftService leaseDraftService;
+
+    @EJB
+    private UiReferenceService references;
 
     public BienManagementServlet() {
     }
@@ -117,6 +121,7 @@ public class BienManagementServlet extends HttpServlet {
                 session.removeAttribute(SESSION_LAST_ASSIGNMENT);
             }
             request.setAttribute("bien", details);
+            loadDetailChoices(request, details);
             request.setAttribute("formValues", toUpdateValues(details));
             request.setAttribute("fieldErrors", Map.of());
             request.getRequestDispatcher(VIEW_DETAIL).forward(request, response);
@@ -186,7 +191,7 @@ public class BienManagementServlet extends HttpServlet {
 
         try {
             Long createdId = managementService.create(createReq);
-            FlashMessages.success(request, "property.flash.created", "#" + createdId);
+            FlashMessages.success(request, "property.flash.created", null);
             response.sendRedirect(request.getContextPath() + "/gestion/biens/" + createdId);
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardCreateError(request, response, values, errors, ex.getMessage());
@@ -284,7 +289,7 @@ public class BienManagementServlet extends HttpServlet {
         try {
             AssignmentDto dto = assignmentService.assign(bienId, candidatureId, expectedVersion);
             request.getSession(true).setAttribute(SESSION_LAST_ASSIGNMENT, dto);
-            FlashMessages.success(request, "property.flash.assigned", "#" + dto.candidatureId());
+            FlashMessages.success(request, "property.flash.assigned", null);
             response.sendRedirect(request.getContextPath() + "/gestion/biens/" + bienId);
         } catch (OptimisticLockException ex) {
             forwardDetailWithError(request, response, bienId, HttpServletResponse.SC_CONFLICT, null, Map.of(), null, true);
@@ -381,6 +386,7 @@ public class BienManagementServlet extends HttpServlet {
         }
         response.setStatus(status);
         request.setAttribute("bien", fresh);
+        loadDetailChoices(request, fresh);
         request.setAttribute("formValues", submittedValues != null ? submittedValues : toUpdateValues(fresh));
         request.setAttribute("fieldErrors", errors);
         request.setAttribute("hasConflictError", conflict);
@@ -394,12 +400,22 @@ public class BienManagementServlet extends HttpServlet {
     private void loadCreateReferenceData(HttpServletRequest request) {
         List<PropertyTypeDto> types = propertyTypeCache == null ? List.of() : propertyTypeCache.list();
         request.setAttribute("propertyTypes", types);
+        if (references != null) {
+            request.setAttribute("residences", references.residences());
+            request.setAttribute("mandates", references.mandates());
+        }
         if (ownerMandateService != null) {
             OwnerPageDto owners = ownerMandateService.listOwners(0, 100);
             request.setAttribute("owners", owners.items());
         } else {
             request.setAttribute("owners", List.of());
         }
+    }
+
+    private void loadDetailChoices(HttpServletRequest request, BienDetailsDto bien) {
+        if (references == null) return;
+        request.setAttribute("applicationChoices", references.applicationsForProperty(bien.id(),
+                "RESERVE".equals(bien.statut()) ? "RETENUE" : "ELIGIBLE"));
     }
 
     private static Map<String, String> toUpdateValues(BienDetailsDto b) {

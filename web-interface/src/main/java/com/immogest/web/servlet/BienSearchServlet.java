@@ -58,6 +58,11 @@ public class BienSearchServlet extends HttpServlet {
             throws ServletException, IOException {
         FlashMessages.consume(request);
 
+        if ("admin_restricted".equals(request.getParameter("error"))) {
+            String roleName = request.getParameter("role") != null ? request.getParameter("role") : "Administrateur";
+            request.setAttribute(FlashMessages.REQUEST_ATTR, new FlashMessages.Flash("error", null, "Accès refusé : En tant que " + roleName + ", vous ne pouvez pas postuler à un bien ou accéder à la gestion locative. Veuillez vous connecter avec un compte Locataire ou Gestionnaire."));
+        }
+
         String aiQuery = trimToNull(request.getParameter("q"));
         String ville = trimToNull(request.getParameter("ville"));
         String quartier = trimToNull(request.getParameter("quartier"));
@@ -109,8 +114,9 @@ public class BienSearchServlet extends HttpServlet {
             fieldErrors.put("loyerMax", "biens.error.range_loyer");
         }
 
-        int page = parseInt("page", pageRaw, DEFAULT_PAGE, 0, Integer.MAX_VALUE, fieldErrors);
         int pageSize = parseInt("pageSize", pageSizeRaw, DEFAULT_PAGE_SIZE, 1, MAX_PAGE_SIZE, fieldErrors);
+        int maxPage = Integer.MAX_VALUE / Math.max(1, pageSize); // Ensure pageSize is at least 1 to prevent division by zero
+        int page = parseInt("page", pageRaw, DEFAULT_PAGE, 0, maxPage, fieldErrors);
 
         request.setAttribute("filters", formValues);
         request.setAttribute("fieldErrors", fieldErrors);

@@ -7,6 +7,7 @@
 <fmt:setLocale value="${activeLocale}" />
 <fmt:setBundle basename="i18n.messages" />
 <c:set var="ctx" value="${pageContext.request.contextPath}" />
+<fmt:message key="portal.property.unavailable" var="unknownProperty" />
 
 <fmt:message key="tech.page.title" var="pageTitle" />
 
@@ -39,9 +40,7 @@
                         <table class="min-w-full divide-y divide-line text-sm">
                             <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                             <tr>
-                                <th class="px-3 py-2">#</th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.property_id" /></th>
-                                <th class="px-3 py-2"><fmt:message key="tech.col.incident_id" /></th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.description" /></th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.status" /></th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.date" /></th>
@@ -50,11 +49,9 @@
                             <tbody class="divide-y divide-line">
                             <c:forEach var="item" items="${interventions.items()}">
                                 <tr>
-                                    <td class="px-3 py-2 ig-ref"><c:out value="${item.id()}" /></td>
-                                    <td class="px-3 py-2"><c:out value="${item.bienId()}" /></td>
-                                    <td class="px-3 py-2"><c:out value="${item.incidentId()}" /></td>
+                                    <td class="px-3 py-2"><c:out value="${propertyLabels[item.bienId()]}" default="${unknownProperty}" /></td>
                                     <td class="px-3 py-2"><c:out value="${item.description()}" /></td>
-                                    <td class="px-3 py-2"><ui:badge value="${item.statut()}" /></td>
+                                    <td class="px-3 py-2"><ui:badge status="${item.statut()}" /></td>
                                     <td class="px-3 py-2"><c:out value="${item.datePlanifiee()}" /></td>
                                 </tr>
                             </c:forEach>
@@ -83,7 +80,6 @@
                         <table class="min-w-full divide-y divide-line text-sm">
                             <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                             <tr>
-                                <th class="px-3 py-2">#</th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.property_id" /></th>
                                 <th class="px-3 py-2"><fmt:message key="tech.col.severity" /></th>
                                 <th class="px-3 py-2"><fmt:message key="portal.col.status" /></th>
@@ -93,10 +89,9 @@
                             <tbody class="divide-y divide-line">
                             <c:forEach var="inc" items="${incidents.items()}">
                                 <tr>
-                                    <td class="px-3 py-2 ig-ref"><c:out value="${inc.id()}" /></td>
-                                    <td class="px-3 py-2"><c:out value="${inc.bienId()}" /></td>
-                                    <td class="px-3 py-2"><ui:badge value="${inc.gravite()}" /></td>
-                                    <td class="px-3 py-2"><ui:badge value="${inc.statut()}" /></td>
+                                    <td class="px-3 py-2"><c:out value="${propertyLabels[inc.bienId()]}" default="${unknownProperty}" /></td>
+                                    <td class="px-3 py-2"><ui:badge status="${inc.gravite()}" /></td>
+                                    <td class="px-3 py-2"><ui:badge status="${inc.statut()}" /></td>
                                     <td class="px-3 py-2"><c:out value="${inc.description()}" /></td>
                                 </tr>
                             </c:forEach>

@@ -11,6 +11,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
+
 import static org.mockito.Mockito.*;
 
 class RoleAuthorizationFilterTest {
@@ -103,5 +105,32 @@ class RoleAuthorizationFilterTest {
         filter.doFilter(req, res, chain);
 
         verify(chain).doFilter(req, res);
+    }
+
+    @Test
+    void eachRoleCanBrowsePropertiesAndOpenItsOwnPortal() throws Exception {
+        Map<String, String> portals = Map.of(
+                Role.ADMIN, "/admin/utilisateurs",
+                Role.GESTIONNAIRE, "/gestion/biens/nouveau",
+                Role.AGENT_VISITE, "/agent/visites",
+                Role.LOCATAIRE, "/locataire/candidature",
+                Role.TECHNICIEN, "/technicien/interventions",
+                Role.PROPRIETAIRE, "/proprietaire/biens",
+                Role.COMPTABLE, "/comptable/loyers");
+        RoleAuthorizationFilter filter = new RoleAuthorizationFilter();
+        for (var entry : portals.entrySet()) {
+            for (String path : new String[]{"/biens", "/biens/36", entry.getValue(), "/messages"}) {
+                HttpServletRequest req = mock(HttpServletRequest.class);
+                HttpServletResponse res = mock(HttpServletResponse.class);
+                FilterChain chain = mock(FilterChain.class);
+                when(req.getRequestURI()).thenReturn("/immogest" + path);
+                when(req.getContextPath()).thenReturn("/immogest");
+                when(req.getAttribute(ClerkJwtAuthenticationMechanism.REQUEST_ATTR_CURRENT_USER))
+                        .thenReturn(new CurrentUserView(true, "user_test", entry.getKey(), "Test", null));
+                filter.doFilter(req, res, chain);
+                verify(chain).doFilter(req, res);
+                verify(res, never()).setStatus(HttpServletResponse.SC_FORBIDDEN);
+            }
+        }
     }
 }
