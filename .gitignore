@@ -55,3 +55,8 @@ data/
 
 # Checklist personnelle E1
 core-business/TACHES-E1.md
+
+# Presentations PowerPoint locales
+*.ppt
+*.pptx
+~$*
