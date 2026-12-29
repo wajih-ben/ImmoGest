@@ -21,6 +21,8 @@ public final class WebAppConfig {
             "https://glowing-lemur-7885.clerk.accounts.dev";
     static final String DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
     static final String DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
+    static final String DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
+    static final String DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
     private final Function<String, String> lookup;
 
@@ -169,5 +171,34 @@ public final class WebAppConfig {
     public String openAiModel() {
         String model = lookup.apply("OPENAI_MODEL");
         return model != null ? model : DEFAULT_OPENAI_MODEL;
+    }
+
+    /**
+     * Server-side only NVIDIA NIM API key for automatic AI failover when OpenAI is unavailable.
+     * Never expose to ServletContext, JSP views, or browser scripts.
+     */
+    public String nvidiaApiKey() {
+        String key = lookup.apply("NVIDIA_API_KEY");
+        if (key == null || key.isBlank() || key.contains("CHANGE_ME")) {
+            return null;
+        }
+        return key;
+    }
+
+    public boolean isNvidiaConfigured() {
+        return nvidiaApiKey() != null;
+    }
+
+    public String nvidiaBaseUrl() {
+        String url = lookup.apply("NVIDIA_BASE_URL");
+        if (url == null) {
+            return DEFAULT_NVIDIA_BASE_URL;
+        }
+        return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    public String nvidiaModel() {
+        String model = lookup.apply("NVIDIA_MODEL");
+        return model != null ? model : DEFAULT_NVIDIA_MODEL;
     }
 }

@@ -78,4 +78,60 @@ class PropertyListingAiServiceTest {
         assertEquals("fallback", villa.source());
         assertTrue(villa.descriptionFr().contains("Maison"));
     }
+
+    @Test
+    void switchesAutomaticallyToNvidiaWhenOpenAiReturnsError() {
+        OpenAiClient client = new OpenAiClient(
+                new WebAppConfig(Map.of(
+                        "OPENAI_API_KEY", "sk-test-valid",
+                        "NVIDIA_API_KEY", "nvapi-test-valid"
+                )::get),
+                (url, key, payload) -> {
+                    if (url.contains("api.openai.com")) {
+                        return new OpenAiClient.ApiResponse(429, "rate limited");
+                    }
+                    return new OpenAiClient.ApiResponse(200, """
+                            {"choices":[{"message":{"content":"{\\"descriptionFr\\":\\"Appartement moderne à Agdal.\\",\\"descriptionEn\\":\\"Modern apartment in Agdal.\\",\\"estimatedRentMad\\":7500,\\"rentMinMad\\":7000,\\"rentMaxMad\\":8000,\\"rationale\\":\\"Quartier Agdal à Rabat.\\"}"}}]}
+                            """);
+                }
+        );
+        PropertyListingAiService service = new PropertyListingAiService(client);
+        ListingSuggestion suggestion = service.suggest(new ListingInput(
+                "APPARTEMENT", "Rabat", "Agdal", null,
+                new BigDecimal("90"), 3, null, 2, true, false, null, false, null, false
+        ));
+
+        assertEquals("nvidia", suggestion.source());
+        assertEquals(new BigDecimal("7500"), suggestion.estimatedRentMad());
+        assertTrue(suggestion.descriptionFr().contains("Agdal"));
+    }
+
+    @Test
+    void switchesToNvidiaWhenOpenAiReturnsIncompleteDomainJson() {
+        OpenAiClient client = new OpenAiClient(
+                new WebAppConfig(Map.of(
+                        "OPENAI_API_KEY", "sk-test-valid",
+                        "NVIDIA_API_KEY", "nvapi-test-valid"
+                )::get),
+                (url, key, payload) -> {
+                    if (url.contains("api.openai.com")) {
+                        return new OpenAiClient.ApiResponse(200, """
+                                {"choices":[{"message":{"content":"{\\"descriptionFr\\":\\"Incomplet\\"}"}}]}
+                                """);
+                    }
+                    return new OpenAiClient.ApiResponse(200, """
+                            {"choices":[{"message":{"content":"{\\"descriptionFr\\":\\"Appartement à Tanger.\\",\\"descriptionEn\\":\\"Apartment in Tangier.\\",\\"estimatedRentMad\\":6800}"}}]}
+                            """);
+                }
+        );
+        PropertyListingAiService service = new PropertyListingAiService(client);
+        ListingSuggestion suggestion = service.suggest(new ListingInput(
+                "APPARTEMENT", "Tanger", "Malabata", null,
+                new BigDecimal("85"), 3, null, 4, true, true, null, false, null, false
+        ));
+
+        assertEquals("nvidia", suggestion.source());
+        assertEquals(new BigDecimal("6800"), suggestion.estimatedRentMad());
+        assertTrue(suggestion.rationale().contains("NVIDIA"));
+    }
 }

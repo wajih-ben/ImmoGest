@@ -82,6 +82,7 @@
                         <p class="mt-2 text-xs text-ink-secondary">
                             <c:choose>
                                 <c:when test="${aiSource == 'openai'}"><fmt:message key="biens.ai.badge_openai" /></c:when>
+                                <c:when test="${aiSource == 'nvidia'}"><fmt:message key="biens.ai.badge_nvidia" /></c:when>
                                 <c:otherwise><fmt:message key="biens.ai.badge_fallback" /></c:otherwise>
                             </c:choose>
                         </p>

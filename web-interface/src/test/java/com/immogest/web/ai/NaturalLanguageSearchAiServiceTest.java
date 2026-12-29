@@ -112,4 +112,31 @@ class NaturalLanguageSearchAiServiceTest {
         verify(req).setAttribute("aiSource", "fallback");
         verify(dispatcher).forward(req, res);
     }
+
+    @Test
+    void switchesAutomaticallyToNvidiaWhenOpenAiFails() {
+        OpenAiClient client = new OpenAiClient(
+                new WebAppConfig(Map.of(
+                        "OPENAI_API_KEY", "sk-test-valid",
+                        "NVIDIA_API_KEY", "nvapi-test-valid"
+                )::get),
+                (url, key, payload) -> {
+                    if (url.contains("api.openai.com")) {
+                        throw new RuntimeException("OpenAI timeout");
+                    }
+                    return new OpenAiClient.ApiResponse(200, """
+                            {"choices":[{"message":{"content":"{\\"ville\\":\\"Tanger\\",\\"quartier\\":\\"Malabata\\",\\"codeType\\":\\"VILLA\\",\\"surfaceMin\\":200,\\"surfaceMax\\":null,\\"loyerMin\\":null,\\"loyerMax\\":15000}"}}]}
+                            """);
+                }
+        );
+        NaturalLanguageSearchAiService service = new NaturalLanguageSearchAiService(client);
+        ParsedSearchFilters filters = service.parse("Villa Malabata Tanger min 200 m2 max 15000 MAD");
+
+        assertEquals("nvidia", filters.source());
+        assertEquals("Tanger", filters.ville());
+        assertEquals("Malabata", filters.quartier());
+        assertEquals("VILLA", filters.codeType());
+        assertEquals(new BigDecimal("200"), filters.surfaceMin());
+        assertEquals(new BigDecimal("15000"), filters.loyerMax());
+    }
 }

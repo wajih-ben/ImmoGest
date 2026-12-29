@@ -12,6 +12,7 @@
 
 <fmt:message key="property.ai.loading" var="msgLoading" />
 <fmt:message key="property.ai.source_openai" var="msgSourceOpenAi" />
+<fmt:message key="property.ai.source_nvidia" var="msgSourceNvidia" />
 <fmt:message key="property.ai.source_fallback" var="msgSourceFallback" />
 <fmt:message key="property.ai.error" var="msgError" />
 <fmt:message key="property.ai.copied" var="msgCopied" />
@@ -23,6 +24,7 @@
      data-ai-default-type="${fn:escapeXml(propertyType)}"
      data-ai-msg-loading="${fn:escapeXml(msgLoading)}"
      data-ai-msg-openai="${fn:escapeXml(msgSourceOpenAi)}"
+     data-ai-msg-nvidia="${fn:escapeXml(msgSourceNvidia)}"
      data-ai-msg-fallback="${fn:escapeXml(msgSourceFallback)}"
      data-ai-msg-error="${fn:escapeXml(msgError)}"
      data-ai-msg-copied="${fn:escapeXml(msgCopied)}">

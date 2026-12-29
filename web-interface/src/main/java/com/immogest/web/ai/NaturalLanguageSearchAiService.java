@@ -123,14 +123,14 @@ public class NaturalLanguageSearchAiService {
             trimmed = trimmed.substring(0, 300);
         }
 
-        Optional<JsonNode> aiJson = openAiClient.chatJson(SYSTEM_PROMPT, trimmed);
-        if (aiJson.isPresent()) {
-            return fromJson(aiJson.get());
+        Optional<OpenAiClient.ChatJsonResult> aiResult = openAiClient.chatJsonWithProvider(SYSTEM_PROMPT, trimmed);
+        if (aiResult.isPresent()) {
+            return fromJson(aiResult.get().json(), aiResult.get().provider());
         }
         return parseFallback(trimmed);
     }
 
-    private static ParsedSearchFilters fromJson(JsonNode node) {
+    private static ParsedSearchFilters fromJson(JsonNode node, String provider) {
         String ville = cleanText(node.get("ville"));
         String quartier = cleanText(node.get("quartier"));
         String codeType = cleanText(node.get("codeType"));
@@ -151,7 +151,8 @@ public class NaturalLanguageSearchAiService {
             loyerMin = loyerMax;
             loyerMax = tmp;
         }
-        return new ParsedSearchFilters(ville, quartier, codeType, surfaceMin, surfaceMax, loyerMin, loyerMax, "openai");
+        String source = (provider != null && !provider.isBlank()) ? provider : "openai";
+        return new ParsedSearchFilters(ville, quartier, codeType, surfaceMin, surfaceMax, loyerMin, loyerMax, source);
     }
 
     static ParsedSearchFilters parseFallback(String query) {

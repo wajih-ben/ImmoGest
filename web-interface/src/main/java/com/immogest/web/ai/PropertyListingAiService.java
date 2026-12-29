@@ -71,14 +71,9 @@ public class PropertyListingAiService {
                 ? new ListingInput("APPARTEMENT", null, null, null, null, null, null, null, false, false, null, false, null, false)
                 : input;
 
-        Optional<JsonNode> aiJson = openAiClient.chatJson(SYSTEM_PROMPT, buildUserPrompt(safe));
-        if (aiJson.isPresent()) {
-            Optional<ListingSuggestion> parsed = parseAiResponse(aiJson.get());
-            if (parsed.isPresent()) {
-                return parsed.get();
-            }
-        }
-        return deterministicFallback(safe);
+        return openAiClient
+                .chatWithFailover(SYSTEM_PROMPT, buildUserPrompt(safe), PropertyListingAiService::parseAiResponse)
+                .orElseGet(() -> deterministicFallback(safe));
     }
 
     private static String buildUserPrompt(ListingInput input) {
@@ -121,7 +116,7 @@ public class PropertyListingAiService {
         return sb.toString();
     }
 
-    private static Optional<ListingSuggestion> parseAiResponse(JsonNode node) {
+    private static Optional<ListingSuggestion> parseAiResponse(JsonNode node, String provider) {
         String fr = textOrNull(node, "descriptionFr");
         String en = textOrNull(node, "descriptionEn");
         BigDecimal est = positiveDecimalOrNull(node.get("estimatedRentMad"));
@@ -143,9 +138,12 @@ public class PropertyListingAiService {
         }
         String rationale = textOrNull(node, "rationale");
         if (rationale == null) {
-            rationale = "Estimation générée par OpenAI selon les caractéristiques du bien.";
+            rationale = "nvidia".equals(provider)
+                    ? "Estimation générée par NVIDIA AI selon les caractéristiques du bien."
+                    : "Estimation générée par OpenAI selon les caractéristiques du bien.";
         }
-        return Optional.of(new ListingSuggestion(fr, en, roundedEst, min, max, rationale, "openai"));
+        String source = (provider != null && !provider.isBlank()) ? provider : "openai";
+        return Optional.of(new ListingSuggestion(fr, en, roundedEst, min, max, rationale, source));
     }
 
     static ListingSuggestion deterministicFallback(ListingInput input) {

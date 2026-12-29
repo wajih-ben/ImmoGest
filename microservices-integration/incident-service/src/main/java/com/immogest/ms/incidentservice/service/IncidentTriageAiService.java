@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -51,23 +52,46 @@ public class IncidentTriageAiService {
         - "preDiagnostic": concise 1-sentence technical pre-diagnosis in French
         """;
 
+    private static final String DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1";
+    private static final String DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
+    private static final String DEFAULT_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1";
+    private static final String DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+
     private final String apiKey;
     private final String baseUrl;
     private final String model;
+    private final String nvidiaApiKey;
+    private final String nvidiaBaseUrl;
+    private final String nvidiaModel;
     private final Transport transport;
 
     @Autowired
     public IncidentTriageAiService(
         @Value("${OPENAI_API_KEY:}") String apiKey,
         @Value("${OPENAI_BASE_URL:https://api.openai.com/v1}") String baseUrl,
-        @Value("${OPENAI_MODEL:gpt-4o-mini}") String model
+        @Value("${OPENAI_MODEL:gpt-4o-mini}") String model,
+        @Value("${NVIDIA_API_KEY:}") String nvidiaApiKey,
+        @Value("${NVIDIA_BASE_URL:https://integrate.api.nvidia.com/v1}") String nvidiaBaseUrl,
+        @Value("${NVIDIA_MODEL:nvidia/nemotron-3.5-lightning-30b-a3b}") String nvidiaModel
     ) {
-        this(resolveApiKey(apiKey), baseUrl, model, new HttpTransport());
+        this(
+            resolveEnvValue(apiKey, "OPENAI_API_KEY"),
+            baseUrl,
+            model,
+            resolveEnvValue(nvidiaApiKey, "NVIDIA_API_KEY"),
+            resolveEnvValue(nvidiaBaseUrl, "NVIDIA_BASE_URL"),
+            resolveEnvValue(nvidiaModel, "NVIDIA_MODEL"),
+            new HttpTransport()
+        );
     }
 
-    private static String resolveApiKey(String configured) {
+    private static String resolveEnvValue(String configured, String envKey) {
         if (configured != null && !configured.isBlank()) {
             return configured;
+        }
+        String sysEnv = System.getenv(envKey);
+        if (sysEnv != null && !sysEnv.isBlank()) {
+            return sysEnv.trim();
         }
         for (Path path : List.of(
             Path.of(".env.local"), Path.of(".env"),
@@ -85,7 +109,7 @@ public class IncidentTriageAiService {
                     }
                     if (!line.startsWith("#") && line.contains("=")) {
                         int eq = line.indexOf('=');
-                        if ("OPENAI_API_KEY".equals(line.substring(0, eq).trim())) {
+                        if (envKey.equals(line.substring(0, eq).trim())) {
                             String val = line.substring(eq + 1).trim();
                             if ((val.startsWith("\"") && val.endsWith("\"") && val.length() >= 2)
                                 || (val.startsWith("'") && val.endsWith("'") && val.length() >= 2)) {
@@ -105,51 +129,93 @@ public class IncidentTriageAiService {
     }
 
     public IncidentTriageAiService(String apiKey, String baseUrl, String model, Transport transport) {
+        this(apiKey, baseUrl, model, null, DEFAULT_NVIDIA_BASE_URL, DEFAULT_NVIDIA_MODEL, transport);
+    }
+
+    public IncidentTriageAiService(
+        String apiKey,
+        String baseUrl,
+        String model,
+        String nvidiaApiKey,
+        String nvidiaBaseUrl,
+        String nvidiaModel,
+        Transport transport
+    ) {
         this.apiKey = apiKey;
-        this.baseUrl = (baseUrl == null || baseUrl.isBlank())
-            ? "https://api.openai.com/v1"
-            : (baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl);
-        this.model = (model == null || model.isBlank()) ? "gpt-4o-mini" : model.trim();
+        this.baseUrl = normalizeBaseUrl(baseUrl, DEFAULT_OPENAI_BASE_URL);
+        this.model = (model == null || model.isBlank()) ? DEFAULT_OPENAI_MODEL : model.trim();
+        this.nvidiaApiKey = nvidiaApiKey;
+        this.nvidiaBaseUrl = normalizeBaseUrl(nvidiaBaseUrl, DEFAULT_NVIDIA_BASE_URL);
+        this.nvidiaModel = (nvidiaModel == null || nvidiaModel.isBlank()) ? DEFAULT_NVIDIA_MODEL : nvidiaModel.trim();
         this.transport = transport;
+    }
+
+    private static String normalizeBaseUrl(String raw, String fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        String trimmed = raw.trim();
+        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
     }
 
     public IncidentTriageSuggestion analyze(IncidentTriageRequest request) {
         String description = request.description().trim();
         String hint = request.categorieOptionnelle();
 
-        Optional<JsonNode> aiJson = callOpenAi(description, hint);
-        if (aiJson.isPresent()) {
-            Optional<IncidentTriageSuggestion> parsed = parseAiResponse(aiJson.get());
+        Optional<JsonNode> openAiJson = callChatCompletions("OpenAI", baseUrl, apiKey, model, description, hint, false);
+        if (openAiJson.isPresent()) {
+            Optional<IncidentTriageSuggestion> parsed = parseAiResponse(openAiJson.get(), "openai");
             if (parsed.isPresent()) {
                 return parsed.get();
             }
         }
+
+        Optional<JsonNode> nvidiaJson = callChatCompletions(
+            "NVIDIA", nvidiaBaseUrl, nvidiaApiKey, nvidiaModel, description, hint, true
+        );
+        if (nvidiaJson.isPresent()) {
+            Optional<IncidentTriageSuggestion> parsed = parseAiResponse(nvidiaJson.get(), "nvidia");
+            if (parsed.isPresent()) {
+                return parsed.get();
+            }
+        }
+
         return deterministicFallback(description, hint);
     }
 
-    private Optional<JsonNode> callOpenAi(String description, String hint) {
-        if (apiKey == null || apiKey.isBlank() || apiKey.contains("CHANGE_ME")) {
+    private Optional<JsonNode> callChatCompletions(
+        String providerLabel,
+        String targetBaseUrl,
+        String targetApiKey,
+        String targetModel,
+        String description,
+        String hint,
+        boolean isNvidia
+    ) {
+        if (targetApiKey == null || targetApiKey.isBlank() || targetApiKey.contains("CHANGE_ME")) {
             return Optional.empty();
         }
         try {
             String userPrompt = (hint != null && !hint.isBlank())
                 ? "Catégorie indiquée: " + hint.trim() + "\nDescription: " + description
                 : "Description: " + description;
-            Map<String, Object> body = Map.of(
-                "model", model,
-                "temperature", 0.2,
-                "max_tokens", 400,
-                "response_format", Map.of("type", "json_object"),
-                "messages", List.of(
-                    Map.of("role", "system", "content", SYSTEM_PROMPT),
-                    Map.of("role", "user", "content", userPrompt)
-                )
-            );
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("model", targetModel);
+            body.put("temperature", 0.2);
+            body.put("max_tokens", isNvidia ? 800 : 400);
+            body.put("response_format", Map.of("type", "json_object"));
+            if (isNvidia && targetModel != null && targetModel.toLowerCase(Locale.ROOT).contains("nemotron-3.5")) {
+                body.put("chat_template_kwargs", Map.of("enable_thinking", false));
+            }
+            body.put("messages", List.of(
+                Map.of("role", "system", "content", SYSTEM_PROMPT),
+                Map.of("role", "user", "content", userPrompt)
+            ));
             String payload = MAPPER.writeValueAsString(body);
-            ApiResponse response = transport.postJson(baseUrl + "/chat/completions", apiKey.trim(), payload);
+            ApiResponse response = transport.postJson(targetBaseUrl + "/chat/completions", targetApiKey.trim(), payload);
             if (response == null || response.status() < 200 || response.status() >= 300 || response.body() == null) {
-                LOGGER.warn("OpenAI triage unavailable (status={}); using fallback",
-                    response == null ? -1 : response.status());
+                LOGGER.warn("{} triage unavailable (status={}); failing over",
+                    providerLabel, response == null ? -1 : response.status());
                 return Optional.empty();
             }
             JsonNode root = MAPPER.readTree(response.body());
@@ -157,15 +223,30 @@ public class IncidentTriageAiService {
             if (!content.isTextual() || content.asText().isBlank()) {
                 return Optional.empty();
             }
-            JsonNode parsed = MAPPER.readTree(content.asText());
+            String rawContent = stripMarkdownJsonFence(content.asText());
+            JsonNode parsed = MAPPER.readTree(rawContent);
             return parsed != null && parsed.isObject() ? Optional.of(parsed) : Optional.empty();
         } catch (Exception ex) {
-            LOGGER.warn("OpenAI triage failed ({}); using fallback", ex.getClass().getSimpleName());
+            LOGGER.warn("{} triage failed ({}); failing over", providerLabel, ex.getClass().getSimpleName());
             return Optional.empty();
         }
     }
 
-    private static Optional<IncidentTriageSuggestion> parseAiResponse(JsonNode node) {
+    private static String stripMarkdownJsonFence(String content) {
+        String trimmed = content == null ? "" : content.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline > 0) {
+                trimmed = trimmed.substring(firstNewline + 1).trim();
+            }
+            if (trimmed.endsWith("```")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 3).trim();
+            }
+        }
+        return trimmed;
+    }
+
+    private static Optional<IncidentTriageSuggestion> parseAiResponse(JsonNode node, String provider) {
         String gravite = textOrNull(node, "gravite");
         String categorie = textOrNull(node, "categorie");
         String consignes = textOrNull(node, "consignesSecurite");
@@ -183,8 +264,9 @@ public class IncidentTriageAiService {
         }
         boolean isGraveRm05 = !"NORMALE".equals(normGravite) || CATEGORIES_GRAVES_RM05.contains(normCat);
         String graviteRm05 = isGraveRm05 ? "GRAVE" : "NORMALE";
+        String source = (provider != null && !provider.isBlank()) ? provider : "openai";
         return Optional.of(new IncidentTriageSuggestion(
-            normGravite, graviteRm05, normCat, isGraveRm05, consignes, preDiag, "openai"
+            normGravite, graviteRm05, normCat, isGraveRm05, consignes, preDiag, source
         ));
     }
 

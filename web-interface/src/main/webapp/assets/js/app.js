@@ -284,7 +284,9 @@ document.addEventListener("DOMContentLoaded", () => {
           ? `(${data.rentMinMad} – ${data.rentMaxMad} MAD)` : "";
         sourceBadgeEl.textContent = data.source === "openai"
           ? (panel.dataset.aiMsgOpenai || "OpenAI")
-          : (panel.dataset.aiMsgFallback || "Local");
+          : data.source === "nvidia"
+            ? (panel.dataset.aiMsgNvidia || "NVIDIA AI")
+            : (panel.dataset.aiMsgFallback || "Local");
         rationaleEl.textContent = data.rationale || "";
         if (descFrEl) descFrEl.value = data.descriptionFr || "";
         if (descEnEl) descEnEl.value = data.descriptionEn || "";
