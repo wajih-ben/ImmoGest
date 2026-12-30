@@ -8,7 +8,7 @@
 #   .\scripts\start-all.ps1 -Stop       # arreter tous les processus suivis
 #
 # Options (menu et one-shot) :
-#   -SkipBuild       ne pas recompiler E3 (reutilise target/classes)
+#   -SkipBuild       reutilise les artefacts E1/E3 existants
 #   -NoE1 / -NoE3 / -NoDiscovery / -NoGateway / -NoUi   (forcent le one-shot)
 #   -GatewayPort 8091, -UiPort 5500, -EnvFile .env.local
 #   Charge .env puis -EnvFile (par defaut .env.local, prioritaire).
@@ -43,14 +43,14 @@ $LogDir = Join-Path $StateDir "logs"
 $StateFile = Join-Path $StateDir "processes.json"
 $EnvFilePath = if ([System.IO.Path]::IsPathRooted($EnvFile)) { $EnvFile } else { Join-Path $ProjectRoot $EnvFile }
 $E1Base = "http://localhost:8080/immogest"
-$E1HealthUrl = "http://127.0.0.1:8080/immogest/api/v1/referentiels/types-bien"
+$E1HealthUrl = "http://127.0.0.1:8080/immogest/accueil"
 $UiUrl = "http://localhost:$UiPort"
 $UiProbeUrl = "http://127.0.0.1:$UiPort/__proxy_info"
 
 # ------------------------------------------------------------------ composants
 $e1Component = [PSCustomObject]@{
     Name = 'e1-wildfly'; Type = 'E1'; Group = 'e1'; Module = $null; Main = $null
-    Port = 8080; HealthPath = '/api/v1/referentiels/types-bien'; ExtraArgs = @(); Url = $E1HealthUrl
+    Port = 8080; HealthPath = '/accueil'; ExtraArgs = @(); Url = $E1HealthUrl
 }
 
 $e3Components = @(
@@ -204,6 +204,13 @@ function Get-EntryProcessState {
     if ($pidValue -gt 0) {
         $p = Get-Process -Id $pidValue -ErrorAction SilentlyContinue
     }
+    if ($p) {
+        try {
+            $startedAt = [long]$entry.startedAt
+            $actualStart = ([DateTimeOffset]$p.StartTime).ToUnixTimeSeconds()
+            if ($startedAt -le 0 -or [Math]::Abs($actualStart - $startedAt) -gt 60) { $p = $null }
+        } catch { $p = $null }
+    }
     return [PSCustomObject]@{ Exists = $true; Alive = [bool]$p; ExitCode = $null; Pid = $pidValue }
 }
 
@@ -217,8 +224,8 @@ function Stop-Component {
     $pidValue = 0
     [void][int]::TryParse([string]$entry.pid, [ref]$pidValue)
     if ($pidValue -gt 0) {
-        $p = Get-Process -Id $pidValue -ErrorAction SilentlyContinue
-        if ($p) {
+        $procState = Get-EntryProcessState -Name $Name
+        if ($procState.Alive) {
             & taskkill /T /F /PID $pidValue 2>$null | Out-Null
             Start-Sleep -Milliseconds 200
             Write-Host ("  [ARRETE] {0} (PID {1})" -f $Name, $pidValue) -ForegroundColor Yellow
@@ -493,9 +500,10 @@ function Start-E1Component {
     try {
         $psExe = (Get-Process -Id $PID).Path
         if (-not $psExe) { $psExe = Join-Path $PSHOME 'powershell.exe' }
-        $e1Args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'start-wildfly.ps1') + '"'))
+        $e1Args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $PSScriptRoot 'start-wildfly.ps1') + '"'), '-EnvFile', ('"' + $EnvFilePath + '"'))
+        if ($SkipBuild) { $e1Args += '-SkipBuild' }
         $entry = Start-TrackedProcess -Component $c -FilePath $psExe -ArgumentList $e1Args -WorkingDirectory $ProjectRoot
-        Write-Host ("  [START] e1-wildfly (PID {0}, port 8080 - build + WildFly)" -f $entry.pid) -ForegroundColor Green
+        Write-Host ("  [START] e1-wildfly (PID {0}, port 8080)" -f $entry.pid) -ForegroundColor Green
     } catch {
         Write-Host ("  [ECHEC] e1-wildfly : {0}" -f $_.Exception.Message) -ForegroundColor Red
         $script:skipReasons[$c.Name] = $_.Exception.Message
@@ -629,7 +637,7 @@ function Get-StatusRow {
         } else {
             $detail = 'processus arrete'
         }
-        return [PSCustomObject]@{ Pid = $pidText; State = 'ARRETE'; Detail = $detail; Uptime = $uptime; Color = 'Red' }
+        return [PSCustomObject]@{ Pid = $pidText; State = 'ARRETE'; Detail = $detail; Uptime = '-'; Color = 'Red' }
     }
     $probe = Get-HttpProbe -Url $Component.Url
     if ($probe.Responded) {
@@ -780,6 +788,8 @@ function Show-MicroserviceMenu {
 function Wait-ServiceHealth {
     param([string]$Name, [string]$Url, [int]$TimeoutSeconds)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $healthyProbes = 0
+    $lastHttpCode = 0
     while ((Get-Date) -lt $deadline) {
         $procState = Get-EntryProcessState -Name $Name
         if ($procState.Exists -and -not $procState.Alive) {
@@ -787,12 +797,19 @@ function Wait-ServiceHealth {
             return [PSCustomObject]@{ State = 'FAIL'; Status = 0; Detail = $detail; Url = $Url }
         }
         $probe = Get-HttpProbe -Url $Url
-        if ($probe.Responded) {
-            $state = if ($probe.Code -ge 200 -and $probe.Code -lt 300) { 'OK' } else { 'WARN' }
-            $detail = if ($state -eq 'OK') { '' } else { "endpoint joignable mais HTTP $($probe.Code)" }
-            return [PSCustomObject]@{ State = $state; Status = $probe.Code; Detail = $detail; Url = $Url }
+        if ($probe.Code -ge 200 -and $probe.Code -lt 300) {
+            $healthyProbes++
+            if ($healthyProbes -ge 2) {
+                return [PSCustomObject]@{ State = 'OK'; Status = $probe.Code; Detail = ''; Url = $Url }
+            }
+        } else {
+            $healthyProbes = 0
+            if ($probe.Responded) { $lastHttpCode = $probe.Code }
         }
         Start-Sleep -Milliseconds 800
+    }
+    if ($lastHttpCode -gt 0) {
+        return [PSCustomObject]@{ State = 'WARN'; Status = $lastHttpCode; Detail = "endpoint joignable mais HTTP $lastHttpCode"; Url = $Url }
     }
     return [PSCustomObject]@{ State = 'FAIL'; Status = 0; Detail = "delai depasse (${TimeoutSeconds}s)"; Url = $Url }
 }

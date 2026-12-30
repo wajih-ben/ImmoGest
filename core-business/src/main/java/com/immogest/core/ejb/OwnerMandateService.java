@@ -11,6 +11,7 @@ import com.immogest.core.dto.OwnerPortfolioCreateRequest;
 import com.immogest.core.dto.OwnerPortfolioCreatedDto;
 import com.immogest.core.entity.MandatGestion;
 import com.immogest.core.entity.Proprietaire;
+import com.immogest.core.entity.Utilisateur;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.annotation.Resource;
 import jakarta.ejb.EJB;
@@ -53,6 +54,11 @@ public class OwnerMandateService {
         this.entityManager = entityManager;
     }
 
+    OwnerMandateService(EntityManager entityManager, ManagerAccess managerAccess) {
+        this.entityManager = entityManager;
+        this.managerAccess = managerAccess;
+    }
+
     /** Internal half of the atomic first-property workflow. */
     OwnerMandateCreatedDto createOwnerWithMandate(OwnerMandateCreateRequest request) {
         if (request == null) {
@@ -60,7 +66,21 @@ public class OwnerMandateService {
         }
         validate(request);
 
+        List<Utilisateur> accounts = entityManager.createQuery("""
+                        SELECT u FROM Utilisateur u WHERE LOWER(u.email) = LOWER(:email)
+                        """, Utilisateur.class)
+                .setParameter("email", request.email().trim())
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .setMaxResults(1)
+                .getResultList();
+        Utilisateur account = accounts.isEmpty() ? null : accounts.get(0);
+        if (account != null && (!"PROPRIETAIRE".equals(account.getRole())
+                || !Boolean.TRUE.equals(account.getActif()))) {
+            throw new IllegalStateException("The existing account must be an active owner account");
+        }
+
         Proprietaire owner = new Proprietaire();
+        if (account != null) owner.setUtilisateur(account);
         owner.setNom(request.nom().trim());
         owner.setPrenom(request.prenom().trim());
         owner.setEmail(request.email().trim().toLowerCase(Locale.ROOT));
@@ -93,6 +113,41 @@ public class OwnerMandateService {
         Long bienId = properties.create(request.firstProperty().withOwnerAndMandate(
                 created.proprietaireId(), created.mandatId()));
         return new OwnerPortfolioCreatedDto(created.proprietaireId(), created.mandatId(), bienId);
+    }
+
+    /** Claims an active owner account and creates its profile, mandate and first property atomically. */
+    public OwnerPortfolioCreatedDto createFirstPropertyForAccount(long accountId,
+                                                                  MandateTermsRequest terms,
+                                                                  com.immogest.core.dto.BienCreateRequest property) {
+        if (accountId <= 0 || terms == null || property == null
+                || property.proprietaireId() != null || property.mandatId() != null) {
+            throw new IllegalArgumentException("Owner account and first-property details are required");
+        }
+        Utilisateur manager = managerAccess.current();
+        Utilisateur account = entityManager.find(Utilisateur.class, accountId, LockModeType.PESSIMISTIC_WRITE);
+        if (account == null || !"PROPRIETAIRE".equals(account.getRole())
+                || !Boolean.TRUE.equals(account.getActif())) {
+            throw new IllegalArgumentException("Active owner account not found");
+        }
+        Long managerAgencyId = manager.getAgence() == null ? null : manager.getAgence().getId();
+        Long ownerAgencyId = account.getAgence() == null ? null : account.getAgence().getId();
+        if (!Objects.equals(managerAgencyId, ownerAgencyId)) {
+            throw new SecurityException("Owner account is outside the manager agency");
+        }
+        Long existing = entityManager.createQuery("""
+                        SELECT COUNT(p) FROM Proprietaire p
+                        WHERE p.utilisateur.id = :accountId OR LOWER(p.email) = LOWER(:email)
+                        """, Long.class)
+                .setParameter("accountId", accountId)
+                .setParameter("email", account.getEmail())
+                .getSingleResult();
+        if (existing != null && existing > 0) {
+            throw new IllegalStateException("Owner profile already exists");
+        }
+        return createOwnerWithFirstProperty(new OwnerPortfolioCreateRequest(
+                new OwnerMandateCreateRequest(account.getNom(), account.getPrenom(), account.getEmail(),
+                        account.getTelephone(), null, null, terms.reference(), terms.tauxHonoraires(),
+                        terms.dateDebut(), terms.dateFin()), property));
     }
 
     public OwnerPageDto listOwners(int page, int pageSize) {

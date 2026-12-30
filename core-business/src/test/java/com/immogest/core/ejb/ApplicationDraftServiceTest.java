@@ -4,6 +4,7 @@ import com.immogest.core.entity.Appartement;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidat;
 import com.immogest.core.entity.Candidature;
+import com.immogest.core.entity.Utilisateur;
 import jakarta.ejb.SessionContext;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -32,6 +33,8 @@ class ApplicationDraftServiceTest {
     private final SessionContext context = mock(SessionContext.class);
     private final TypedQuery<Candidat> candidateQuery = mock(TypedQuery.class);
     private final TypedQuery<Long> countQuery = mock(TypedQuery.class);
+    private final TypedQuery<Candidature> draftQuery = mock(TypedQuery.class);
+    private final TypedQuery<Utilisateur> accountQuery = mock(TypedQuery.class);
     private final Candidat candidate = mock(Candidat.class);
     private final Bien bien = mock(Appartement.class);
     private final ApplicationDraftService service = new ApplicationDraftService(entityManager, context);
@@ -88,6 +91,69 @@ class ApplicationDraftServiceTest {
 
         assertThrows(IllegalStateException.class, () -> service.start(7L, new BigDecimal("10000")));
 
+        verify(entityManager, never()).persist(any(Candidature.class));
+    }
+
+    @Test
+    void firstApplicationCreatesCandidateProfileForActiveTenant() throws Exception {
+        Utilisateur account = new Utilisateur();
+        Field id = Utilisateur.class.getDeclaredField("id");
+        id.setAccessible(true);
+        id.set(account, 12L);
+        account.setNom("Basir");
+        account.setPrenom("Yassine");
+        account.setEmail("yassine@example.test");
+        when(candidateQuery.getResultList()).thenReturn(List.of(), List.of());
+        when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(accountQuery);
+        when(accountQuery.setParameter(anyString(), any())).thenReturn(accountQuery);
+        when(accountQuery.setMaxResults(1)).thenReturn(accountQuery);
+        when(accountQuery.getResultList()).thenReturn(List.of(account));
+        doAnswer(invocation -> {
+            Candidat created = invocation.getArgument(0);
+            Field candidateId = Candidat.class.getDeclaredField("id");
+            candidateId.setAccessible(true);
+            candidateId.set(created, 13L);
+            return null;
+        }).when(entityManager).persist(any(Candidat.class));
+
+        assertEquals("BROUILLON", service.start(7L, new BigDecimal("12000")).statut());
+        verify(entityManager).lock(account, LockModeType.PESSIMISTIC_WRITE);
+        verify(entityManager).persist(org.mockito.ArgumentMatchers.argThat(value ->
+                value instanceof Candidat created && created.getUtilisateur() == account
+                        && "yassine@example.test".equals(created.getEmail())));
+        assertEquals(13L, saved.getCandidat().getId());
+    }
+
+    @Test
+    void missingActiveTenantAccountStillDeniesDraft() {
+        when(candidateQuery.getResultList()).thenReturn(List.of());
+        when(entityManager.createQuery(anyString(), eq(Utilisateur.class))).thenReturn(accountQuery);
+        when(accountQuery.setParameter(anyString(), any())).thenReturn(accountQuery);
+        when(accountQuery.setMaxResults(1)).thenReturn(accountQuery);
+        when(accountQuery.getResultList()).thenReturn(List.of());
+
+        assertThrows(SecurityException.class, () -> service.start(7L, new BigDecimal("12000")));
+        verify(entityManager, never()).persist(any(Candidat.class));
+    }
+
+    @Test
+    void resumesPersistedDraftAfterSessionRestart() throws Exception {
+        Candidature previous = new Candidature();
+        Field id = Candidature.class.getDeclaredField("id");
+        id.setAccessible(true);
+        id.set(previous, 31L);
+        previous.setCandidat(candidate);
+        previous.setBien(bien);
+        previous.setStatut("BROUILLON");
+        previous.setRevenusFoyer(new BigDecimal("10000"));
+        when(countQuery.getSingleResult()).thenReturn(1L);
+        when(entityManager.createQuery(anyString(), eq(Candidature.class))).thenReturn(draftQuery);
+        when(draftQuery.setParameter(anyString(), any())).thenReturn(draftQuery);
+        when(draftQuery.setMaxResults(1)).thenReturn(draftQuery);
+        when(draftQuery.getResultList()).thenReturn(List.of(previous));
+
+        assertEquals(31L, service.start(7L, new BigDecimal("12000")).id());
+        assertEquals(new BigDecimal("12000"), previous.getRevenusFoyer());
         verify(entityManager, never()).persist(any(Candidature.class));
     }
 }

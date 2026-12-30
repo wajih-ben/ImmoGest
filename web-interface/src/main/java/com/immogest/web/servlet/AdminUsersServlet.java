@@ -3,6 +3,7 @@ package com.immogest.web.servlet;
 import com.immogest.web.admin.AdminConsoleService;
 import com.immogest.web.admin.AdminConsoleService.AdminActionOutcome;
 import com.immogest.web.admin.AdminConsoleService.UserCreateRequest;
+import com.immogest.web.admin.ClerkProvisioningException;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
@@ -166,12 +167,34 @@ public class AdminUsersServlet extends HttpServlet {
             return;
         }
 
-        AdminActionOutcome outcome = adminService.provisionUser(
-                user.subject(), user.role(),
-                new UserCreateRequest(null, validLogin, validEmail, validNom, validPrenom,
-                        validTel, validRole, agenceId),
-                password,
-                clientIp(request));
+        AdminActionOutcome outcome;
+        try {
+            outcome = adminService.provisionUser(
+                    user.subject(), user.role(),
+                    new UserCreateRequest(null, validLogin, validEmail, validNom, validPrenom,
+                            validTel, validRole, agenceId),
+                    password,
+                    clientIp(request));
+        } catch (ClerkProvisioningException ex) {
+            String code = ex.statusCode();
+            int status = HttpServletResponse.SC_BAD_REQUEST;
+            if (code.startsWith("form_password_length_too_short")) {
+                errors.put("password", "admin.error.clerk_password_short");
+            } else if (code.startsWith("form_password_")) {
+                errors.put("password", "admin.error.clerk_password_policy");
+            } else if (code.startsWith("form_identifier_exists")) {
+                errors.put("email", "admin.error.clerk_identifier_exists");
+            } else if (code.startsWith("form_param_format_invalid:email_address")) {
+                errors.put("email", "form.error.invalid_email");
+            } else if (code.startsWith("form_")) {
+                errors.put("global", "admin.error.clerk_rejected");
+            } else {
+                errors.put("global", "admin.error.clerk_unavailable");
+                status = HttpServletResponse.SC_SERVICE_UNAVAILABLE;
+            }
+            forwardWithValidationError(request, response, user, values, errors, status);
+            return;
+        }
         FlashMessages.success(request,
                 outcome.clerkSynced() ? "admin.flash.user_created" : "admin.flash.user_created_local",
                 null);
@@ -267,7 +290,13 @@ public class AdminUsersServlet extends HttpServlet {
     private void forwardWithValidationError(HttpServletRequest request, HttpServletResponse response,
                                             CurrentUserView user, Map<String, String> values,
                                             Map<String, String> errors) throws ServletException, IOException {
-        response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+        forwardWithValidationError(request, response, user, values, errors, HttpServletResponse.SC_BAD_REQUEST);
+    }
+
+    private void forwardWithValidationError(HttpServletRequest request, HttpServletResponse response,
+                                            CurrentUserView user, Map<String, String> values,
+                                            Map<String, String> errors, int status) throws ServletException, IOException {
+        response.setStatus(status);
         request.setAttribute("hasValidationError", Boolean.TRUE);
         request.setAttribute("adminOpenCreate", "create-user".equals(request.getParameter("action")));
         request.setAttribute("formValues", values);

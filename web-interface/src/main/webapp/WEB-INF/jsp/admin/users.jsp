@@ -63,7 +63,10 @@
 
         <c:if test="${hasValidationError}">
             <div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">
-                <fmt:message key="admin.error.banner" />
+                <c:choose>
+                    <c:when test="${not empty fieldErrors['global']}"><fmt:message key="${fieldErrors['global']}" /></c:when>
+                    <c:otherwise><fmt:message key="admin.error.banner" /></c:otherwise>
+                </c:choose>
                 <c:if test="${not empty fieldErrors['role']}">
                     <span class="block mt-1 text-xs"><fmt:message key="${fieldErrors['role']}" /></span>
                 </c:if>

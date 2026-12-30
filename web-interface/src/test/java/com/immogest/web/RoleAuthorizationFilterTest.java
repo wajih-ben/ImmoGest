@@ -113,7 +113,7 @@ class RoleAuthorizationFilterTest {
                 Role.ADMIN, "/admin/utilisateurs",
                 Role.GESTIONNAIRE, "/gestion/biens/nouveau",
                 Role.AGENT_VISITE, "/agent/visites",
-                Role.LOCATAIRE, "/locataire/candidature",
+                Role.LOCATAIRE, "/locataire/mon-logement",
                 Role.TECHNICIEN, "/technicien/interventions",
                 Role.PROPRIETAIRE, "/proprietaire/biens",
                 Role.COMPTABLE, "/comptable/loyers");

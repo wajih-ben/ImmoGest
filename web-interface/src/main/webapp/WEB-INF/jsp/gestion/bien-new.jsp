@@ -11,7 +11,16 @@
 
 <fmt:message key="property.new.title" var="pageTitle" />
 <fmt:message key="property.field.mandate_id" var="lblMandateId" />
+<fmt:message key="owner.field.mandat_ref" var="lblFirstMandateRef" />
+<fmt:message key="owner.field.taux" var="lblFirstMandateRate" />
+<fmt:message key="owner.field.date_debut" var="lblFirstMandateStart" />
+<fmt:message key="owner.field.date_fin" var="lblFirstMandateEnd" />
+<fmt:message key="property.owner_accounts.group" var="ownerAccountGroup" />
 <c:if test="${not empty fieldErrors['mandatId']}"><fmt:message key="${fieldErrors['mandatId']}" var="errMandateId" /></c:if>
+<c:if test="${not empty fieldErrors['mandatReference']}"><fmt:message key="${fieldErrors['mandatReference']}" var="errFirstMandateRef" /></c:if>
+<c:if test="${not empty fieldErrors['tauxHonoraires']}"><fmt:message key="${fieldErrors['tauxHonoraires']}" var="errFirstMandateRate" /></c:if>
+<c:if test="${not empty fieldErrors['dateDebut']}"><fmt:message key="${fieldErrors['dateDebut']}" var="errFirstMandateStart" /></c:if>
+<c:if test="${not empty fieldErrors['dateFin']}"><fmt:message key="${fieldErrors['dateFin']}" var="errFirstMandateEnd" /></c:if>
 
 <ui:layout title="${pageTitle}">
     <section class="space-y-6">
@@ -21,6 +30,13 @@
             </h1>
             <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="property.new.subtitle" /></p>
         </div>
+
+        <c:if test="${empty owners and empty ownerAccounts}">
+            <div class="rounded-xl border border-line bg-card px-5 py-4 text-sm text-ink-secondary">
+                <p><fmt:message key="property.new.no_owner" /></p>
+                <a class="ig-btn-primary-sm mt-3" href="${ctx}/gestion/proprietaires/nouveau"><fmt:message key="property.new.first_property" /></a>
+            </div>
+        </c:if>
 
         <c:if test="${hasValidationError}">
             <div role="alert" class="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900">
@@ -48,6 +64,14 @@
                                 <c:out value="${owner.prenom()}" /> <c:out value="${owner.nom()}" /> (<c:out value="${owner.email()}" />)
                             </option>
                         </c:forEach>
+                        <c:if test="${not empty ownerAccounts}">
+                            <optgroup label="${fn:escapeXml(ownerAccountGroup)}">
+                                <c:forEach var="account" items="${ownerAccounts}">
+                                    <c:set var="accountValue" value="account:${account.id()}" />
+                                    <option value="${accountValue}" <c:if test="${formValues['proprietaireId'] == accountValue}">selected="selected"</c:if>><c:out value="${account.label()}" /></option>
+                                </c:forEach>
+                            </optgroup>
+                        </c:if>
                     </select>
                     <c:if test="${not empty fieldErrors['proprietaireId']}">
                         <p role="alert" class="text-xs font-medium text-rose-700"><fmt:message key="${fieldErrors['proprietaireId']}" /></p>
@@ -61,6 +85,19 @@
                     </select><c:if test="${not empty errMandateId}"><p role="alert"><c:out value="${errMandateId}" /></p></c:if>
                 </div>
             </div>
+
+            <c:if test="${not empty ownerAccounts}">
+                <fieldset class="rounded-xl border border-line bg-raised p-4 space-y-3">
+                    <legend class="px-2 text-sm font-medium text-ink"><fmt:message key="property.first_mandate.heading" /></legend>
+                    <p class="text-sm text-ink-secondary"><fmt:message key="property.first_mandate.help" /></p>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <ui:field id="first-mandate-ref" name="mandatReference" label="${lblFirstMandateRef}" value="${formValues['mandatReference']}" error="${errFirstMandateRef}" />
+                        <ui:field id="first-mandate-rate" name="tauxHonoraires" label="${lblFirstMandateRate}" value="${formValues['tauxHonoraires']}" error="${errFirstMandateRate}" />
+                        <ui:field id="first-mandate-start" name="dateDebut" type="date" label="${lblFirstMandateStart}" value="${formValues['dateDebut']}" error="${errFirstMandateStart}" />
+                        <ui:field id="first-mandate-end" name="dateFin" type="date" label="${lblFirstMandateEnd}" value="${formValues['dateFin']}" error="${errFirstMandateEnd}" />
+                    </div>
+                </fieldset>
+            </c:if>
 
             <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" residences="${residences}" />
 

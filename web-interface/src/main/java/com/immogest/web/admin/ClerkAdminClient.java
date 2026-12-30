@@ -146,7 +146,10 @@ public class ClerkAdminClient {
                 LOGGER.log(Level.WARNING,
                         "Clerk user creation failed with HTTP status={0} code={1}",
                         new Object[]{response.status(), errorCode(response.body())});
-                return new CreatedUser(null, "remote_error");
+                String code = response.status() >= 400 && response.status() < 500
+                        ? errorCode(response.body()) : "remote_error";
+                return new CreatedUser(null, "unknown".equals(code) || "none".equals(code)
+                        ? "remote_error" : code);
             }
             JsonNode root = MAPPER.readTree(response.body());
             String id = root.path("id").asText(null);

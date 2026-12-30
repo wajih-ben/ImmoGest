@@ -6,6 +6,7 @@ import com.immogest.core.dto.BienDetailsDto;
 import com.immogest.core.dto.BienUpdateRequest;
 import com.immogest.core.dto.LeaseDraftRequest;
 import com.immogest.core.dto.LeaseDto;
+import com.immogest.core.dto.MandateTermsRequest;
 import com.immogest.core.dto.OwnerPageDto;
 import com.immogest.core.dto.PropertyTypeDto;
 import com.immogest.core.ejb.BienManagementService;
@@ -183,14 +184,25 @@ public class BienManagementServlet extends HttpServlet {
         Map<String, String> values = new LinkedHashMap<>();
         Map<String, String> errors = new LinkedHashMap<>();
 
-        BienCreateRequest createReq = PropertyAndOwnerFormParser.parsePropertyCreate(request, false, values, errors);
+        String ownerSelection = FormInputs.trimToNull(request.getParameter("proprietaireId"));
+        boolean firstProperty = ownerSelection != null && ownerSelection.startsWith("account:");
+        BienCreateRequest createReq = PropertyAndOwnerFormParser.parsePropertyCreate(request, firstProperty, values, errors);
+        Long accountId = null;
+        MandateTermsRequest terms = null;
+        if (firstProperty) {
+            values.put("proprietaireId", FormInputs.safeEcho(ownerSelection));
+            accountId = FormInputs.longId("proprietaireId", ownerSelection.substring("account:".length()), true, errors);
+            terms = PropertyAndOwnerFormParser.parseMandateTerms(request, values, errors);
+        }
         if (!errors.isEmpty() || createReq == null) {
             forwardCreateError(request, response, values, errors, null);
             return;
         }
 
         try {
-            Long createdId = managementService.create(createReq);
+            Long createdId = firstProperty
+                    ? ownerMandateService.createFirstPropertyForAccount(accountId, terms, createReq).bienId()
+                    : managementService.create(createReq);
             FlashMessages.success(request, "property.flash.created", null);
             response.sendRedirect(request.getContextPath() + "/gestion/biens/" + createdId);
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -403,6 +415,7 @@ public class BienManagementServlet extends HttpServlet {
         if (references != null) {
             request.setAttribute("residences", references.residences());
             request.setAttribute("mandates", references.mandates());
+            request.setAttribute("ownerAccounts", references.unlinkedOwnerAccounts());
         }
         if (ownerMandateService != null) {
             OwnerPageDto owners = ownerMandateService.listOwners(0, 100);

@@ -6,6 +6,7 @@ import com.immogest.core.dto.RoleFieldFilter;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidat;
 import com.immogest.core.entity.Candidature;
+import com.immogest.core.entity.Utilisateur;
 import jakarta.annotation.Resource;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.ejb.Remove;
@@ -74,6 +75,22 @@ public class ApplicationDraftService {
                 .setParameter("candidateId", candidate.getId())
                 .getSingleResult();
         if (existing > 0) {
+            List<Candidature> drafts = entityManager.createQuery("""
+                            SELECT c FROM Candidature c
+                            WHERE c.bien.id = :bienId AND c.candidat.id = :candidateId
+                              AND c.statut = 'BROUILLON'
+                            ORDER BY c.id DESC
+                            """, Candidature.class)
+                    .setParameter("bienId", bienId)
+                    .setParameter("candidateId", candidate.getId())
+                    .setMaxResults(1).getResultList();
+            if (!drafts.isEmpty()) {
+                Candidature resumed = drafts.get(0);
+                resumed.setRevenusFoyer(householdIncome);
+                draftId = resumed.getId();
+                entityManager.flush();
+                return dto(resumed);
+            }
             throw new IllegalStateException("Candidate already has an active application for this property");
         }
         Candidature application = new Candidature();
@@ -143,13 +160,36 @@ public class ApplicationDraftService {
         }
         List<Candidat> candidates = entityManager.createQuery("""
                         SELECT c FROM Candidat c JOIN c.utilisateur u
-                        WHERE (u.clerkId = :principal OR u.login = :principal) AND u.actif = true
+                        WHERE (u.clerkId = :principal OR u.login = :principal)
+                          AND u.actif = true AND u.role = 'LOCATAIRE'
                         """, Candidat.class)
                 .setParameter("principal", principal).setMaxResults(1).getResultList();
-        if (candidates.isEmpty()) {
-            throw new SecurityException("No linked active candidate profile for caller");
-        }
-        return candidates.get(0);
+        if (!candidates.isEmpty()) return candidates.get(0);
+
+        List<Utilisateur> accounts = entityManager.createQuery("""
+                        SELECT u FROM Utilisateur u
+                        WHERE (u.clerkId = :principal OR u.login = :principal)
+                          AND u.actif = true AND u.role = 'LOCATAIRE'
+                        """, Utilisateur.class)
+                .setParameter("principal", principal).setMaxResults(1).getResultList();
+        if (accounts.isEmpty()) throw new SecurityException("No active tenant account for caller");
+
+        Utilisateur account = accounts.get(0);
+        entityManager.lock(account, LockModeType.PESSIMISTIC_WRITE);
+        // The account lock serializes simultaneous first applications in separate tabs.
+        candidates = entityManager.createQuery("SELECT c FROM Candidat c WHERE c.utilisateur.id = :accountId", Candidat.class)
+                .setParameter("accountId", account.getId()).setMaxResults(1).getResultList();
+        if (!candidates.isEmpty()) return candidates.get(0);
+
+        Candidat candidate = new Candidat();
+        candidate.setUtilisateur(account);
+        candidate.setNom(account.getNom());
+        candidate.setPrenom(account.getPrenom());
+        candidate.setEmail(account.getEmail());
+        candidate.setTelephone(account.getTelephone());
+        entityManager.persist(candidate);
+        entityManager.flush();
+        return candidate;
     }
 
     private ApplicationDto dto(Candidature application) {

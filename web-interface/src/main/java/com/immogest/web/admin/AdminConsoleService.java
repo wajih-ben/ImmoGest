@@ -402,8 +402,7 @@ public class AdminConsoleService {
         ClerkAdminClient.CreatedUser created = clerkClient.createUser(
                 req.email(), req.prenom(), req.nom(), password, normalizedRole);
         if (!created.created()) {
-            throw new IllegalStateException("Clerk account creation failed: "
-                    + created.statusCode());
+            throw new ClerkProvisioningException(created.statusCode());
         }
         try {
             return createUser(actorSubject, actorRole,

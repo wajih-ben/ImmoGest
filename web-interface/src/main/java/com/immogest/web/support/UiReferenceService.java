@@ -113,6 +113,25 @@ public class UiReferenceService {
     }
 
     @RolesAllowed("GESTIONNAIRE")
+    public List<Choice> unlinkedOwnerAccounts() {
+        var manager = managerAccess.current();
+        Long agencyId = manager.getAgence() == null ? null : manager.getAgence().getId();
+        String agencyFilter = agencyId == null ? "u.agence_id IS NULL" : "u.agence_id = :agencyId";
+        @SuppressWarnings("unchecked")
+        var query = em.createNativeQuery("""
+                SELECT u.id, u.prenom || ' ' || u.nom || ' — ' || u.email
+                FROM utilisateur u
+                WHERE u.role = 'PROPRIETAIRE' AND u.actif = TRUE
+                  AND %s
+                  AND NOT EXISTS (SELECT 1 FROM proprietaire p WHERE p.utilisateur_id = u.id)
+                ORDER BY u.nom, u.prenom, u.id
+                """.formatted(agencyFilter));
+        if (agencyId != null) query.setParameter("agencyId", agencyId);
+        List<Object[]> rows = query.setMaxResults(500).getResultList();
+        return rows.stream().map(row -> new Choice(((Number) row[0]).longValue(), String.valueOf(row[1]))).toList();
+    }
+
+    @RolesAllowed("GESTIONNAIRE")
     public String propertyLabel(long id) {
         return findLabel("SELECT reference || ' — ' || ville FROM bien WHERE id = :id", id);
     }

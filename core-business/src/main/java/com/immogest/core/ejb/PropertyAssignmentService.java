@@ -1,7 +1,6 @@
 package com.immogest.core.ejb;
 
 import com.immogest.core.audit.AuditInterceptor;
-import com.immogest.core.audit.Audited;
 import com.immogest.core.dto.AssignmentDto;
 import com.immogest.core.entity.Bien;
 import com.immogest.core.entity.Candidature;
@@ -50,7 +49,6 @@ public class PropertyAssignmentService {
         this.managerAccess = managerAccess;
     }
 
-    @Audited(entity = "CANDIDATURE", action = "MODIFICATION")
     public AssignmentDto assign(long bienId, long candidatureId, int expectedVersion) {
         if (bienId <= 0 || candidatureId <= 0 || expectedVersion < 0) {
             throw new IllegalArgumentException("Invalid property, application or version");

@@ -3,7 +3,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
 <c:choose>
-    <c:when test="${status == 'DISPONIBLE' || status == 'ACTIF' || status == 'SOUMISE' || status == 'ACCEPTEE' || status == 'CONFIRMEE' || status == 'TERMINEE' || status == 'NEUF' || status == 'BON'}">
+    <c:when test="${status == 'DISPONIBLE' || status == 'ACTIF' || status == 'SOUMISE' || status == 'ACCEPTEE' || status == 'RETENUE' || status == 'LOUE' || status == 'CONFIRMEE' || status == 'TERMINEE' || status == 'NEUF' || status == 'BON'}">
         <c:set var="badgeClasses" value="border-emerald-200 bg-emerald-50 text-emerald-800" />
     </c:when>
     <c:when test="${status == 'RESERVE' || status == 'PLANIFIEE' || status == 'EN_ATTENTE_SIGNATURE' || status == 'LISTE_ATTENTE' || status == 'BROUILLON' || status == 'USAGE'}">

@@ -82,6 +82,9 @@
                                 </a>
                             </c:when>
                             <c:when test="${currentUser.role() == 'LOCATAIRE'}">
+                                <a href="${ctx}/locataire/mon-logement" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
+                                    <fmt:message key="nav.tenant_home" />
+                                </a>
                                 <a href="${ctx}/locataire/candidature" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised hover:text-ink">
                                     <fmt:message key="nav.tenant_application" />
                                 </a>
@@ -210,6 +213,9 @@
                         </a>
                     </c:if>
                     <c:if test="${currentUser.role() == 'LOCATAIRE'}">
+                        <a href="${ctx}/locataire/mon-logement" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
+                            <fmt:message key="nav.tenant_home" />
+                        </a>
                         <a href="${ctx}/locataire/candidature" class="rounded-md px-3 py-2 text-ink-secondary hover:bg-raised">
                             <fmt:message key="nav.tenant_application" />
                         </a>

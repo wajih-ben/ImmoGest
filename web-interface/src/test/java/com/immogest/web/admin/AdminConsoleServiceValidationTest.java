@@ -68,6 +68,21 @@ class AdminConsoleServiceValidationTest {
     }
 
     @Test
+    void clerkRejectionIsAnApplicationErrorWithItsValidationCode() {
+        ClerkAdminClient clerk = mock(ClerkAdminClient.class);
+        when(clerk.createUser(anyString(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new ClerkAdminClient.CreatedUser(null, "form_password_length_too_short:password"));
+        AdminConsoleService svc = new AdminConsoleService(mock(EntityManager.class), clerk);
+
+        ClerkProvisioningException error = assertThrows(ClerkProvisioningException.class,
+                () -> svc.provisionUser("user_admin", Role.ADMIN,
+                        new UserCreateRequest(null, "login1", "a@b.ma", "Nom", "Prenom", null,
+                                Role.LOCATAIRE, null), "locally-valid-password", "127.0.0.1"));
+
+        assertEquals("form_password_length_too_short:password", error.statusCode());
+    }
+
+    @Test
     void adminActionAuditDelegatesToCoreAuditTrail() {
         EntityManager em = mock(EntityManager.class);
         Query query = mock(Query.class);

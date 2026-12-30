@@ -103,4 +103,19 @@ class ClerkAdminClientTest {
                 "a@b.ma", "A", "B", "a-very-long-test-password-123", "SUPERUSER"));
         assertEquals("invalid_clerk_id", failing.getUserRole("../etc").statusCode());
     }
+
+    @Test
+    void preservesSafeClerkValidationCodeForTheAdminForm() {
+        WebAppConfig config = new WebAppConfig(Map.of("CLERK_SECRET_KEY", "sk_test_fake")::get);
+        ClerkAdminClient client = new ClerkAdminClient(config,
+                (method, path, secret, payload) -> new ApiResponse(422, """
+                        {"errors":[{"code":"form_password_length_too_short","meta":{"param_name":"password"}}]}
+                        """));
+
+        ClerkAdminClient.CreatedUser result = client.createUser("a@b.ma", "A", "B",
+                "long-enough-for-local-validation", Role.LOCATAIRE);
+
+        assertFalse(result.created());
+        assertEquals("form_password_length_too_short:password", result.statusCode());
+    }
 }

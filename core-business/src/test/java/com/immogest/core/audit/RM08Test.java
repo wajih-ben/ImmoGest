@@ -2,9 +2,11 @@ package com.immogest.core.audit;
 
 import com.immogest.core.dto.ApplicationDto;
 import com.immogest.core.dto.LeaseDetailsDto;
+import com.immogest.core.dto.AssignmentDto;
 import com.immogest.core.ejb.ApplicationDraftService;
 import com.immogest.core.ejb.ApplicationOverrideService;
 import com.immogest.core.ejb.LeaseQueryService;
+import com.immogest.core.ejb.PropertyAssignmentService;
 import com.immogest.core.entity.JournalAudit;
 import jakarta.ejb.SessionContext;
 import jakarta.interceptor.InvocationContext;
@@ -15,6 +17,7 @@ import org.mockito.ArgumentCaptor;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -169,6 +172,34 @@ class RM08Test {
         assertEquals("CREATION", captor.getValue().getAction());
         assertEquals("CANDIDATURE", captor.getValue().getEntite());
         assertEquals(77L, captor.getValue().getEntiteId());
+    }
+
+    @Test
+    void assignmentRecordsCandidatureModificationFromResult() throws Exception {
+        EntityManager em = mock(EntityManager.class);
+        SessionContext ctx = mock(SessionContext.class);
+        when(ctx.getCallerPrincipal()).thenReturn(() -> "mgr_sara");
+        AuditInterceptor interceptor = new AuditInterceptor(em, ctx);
+
+        InvocationContext inv = mock(InvocationContext.class);
+        Method method = PropertyAssignmentService.class.getMethod(
+                "assign", long.class, long.class, int.class);
+        when(inv.getMethod()).thenReturn(method);
+        when(inv.getTarget()).thenReturn(new PropertyAssignmentService());
+        when(inv.getParameters()).thenReturn(new Object[]{2L, 9L, 0});
+        when(inv.proceed()).thenReturn(new AssignmentDto(
+                2L, 9L, 4L, LocalDateTime.of(2026, 12, 31, 12, 0), 1));
+
+        interceptor.audit(inv);
+
+        ArgumentCaptor<JournalAudit> captor = ArgumentCaptor.forClass(JournalAudit.class);
+        verify(em).persist(captor.capture());
+        JournalAudit entry = captor.getValue();
+        assertEquals("mgr_sara", entry.getUtilisateurLogin());
+        assertEquals("MODIFICATION", entry.getAction());
+        assertEquals("CANDIDATURE", entry.getEntite());
+        assertEquals(9L, entry.getEntiteId());
+        assertEquals("PropertyAssignmentService.assign", entry.getDetails());
     }
 
     @Test

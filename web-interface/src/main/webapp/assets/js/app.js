@@ -22,7 +22,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (url.origin === location.origin && (url.pathname !== location.pathname || url.search !== location.search)) beginNavigation();
   });
   document.addEventListener('submit', event => {
-    if (!event.defaultPrevented && !event.target.action.includes('/export') && event.target.target !== '_blank') beginNavigation();
+    if (!event.defaultPrevented && !(event.target.getAttribute('action') || '').includes('/export')
+        && event.target.target !== '_blank') beginNavigation();
   });
   const metrics = document.querySelector('[data-dashboard-metrics]');
   if (metrics) {

@@ -140,7 +140,8 @@ public class AuditInterceptor {
             }
         }
         String className = method.getDeclaringClass().getSimpleName().toLowerCase(Locale.ROOT);
-        if (className.contains("application") || className.contains("offer") || className.contains("candidat")) {
+        if (className.contains("application") || className.contains("offer")
+                || className.contains("candidat") || className.contains("assignment")) {
             return "CANDIDATURE";
         }
         if (className.contains("lease") || className.contains("bail")) {

@@ -39,6 +39,7 @@
                 <fmt:message key="owner.new.title" />
             </h1>
             <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="owner.new.subtitle" /></p>
+            <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="owner.new.existing_account" /></p>
         </div>
 
         <c:if test="${hasValidationError}">

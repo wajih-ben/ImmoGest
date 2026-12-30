@@ -2,6 +2,7 @@ package com.immogest.web.servlet;
 
 import com.immogest.core.dto.BienCreateRequest;
 import com.immogest.core.dto.OwnerMandateCreateRequest;
+import com.immogest.core.dto.MandateTermsRequest;
 import com.immogest.web.support.FormInputs;
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -31,10 +32,6 @@ final class PropertyAndOwnerFormParser {
         String telephone = capture(values, "telephone", req.getParameter("telephone"));
         String iban = capture(values, "iban", req.getParameter("iban"));
         String adresse = capture(values, "adresse", req.getParameter("adresse"));
-        String mandatRef = capture(values, "mandatReference", req.getParameter("mandatReference"));
-        String tauxRaw = capture(values, "tauxHonoraires", req.getParameter("tauxHonoraires"));
-        String dateDebutRaw = capture(values, "dateDebut", req.getParameter("dateDebut"));
-        String dateFinRaw = capture(values, "dateFin", req.getParameter("dateFin"));
 
         String validNom = FormInputs.requiredText("nom", nom, 100, errors);
         String validPrenom = FormInputs.requiredText("prenom", prenom, 100, errors);
@@ -45,8 +42,25 @@ final class PropertyAndOwnerFormParser {
         String validTel = FormInputs.optionalText("telephone", telephone, 30, errors);
         String validIban = FormInputs.optionalText("iban", iban, 64, errors);
         String validAdresse = FormInputs.optionalText("adresse", adresse, 255, errors);
-        String validMandatRef = FormInputs.requiredText("mandatReference", mandatRef, 50, errors);
+        MandateTermsRequest terms = parseMandateTerms(req, values, errors);
 
+        if (!errors.isEmpty()) {
+            return null;
+        }
+        return new OwnerMandateCreateRequest(
+                validNom, validPrenom, validEmail, validTel, validIban, validAdresse,
+                terms.reference(), terms.tauxHonoraires(), terms.dateDebut(), terms.dateFin()
+        );
+    }
+
+    static MandateTermsRequest parseMandateTerms(HttpServletRequest req,
+                                                Map<String, String> values,
+                                                Map<String, String> errors) {
+        String mandatRef = capture(values, "mandatReference", req.getParameter("mandatReference"));
+        String tauxRaw = capture(values, "tauxHonoraires", req.getParameter("tauxHonoraires"));
+        String dateDebutRaw = capture(values, "dateDebut", req.getParameter("dateDebut"));
+        String dateFinRaw = capture(values, "dateFin", req.getParameter("dateFin"));
+        String validMandatRef = FormInputs.requiredText("mandatReference", mandatRef, 50, errors);
         BigDecimal rate = FormInputs.decimal("tauxHonoraires", tauxRaw, true, false, 3, errors);
         if (rate != null && rate.compareTo(HUNDRED) > 0) {
             errors.put("tauxHonoraires", "owner.error.fee_range");
@@ -61,10 +75,7 @@ final class PropertyAndOwnerFormParser {
         if (!errors.isEmpty()) {
             return null;
         }
-        return new OwnerMandateCreateRequest(
-                validNom, validPrenom, validEmail, validTel, validIban, validAdresse,
-                validMandatRef, rate, dateDebut, dateFin
-        );
+        return new MandateTermsRequest(validMandatRef, rate, dateDebut, dateFin);
     }
 
     static BienCreateRequest parsePropertyCreate(HttpServletRequest req,
