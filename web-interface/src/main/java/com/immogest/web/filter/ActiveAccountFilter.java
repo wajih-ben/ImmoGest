@@ -72,6 +72,7 @@ public class ActiveAccountFilter implements Filter {
     static boolean isPublicPath(String path) {
         return path == null || path.isEmpty() || "/".equals(path)
                 || "/accueil".equals(path)
+                || "/biens".equals(path) || path.startsWith("/biens/")
                 || "/connexion".equals(path) || path.startsWith("/connexion/")
                 || "/deconnexion".equals(path)
                 || path.startsWith("/assets/")

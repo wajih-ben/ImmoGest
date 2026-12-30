@@ -6,6 +6,7 @@ import com.immogest.web.filter.EncodingAndCorrelationFilter;
 import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -33,6 +34,9 @@ public class PropertyHistoryServlet extends HttpServlet {
 
     @EJB
     private PropertyHistoryService historyService;
+
+    @EJB
+    private UiReferenceService references;
 
     public PropertyHistoryServlet() {
     }
@@ -64,6 +68,7 @@ public class PropertyHistoryServlet extends HttpServlet {
         }
 
         request.setAttribute("bienId", bienId);
+        if (references != null) request.setAttribute("propertyLabel", references.propertyLabel(bienId));
         request.setAttribute("limit", effectiveLimit);
         request.setAttribute("includeE3", includeE3);
         request.setAttribute("fieldErrors", Map.of());

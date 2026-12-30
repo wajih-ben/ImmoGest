@@ -36,7 +36,7 @@
         <c:if test="${forcedDto != null}">
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 space-y-2 text-sm text-emerald-950">
                 <div class="flex items-center justify-between">
-                    <span class="font-medium">#<c:out value="${forcedDto.id()}" /> — <fmt:message key="application.field.bien_id" /> #<c:out value="${forcedDto.bienId()}" /></span>
+                    <span class="font-medium"><fmt:message key="override.flash.forced" /></span>
                     <ui:badge status="${forcedDto.statut()}" />
                 </div>
                 <p><fmt:message key="application.field.income" />: <c:out value="${forcedDto.revenusFoyer()}" /> MAD</p>
@@ -48,8 +48,12 @@
               class="ig-card p-6 space-y-5">
             <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
 
-            <ui:field id="override-candidature-id" name="candidatureId" label="${lblCandidatureId}" type="number" min="1"
-                      value="${formValues['candidatureId']}" required="true" error="${errCandidatureId}" />
+            <div class="space-y-1.5"><label for="override-candidature-id" class="block text-sm font-medium text-ink"><c:out value="${lblCandidatureId}" /></label>
+                <select id="override-candidature-id" name="candidatureId" required="required" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                    <option value=""><fmt:message key="property.application.choose" /></option>
+                    <c:forEach var="choice" items="${blockedApplications}"><option value="${choice.id()}" <c:if test="${formValues['candidatureId'] == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                </select><c:if test="${not empty errCandidatureId}"><p role="alert"><c:out value="${errCandidatureId}" /></p></c:if>
+            </div>
 
             <div class="space-y-1.5">
                 <label for="override-justification" class="block text-sm font-medium text-ink">

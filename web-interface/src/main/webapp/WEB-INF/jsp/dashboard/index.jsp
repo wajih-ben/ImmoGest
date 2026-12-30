@@ -47,12 +47,16 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
                 <ui:field id="dash-ville" name="ville" label="${lblVille}" value="${formValues['ville']}" />
                 <c:if test="${currentUser.role() == 'ADMIN' || currentUser.role() == 'COMPTABLE'}">
-                    <ui:field id="dash-mgr" name="gestionnaireId" label="${lblMgrId}" type="number" min="1"
-                              value="${formValues['gestionnaireId']}" error="${errMgrId}" />
+                    <div class="space-y-1.5"><label for="dash-mgr" class="block text-sm font-medium text-ink"><c:out value="${lblMgrId}" /></label>
+                        <select id="dash-mgr" name="gestionnaireId" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm"><option value=""><fmt:message key="dash.filter.all" /></option>
+                            <c:forEach var="choice" items="${managerChoices}"><option value="${choice.id()}" <c:if test="${formValues['gestionnaireId'] == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select><c:if test="${not empty errMgrId}"><p role="alert"><c:out value="${errMgrId}" /></p></c:if></div>
                 </c:if>
                 <c:if test="${currentUser.role() != 'PROPRIETAIRE'}">
-                    <ui:field id="dash-owner" name="proprietaireId" label="${lblOwnerId}" type="number" min="1"
-                              value="${formValues['proprietaireId']}" error="${errOwnerId}" />
+                    <div class="space-y-1.5"><label for="dash-owner" class="block text-sm font-medium text-ink"><c:out value="${lblOwnerId}" /></label>
+                        <select id="dash-owner" name="proprietaireId" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm"><option value=""><fmt:message key="dash.filter.all" /></option>
+                            <c:forEach var="choice" items="${ownerChoices}"><option value="${choice.id()}" <c:if test="${formValues['proprietaireId'] == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select><c:if test="${not empty errOwnerId}"><p role="alert"><c:out value="${errOwnerId}" /></p></c:if></div>
                 </c:if>
                 <ui:field id="dash-debut" name="dateDebut" label="${lblDebut}" type="date"
                           value="${formValues['dateDebut']}" error="${errDebut}" />

@@ -46,8 +46,7 @@
                     <ui:badge status="${bien.statut()}" />
                 </div>
                 <p class="mt-1 text-sm text-ink-secondary">
-                    ID #<c:out value="${bien.id()}" /> &bull; <c:out value="${bien.type()}" />
-                    &bull; <fmt:message key="property.detail.version" />: <c:out value="${bien.version()}" />
+                    <c:out value="${bien.type()}" /> &bull; <c:out value="${bien.ville()}" />
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -85,7 +84,6 @@
             <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-950 space-y-1">
                 <p class="font-medium">
                     <fmt:message key="property.assign.success">
-                        <fmt:param value="${assignmentDto.candidatureId()}" />
                         <fmt:param value="${assignmentDto.dateLimiteSignature()}" />
                         <fmt:param value="${assignmentDto.waitingCount()}" />
                     </fmt:message>
@@ -124,9 +122,12 @@
                     <input type="hidden" name="expectedVersion" value="${fn:escapeXml(bien.version())}" />
                     <h2 class="text-base font-medium text-ink"><fmt:message key="property.assign.heading" /></h2>
                     <p class="text-xs text-ink-secondary"><fmt:message key="property.assign.help" /></p>
-                    <div class="max-w-xs">
-                        <ui:field id="assign-cand-id" name="candidatureId" label="${lblAssignCand}" type="number" min="1"
-                                  value="" required="true" />
+                    <div class="max-w-sm space-y-1.5">
+                        <label for="assign-cand-id" class="block text-sm font-medium text-ink"><c:out value="${lblAssignCand}" /></label>
+                        <select id="assign-cand-id" name="candidatureId" required="required" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                            <option value=""><fmt:message key="property.application.choose" /></option>
+                            <c:forEach var="choice" items="${applicationChoices}"><option value="${choice.id()}"><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select>
                     </div>
                     <button type="submit"
                             class="ig-btn-primary">
@@ -155,8 +156,12 @@
                     <h2 class="text-base font-medium text-ink"><fmt:message key="property.lease.heading" /></h2>
                     <p class="text-xs text-ink-secondary"><fmt:message key="property.lease.help" /></p>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        <ui:field id="lease-cand-id" name="candidatureId" label="${lblAssignCand}" type="number" min="1"
-                                  value="" required="true" />
+                        <div class="space-y-1.5"><label for="lease-cand-id" class="block text-sm font-medium text-ink"><c:out value="${lblAssignCand}" /></label>
+                            <select id="lease-cand-id" name="candidatureId" required="required" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                                <option value=""><fmt:message key="property.application.choose" /></option>
+                                <c:forEach var="choice" items="${applicationChoices}"><option value="${choice.id()}"><c:out value="${choice.label()}" /></option></c:forEach>
+                            </select>
+                        </div>
                         <ui:field id="lease-ref" name="reference" label="${lblLeaseRef}" value="" required="true" placeholder="BAIL-2026-01" />
                         <ui:field id="lease-start" name="dateDebut" label="${lblLeaseStart}" type="date" value="" required="true" />
                         <ui:field id="lease-end" name="dateFin" label="${lblLeaseEnd}" type="date" value="" required="true" />

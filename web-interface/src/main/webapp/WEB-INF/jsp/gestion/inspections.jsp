@@ -15,7 +15,7 @@
 <fmt:message key="inspection.empty.desc" var="emptyDesc" />
 <c:if test="${not empty fieldErrors['dateEdl']}"><fmt:message key="${fieldErrors['dateEdl']}" var="errDate" /></c:if>
 
-<ui:layout title="${pageTitle} #${lease.id()}">
+<ui:layout title="${pageTitle} ${lease.reference()}">
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -96,7 +96,7 @@
                         <article class="ig-card p-5 flex items-center justify-between gap-4">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="text-base font-medium text-ink">#<c:out value="${edl.id()}" /></h3>
+                                    <h3 class="text-base font-medium text-ink"><fmt:message key="inspection.edit.title" /> — <c:out value="${edl.dateEdl()}" /></h3>
                                     <ui:badge status="${edl.typeEdl()}" />
                                 </div>
                                 <p class="mt-1 text-sm text-ink-secondary">

@@ -13,19 +13,18 @@
 <fmt:message key="inspection.field.date" var="lblDate" />
 <c:if test="${not empty fieldErrors['dateEdl']}"><fmt:message key="${fieldErrors['dateEdl']}" var="errDate" /></c:if>
 
-<ui:layout title="${pageTitle} #${inspection.id()}">
+<ui:layout title="${pageTitle}">
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <div class="flex items-center gap-3">
                     <h1 class="text-2xl font-medium tracking-tight text-ink">
-                        <fmt:message key="inspection.edit.title" /> #<c:out value="${inspection.id()}" />
+                        <fmt:message key="inspection.edit.title" /> — <c:out value="${inspection.dateEdl()}" />
                     </h1>
                     <ui:badge status="${inspection.typeEdl()}" />
                 </div>
                 <p class="mt-1 text-sm text-ink-secondary">
-                    <fmt:message key="lease.detail.title" /> #<c:out value="${inspection.bailId()}" />
-                    &bull; <fmt:message key="property.detail.version" />: <c:out value="${inspection.bailVersion()}" />
+                    <fmt:message key="lease.detail.title" /> <c:out value="${leaseLabel}" />
                 </p>
             </div>
             <a href="${ctx}/gestion/baux/${inspection.bailId()}/etats-des-lieux"

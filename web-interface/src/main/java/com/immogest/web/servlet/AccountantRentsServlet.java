@@ -7,6 +7,7 @@ import com.immogest.web.security.ClerkJwtAuthenticationMechanism;
 import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
 import com.immogest.web.support.FlashMessages;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -31,6 +32,9 @@ public class AccountantRentsServlet extends HttpServlet {
 
     @EJB
     private E3PortalClient e3Client;
+
+    @EJB
+    private UiReferenceService references;
 
     public AccountantRentsServlet() {
     }
@@ -62,6 +66,14 @@ public class AccountantRentsServlet extends HttpServlet {
             request.setAttribute("leases", leases);
             request.setAttribute("rentCalls", portalData.rentCalls());
             request.setAttribute("overdueCases", portalData.overdueCases());
+            if (references != null) {
+                request.setAttribute("leaseLabels", references.leaseLabels(portalData.rentCalls().items().stream()
+                        .map(E3PortalClient.RentCallItem::bailId).toList()));
+            }
+            request.setAttribute("rentCallPeriods", portalData.rentCalls().items().stream()
+                    .filter(item -> item.id() != null && item.periode() != null)
+                    .collect(java.util.stream.Collectors.toMap(E3PortalClient.RentCallItem::id,
+                            E3PortalClient.RentCallItem::periode, (first, ignored) -> first)));
             request.getRequestDispatcher(VIEW).forward(request, response);
         } catch (RuntimeException ex) {
             WebErrorSupport.handle(request, response, ex);

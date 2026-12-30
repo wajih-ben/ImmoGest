@@ -75,7 +75,7 @@
                 <legend class="px-2 text-base font-medium text-ink">
                     <fmt:message key="owner.new.section.property" />
                 </legend>
-                <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" />
+                <ui:propertyFormFields values="${formValues}" errors="${fieldErrors}" propertyTypes="${propertyTypes}" residences="${residences}" />
             </fieldset>
 
             <div class="flex flex-wrap items-center gap-3">

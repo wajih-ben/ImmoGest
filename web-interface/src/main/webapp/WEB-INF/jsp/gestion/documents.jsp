@@ -16,12 +16,12 @@
 
 <c:if test="${not empty fieldErrors['dateExpiration']}"><fmt:message key="${fieldErrors['dateExpiration']}" var="errExpiration" /></c:if>
 
-<ui:layout title="${pageTitle} #${bienId}">
+<ui:layout title="${pageTitle}">
     <section class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
                 <h1 class="text-2xl font-medium tracking-tight text-ink">
-                    <fmt:message key="doc.page.title" /> <c:if test="${bienId != null}">#<c:out value="${bienId}" /></c:if>
+                    <fmt:message key="doc.page.title" /> <c:out value="${propertyLabel}" />
                 </h1>
                 <p class="mt-1 text-sm text-ink-secondary"><fmt:message key="doc.page.subtitle" /></p>
             </div>

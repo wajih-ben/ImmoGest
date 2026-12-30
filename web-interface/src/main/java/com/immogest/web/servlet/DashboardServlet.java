@@ -13,6 +13,7 @@ import com.immogest.web.security.CurrentUserView;
 import com.immogest.web.security.Role;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -40,6 +41,9 @@ public class DashboardServlet extends HttpServlet {
 
     @EJB
     private E3DashboardMetricsClient e3MetricsClient;
+
+    @EJB
+    private UiReferenceService references;
 
     public DashboardServlet() {
     }
@@ -105,6 +109,14 @@ public class DashboardServlet extends HttpServlet {
 
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);
+        if (references != null) {
+            if (Role.ADMIN.equals(user.role()) || Role.COMPTABLE.equals(user.role())) {
+                request.setAttribute("managerChoices", references.managers());
+            }
+            if (!Role.PROPRIETAIRE.equals(user.role())) {
+                request.setAttribute("ownerChoices", references.owners());
+            }
+        }
 
         if (!errors.isEmpty()) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

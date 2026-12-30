@@ -54,14 +54,14 @@
             <div class="ig-card p-6 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="text-base font-medium text-ink">
-                        <fmt:message key="application.summary.heading" /> #<c:out value="${applicationDto.id()}" />
+                        <fmt:message key="application.summary.heading" />
                     </h2>
                     <ui:badge status="${applicationDto.statut()}" />
                 </div>
                 <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm pt-2">
                     <div>
                         <dt class="text-xs font-medium text-ink-muted"><fmt:message key="application.field.bien_id" /></dt>
-                        <dd class="font-medium text-ink">#<c:out value="${applicationDto.bienId()}" /></dd>
+                        <dd class="font-medium text-ink"><c:out value="${selectedBien.reference()}" /> — <c:out value="${selectedBien.ville()}" /><c:if test="${not empty selectedBien.quartier()}">, <c:out value="${selectedBien.quartier()}" /></c:if></dd>
                     </div>
                     <div>
                         <dt class="text-xs font-medium text-ink-muted"><fmt:message key="application.field.income" /></dt>
@@ -94,12 +94,23 @@
                     <input type="hidden" name="action" value="start" />
                     <h2 class="text-base font-medium text-ink"><fmt:message key="application.step1.heading" /></h2>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <ui:field id="app-bien-id" name="bienId" label="${lblBienId}" type="number" min="1"
-                                  value="${formValues['bienId']}" required="true" error="${errBienId}" />
+                        <div class="space-y-2">
+                            <p class="text-sm font-medium text-ink"><c:out value="${lblBienId}" /> <span class="text-rose-600">*</span></p>
+                            <c:choose>
+                                <c:when test="${not empty selectedBien}">
+                                    <input type="hidden" name="bienId" value="${selectedBien.id()}" />
+                                    <p class="rounded-lg border border-line bg-raised px-3 py-2 text-sm"><strong><c:out value="${selectedBien.reference()}" /></strong> — <c:out value="${selectedBien.ville()}" /><c:if test="${not empty selectedBien.quartier()}">, <c:out value="${selectedBien.quartier()}" /></c:if> · <c:out value="${selectedBien.surface()}" /> m² · <c:out value="${selectedBien.loyerBase()}" /> MAD</p>
+                                </c:when>
+                                <c:otherwise>
+                                    <a href="${ctx}/biens" class="ig-btn-secondary"><fmt:message key="application.property.choose" /></a>
+                                </c:otherwise>
+                            </c:choose>
+                            <c:if test="${not empty errBienId}"><p role="alert" class="text-xs font-medium text-rose-700"><c:out value="${errBienId}" /></p></c:if>
+                        </div>
                         <ui:field id="app-income" name="revenusFoyer" label="${lblIncome}"
                                   value="${formValues['revenusFoyer']}" required="true" placeholder="12000.00" error="${errIncome}" />
                     </div>
-                    <button type="submit"
+                    <button type="submit" <c:if test="${empty selectedBien}">disabled="disabled"</c:if>
                             class="ig-btn-primary">
                         <fmt:message key="application.step1.submit" />
                     </button>

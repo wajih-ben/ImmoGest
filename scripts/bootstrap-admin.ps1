@@ -169,7 +169,8 @@ ON CONFLICT (email) DO UPDATE SET
 "@
     $outFile = Join-Path $ProjectRoot "data\bootstrap-admin-last.sql"
     New-Item -ItemType Directory -Force -Path (Split-Path $outFile) | Out-Null
-    Set-Content -Path $outFile -Value $sql -Encoding UTF8
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($outFile, $sql, $utf8NoBom)
 
     if ($SkipSql) {
         Write-Host "SQL genere : $outFile" -ForegroundColor Yellow
@@ -254,13 +255,14 @@ try {
 
     if ($GeneratePassword -and $plainPassword) {
         $credFile = Join-Path $ProjectRoot "data\bootstrap-admin-credentials.txt"
-        @(
+        $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+        [System.IO.File]::WriteAllLines($credFile, @(
             "ImmoGest admin local (ne pas commiter)"
             "Email: $emailNorm"
             "Password: $plainPassword"
             "Clerk user id: $ClerkUserId"
             "Created: $(Get-Date -Format o)"
-        ) | Set-Content -Path $credFile -Encoding UTF8
+        ), $utf8NoBom)
         Write-Host "Mot de passe enregistre dans $credFile (dossier data/ ignore par git)." -ForegroundColor Yellow
     }
 

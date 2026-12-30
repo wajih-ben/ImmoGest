@@ -26,6 +26,19 @@
             </a>
         </div>
 
+        <c:if test="${not empty selectedProperty}">
+            <article class="ig-card p-6 space-y-3">
+                <h2 class="text-xl font-medium text-ink"><c:out value="${selectedProperty.reference()}" /> — <c:out value="${selectedProperty.ville()}" /></h2>
+                <p class="text-ink-secondary"><c:out value="${selectedProperty.typeDiscriminant()}" /> · <c:out value="${selectedProperty.quartier()}" /></p>
+                <dl class="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                    <div><dt><fmt:message key="property.field.surface" /></dt><dd><c:out value="${selectedProperty.surface()}" /> m²</dd></div>
+                    <div><dt><fmt:message key="biens.col.rooms" /></dt><dd><c:out value="${selectedProperty.nbPieces()}" /></dd></div>
+                    <div><dt><fmt:message key="property.field.loyer_base" /></dt><dd><c:out value="${selectedProperty.loyerBase()}" /> MAD</dd></div>
+                    <div><dt><fmt:message key="portal.col.status" /></dt><dd><ui:badge status="${selectedProperty.statut()}" /></dd></div>
+                </dl>
+            </article>
+        </c:if>
+
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <article class="ig-card p-5">
                 <p class="text-xs font-medium text-ink-muted"><fmt:message key="owner.portal.kpi.total" /></p>
@@ -62,13 +75,13 @@
                             </thead>
                             <tbody class="divide-y divide-line">
                             <c:forEach var="prop" items="${portfolio.properties()}">
-                                <tr>
-                                    <td class="px-3 py-2 ig-ref"><c:out value="${prop.reference()}" /></td>
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-3 py-2 ig-ref"><a class="underline" href="${ctx}/proprietaire/biens?bienId=${prop.id()}"><c:out value="${prop.reference()}" /></a></td>
                                     <td class="px-3 py-2"><c:out value="${prop.typeDiscriminant()}" /></td>
                                     <td class="px-3 py-2"><c:out value="${prop.ville()}" /><c:if test="${not empty prop.quartier()}"> — <c:out value="${prop.quartier()}" /></c:if></td>
                                     <td class="px-3 py-2"><c:out value="${prop.surface()}" /> m&sup2;</td>
                                     <td class="px-3 py-2"><c:out value="${prop.loyerBase()}" /> MAD</td>
-                                    <td class="px-3 py-2"><ui:badge value="${prop.statut()}" /></td>
+                                    <td class="px-3 py-2"><ui:badge status="${prop.statut()}" /></td>
                                 </tr>
                             </c:forEach>
                             </tbody>
@@ -102,7 +115,7 @@
                                         <td class="px-3 py-2 ig-ref"><c:out value="${m.reference()}" /></td>
                                         <td class="px-3 py-2"><c:out value="${m.tauxHonoraires()}" /> %</td>
                                         <td class="px-3 py-2"><c:out value="${m.dateDebut()}" /> &rarr; <c:out value="${m.dateFin()}" /></td>
-                                        <td class="px-3 py-2"><ui:badge value="${m.statut()}" /></td>
+                                        <td class="px-3 py-2"><ui:badge status="${m.statut()}" /></td>
                                     </tr>
                                 </c:forEach>
                                 </tbody>
@@ -135,7 +148,7 @@
                                         <td class="px-3 py-2 ig-ref"><c:out value="${l.reference()}" /></td>
                                         <td class="px-3 py-2"><c:out value="${l.bienReference()}" /></td>
                                         <td class="px-3 py-2"><c:out value="${l.loyerMensuel()}" /> MAD</td>
-                                        <td class="px-3 py-2"><ui:badge value="${l.statut()}" /></td>
+                                        <td class="px-3 py-2"><ui:badge status="${l.statut()}" /></td>
                                     </tr>
                                 </c:forEach>
                                 </tbody>

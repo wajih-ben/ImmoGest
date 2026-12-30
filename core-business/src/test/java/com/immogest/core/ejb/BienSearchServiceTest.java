@@ -13,6 +13,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -63,5 +64,38 @@ class BienSearchServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new BienSearchService(repository).searchAvailable(request));
         verify(repository, never()).search(any());
+    }
+
+    @Test
+    void publicDetailOnlyReturnsAvailableProperties() {
+        BienRepository repository = mock(BienRepository.class);
+        Appartement bien = new Appartement();
+        bien.setReference("APT-2");
+        bien.setStatut("LOUE");
+        when(repository.findById(2)).thenReturn(Optional.of(bien));
+
+        BienSearchService service = new BienSearchService(repository);
+        assertEquals(Optional.empty(), service.findAvailable(2));
+        bien.setStatut("DISPONIBLE");
+        Adresse adresse = new Adresse();
+        adresse.setVille("Meknes");
+        bien.setAdresse(adresse);
+        assertEquals("APT-2", service.findAvailable(2).orElseThrow().reference());
+    }
+
+    @Test
+    void managementActionIsLimitedToAccessibleManagerPortfolio() {
+        BienRepository repository = mock(BienRepository.class);
+        ManagerAccess access = mock(ManagerAccess.class);
+        Appartement bien = new Appartement();
+        com.immogest.core.entity.Utilisateur manager = mock(com.immogest.core.entity.Utilisateur.class);
+        when(manager.getId()).thenReturn(12L);
+        bien.setGestionnaire(manager);
+        when(repository.findById(2)).thenReturn(Optional.of(bien));
+        when(access.accessibleManagerIds()).thenReturn(List.of(13L));
+        BienSearchService service = new BienSearchService(repository, access);
+        assertEquals(false, service.canManage(2));
+        when(access.accessibleManagerIds()).thenReturn(List.of(12L, 13L));
+        assertEquals(true, service.canManage(2));
     }
 }

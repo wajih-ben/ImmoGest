@@ -60,8 +60,12 @@
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <ui:field id="filter-day" name="day" label="${lblDay}" type="date"
                               value="${selectedDay}" required="true" />
-                    <ui:field id="filter-prop-id" name="propertyBienId" label="${lblBienId}" type="number" min="1"
-                              value="${propertyBienId}" placeholder="42" error="${errPropBienId}" />
+                    <div class="space-y-1.5"><label for="filter-prop-id" class="block text-sm font-medium text-ink"><c:out value="${lblBienId}" /></label>
+                        <select id="filter-prop-id" name="propertyBienId" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                            <option value=""><fmt:message key="visit.property.all" /></option>
+                            <c:forEach var="choice" items="${propertyChoices}"><option value="${choice.id()}" <c:if test="${propertyBienId == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select><c:if test="${not empty errPropBienId}"><p role="alert"><c:out value="${errPropBienId}" /></p></c:if>
+                    </div>
                 </div>
                 <button type="submit"
                         class="ig-btn-secondary">
@@ -74,10 +78,18 @@
                 <input type="hidden" name="_csrf" value="${fn:escapeXml(csrfToken)}" />
                 <h2 class="text-base font-medium text-ink"><fmt:message key="visit.create.heading" /></h2>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <ui:field id="create-bien-id" name="bienId" label="${lblBienId}" type="number" min="1"
-                              value="${formValues['bienId']}" required="true" error="${errBienId}" />
-                    <ui:field id="create-candidat-id" name="candidatId" label="${lblCandidatId}" type="number" min="1"
-                              value="${formValues['candidatId']}" required="true" error="${errCandidatId}" />
+                    <div class="space-y-1.5"><label for="create-bien-id" class="block text-sm font-medium text-ink"><c:out value="${lblBienId}" /></label>
+                        <select id="create-bien-id" name="bienId" required="required" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                            <option value=""><fmt:message key="visit.property.choose" /></option>
+                            <c:forEach var="choice" items="${availablePropertyChoices}"><option value="${choice.id()}" <c:if test="${formValues['bienId'] == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select><c:if test="${not empty errBienId}"><p role="alert"><c:out value="${errBienId}" /></p></c:if>
+                    </div>
+                    <div class="space-y-1.5"><label for="create-candidat-id" class="block text-sm font-medium text-ink"><c:out value="${lblCandidatId}" /></label>
+                        <select id="create-candidat-id" name="candidatId" required="required" class="block w-full rounded-lg border border-line bg-card px-3 py-2 text-sm">
+                            <option value=""><fmt:message key="visit.candidate.choose" /></option>
+                            <c:forEach var="choice" items="${candidateChoices}"><option value="${choice.id()}" <c:if test="${formValues['candidatId'] == choice.id().toString()}">selected="selected"</c:if>><c:out value="${choice.label()}" /></option></c:forEach>
+                        </select><c:if test="${not empty errCandidatId}"><p role="alert"><c:out value="${errCandidatId}" /></p></c:if>
+                    </div>
                     <ui:field id="create-day" name="day" label="${lblDay}" type="date"
                               value="${formValues['day']}" required="true" error="${errDay}" />
                     <div class="grid grid-cols-2 gap-2">
@@ -98,7 +110,7 @@
             <div class="ig-card p-5 space-y-3">
                 <h2 class="text-base font-medium text-ink">
                     <fmt:message key="visit.property_slots.heading">
-                        <fmt:param value="${propertyBienId}" />
+                        <fmt:param value="${propertyFilterLabel}" />
                         <fmt:param value="${selectedDay}" />
                     </fmt:message>
                 </h2>
@@ -141,14 +153,13 @@
                                     <div>
                                         <div class="flex items-center gap-2.5">
                                             <h3 class="text-base font-medium text-ink">
-                                                #<c:out value="${visit.id()}" /> &bull;
-                                                <fmt:message key="visit.card.property" /> #<c:out value="${visit.bienId()}" />
+                                                <fmt:message key="visit.card.property" /> <c:out value="${propertyLabels[visit.bienId()]}" />
                                             </h3>
                                             <ui:badge status="${visit.statut()}" />
                                         </div>
                                         <p class="mt-1 text-sm text-ink-secondary">
                                             <c:out value="${visit.dateDebut()}" /> &rarr; <c:out value="${visit.dateFin()}" />
-                                            &bull; <fmt:message key="visit.card.candidate" /> #<c:out value="${visit.candidatId()}" />
+                                            &bull; <fmt:message key="visit.card.candidate" /> <c:out value="${candidateLabels[visit.candidatId()]}" />
                                         </p>
                                     </div>
 

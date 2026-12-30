@@ -10,6 +10,7 @@ import com.immogest.core.ejb.OwnerMandateService;
 import com.immogest.core.ejb.PropertyTypeCache;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -39,6 +40,9 @@ public class OwnerPortfolioServlet extends HttpServlet {
 
     @EJB
     private PropertyTypeCache propertyTypeCache;
+
+    @EJB
+    private UiReferenceService references;
 
     public OwnerPortfolioServlet() {
     }
@@ -104,7 +108,7 @@ public class OwnerPortfolioServlet extends HttpServlet {
             FlashMessages.success(
                     request,
                     "owner.flash.created",
-                    "#" + created.ownerId() + " / #" + created.mandateId() + " / #" + created.bienId()
+                    null
             );
             response.sendRedirect(request.getContextPath() + "/gestion/biens/" + created.bienId());
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -131,5 +135,6 @@ public class OwnerPortfolioServlet extends HttpServlet {
     private void loadPropertyTypes(HttpServletRequest request) {
         List<PropertyTypeDto> types = propertyTypeCache == null ? List.of() : propertyTypeCache.list();
         request.setAttribute("propertyTypes", types);
+        if (references != null) request.setAttribute("residences", references.residences());
     }
 }

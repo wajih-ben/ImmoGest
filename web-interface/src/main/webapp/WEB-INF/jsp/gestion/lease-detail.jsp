@@ -29,9 +29,7 @@
                     </h1>
                     <ui:badge status="${lease.statut()}" />
                 </div>
-                <p class="mt-1 text-sm text-ink-secondary">
-                    ID #<c:out value="${lease.id()}" /> &bull; <fmt:message key="property.detail.version" />: <c:out value="${lease.version()}" />
-                </p>
+                <p class="mt-1 text-sm text-ink-secondary"><c:out value="${lease.statut()}" /></p>
             </div>
             <div class="flex flex-wrap gap-2">
                 <a href="${ctx}/gestion/baux/${lease.id()}/etats-des-lieux"
@@ -40,7 +38,7 @@
                 </a>
                 <a href="${ctx}/gestion/biens/${lease.bienId()}"
                    class="ig-btn-secondary">
-                    <fmt:message key="property.detail.title" /> #<c:out value="${lease.bienId()}" />
+                    <fmt:message key="property.detail.title" /> <c:out value="${propertyLabel}" />
                 </a>
             </div>
         </div>

@@ -4,6 +4,7 @@ import com.immogest.core.dto.ApplicationDto;
 import com.immogest.core.ejb.ApplicationOverrideService;
 import com.immogest.web.support.FlashMessages;
 import com.immogest.web.support.FormInputs;
+import com.immogest.web.support.UiReferenceService;
 import com.immogest.web.support.WebErrorSupport;
 import jakarta.ejb.EJB;
 import jakarta.servlet.ServletException;
@@ -30,6 +31,9 @@ public class ApplicationOverrideServlet extends HttpServlet {
     @EJB
     private ApplicationOverrideService overrideService;
 
+    @EJB
+    private UiReferenceService references;
+
     public ApplicationOverrideServlet() {
     }
 
@@ -48,6 +52,7 @@ public class ApplicationOverrideServlet extends HttpServlet {
         }
         request.setAttribute("formValues", Map.of());
         request.setAttribute("fieldErrors", Map.of());
+        loadChoices(request);
         request.getRequestDispatcher(VIEW_OVERRIDE).forward(request, response);
     }
 
@@ -73,7 +78,7 @@ public class ApplicationOverrideServlet extends HttpServlet {
         try {
             ApplicationDto forced = overrideService.force(candidatureId, justification);
             request.getSession(true).setAttribute(SESSION_LAST_OVERRIDE_KEY, forced);
-            FlashMessages.success(request, "override.flash.forced", "#" + forced.id());
+            FlashMessages.success(request, "override.flash.forced", null);
             response.sendRedirect(request.getContextPath() + "/gestion/candidatures/forcage");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             forwardWithError(request, response, values, errors, ex.getMessage());
@@ -89,9 +94,14 @@ public class ApplicationOverrideServlet extends HttpServlet {
         request.setAttribute("formValues", values);
         request.setAttribute("fieldErrors", errors);
         request.setAttribute("hasValidationError", Boolean.TRUE);
+        loadChoices(request);
         if (errorDetail != null && !errorDetail.isBlank()) {
             request.setAttribute("formErrorDetail", errorDetail);
         }
         request.getRequestDispatcher(VIEW_OVERRIDE).forward(request, response);
+    }
+
+    private void loadChoices(HttpServletRequest request) {
+        if (references != null) request.setAttribute("blockedApplications", references.blockedApplications());
     }
 }

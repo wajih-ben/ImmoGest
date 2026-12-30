@@ -1,7 +1,9 @@
 package com.immogest.web;
 
 import com.immogest.core.dto.ApplicationDto;
+import com.immogest.core.dto.BienSummaryDto;
 import com.immogest.core.ejb.ApplicationDraftService;
+import com.immogest.core.ejb.BienSearchService;
 import com.immogest.core.ejb.ApplicationOverrideService;
 import com.immogest.web.servlet.ApplicationDraftServlet;
 import com.immogest.web.servlet.ApplicationOverrideServlet;
@@ -14,12 +16,31 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class ApplicationAndOverrideServletTest {
+
+    @Test
+    void tenantSeesSelectedPropertyInformationWithoutEnteringItsId() throws Exception {
+        BienSearchService search = mock(BienSearchService.class);
+        BienSummaryDto bien = new BienSummaryDto(36L, "APT-36", "APPARTEMENT", "Meknes", "Centre",
+                new BigDecimal("58"), 2, new BigDecimal("4000"), BigDecimal.ZERO);
+        when(search.findAvailable(36)).thenReturn(Optional.of(bien));
+        ApplicationDraftServlet servlet = new ApplicationDraftServlet(() -> mock(ApplicationDraftService.class), search);
+        HttpServletRequest req = mock(HttpServletRequest.class);
+        HttpServletResponse res = mock(HttpServletResponse.class);
+        RequestDispatcher dispatcher = mock(RequestDispatcher.class);
+        when(req.getMethod()).thenReturn("GET");
+        when(req.getParameter("bienId")).thenReturn("36");
+        when(req.getRequestDispatcher(ApplicationDraftServlet.VIEW_APPLICATION)).thenReturn(dispatcher);
+        servlet.service(req, res);
+        verify(req).setAttribute("selectedBien", bien);
+        verify(dispatcher).forward(req, res);
+    }
 
     @Test
     void stagedApplicationReusesSingleStatefulBeanAcrossStartGuarantorAndSubmitThenCloses() throws Exception {

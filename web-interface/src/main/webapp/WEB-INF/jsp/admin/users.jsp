@@ -97,7 +97,6 @@
                             <thead class="bg-raised text-left text-xs font-medium text-ink-secondary">
                                 <tr>
                                     <th class="px-4 py-3"><fmt:message key="admin.users.col.user" /></th>
-                                    <th class="px-4 py-3"><fmt:message key="admin.users.col.clerk_id" /></th>
                                     <th class="px-4 py-3"><fmt:message key="admin.users.col.role" /></th>
                                     <th class="px-4 py-3"><fmt:message key="admin.users.col.status" /></th>
                                     <th class="px-4 py-3 text-right"><fmt:message key="admin.users.col.actions" /></th>
@@ -130,16 +129,6 @@
                                                     </c:otherwise>
                                                 </c:choose>
                                             </div>
-                                        </td>
-                                        <td class="px-4 py-3 text-xs font-mono text-ink-secondary" title="${fn:escapeXml(u.clerkId())}">
-                                            <c:choose>
-                                                <c:when test="${not empty u.clerkId()}">
-                                                    <c:out value="${u.clerkId()}" />
-                                                </c:when>
-                                                <c:otherwise>
-                                                    <span class="text-ink-muted"><fmt:message key="admin.users.no_clerk_id" /></span>
-                                                </c:otherwise>
-                                            </c:choose>
                                         </td>
                                         <td class="px-4 py-3">
                                             <form method="post" action="${ctx}/admin/utilisateurs" class="flex items-center gap-2 whitespace-nowrap">
@@ -390,7 +379,6 @@
                                         <td class="px-3 py-2"><c:out value="${entry.action()}" /></td>
                                         <td class="px-3 py-2">
                                             <c:out value="${entry.entite()}" />
-                                            <c:if test="${entry.entiteId() != null}">#<c:out value="${entry.entiteId()}" /></c:if>
                                         </td>
                                         <td class="px-3 py-2 text-ink-secondary"><c:out value="${entry.details()}" /></td>
                                         <td class="px-3 py-2 font-mono text-ink-muted"><c:out value="${entry.adresseIp()}" /></td>
