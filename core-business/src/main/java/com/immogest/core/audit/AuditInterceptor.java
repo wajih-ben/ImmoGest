@@ -1,13 +1,11 @@
 package com.immogest.core.audit;
 
 import com.immogest.core.entity.JournalAudit;
-import jakarta.annotation.Priority;
 import jakarta.annotation.Resource;
 import jakarta.ejb.EJB;
 import jakarta.ejb.EJBAccessException;
 import jakarta.ejb.SessionContext;
 import jakarta.interceptor.AroundInvoke;
-import jakarta.interceptor.Interceptor;
 import jakarta.interceptor.InvocationContext;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
@@ -20,9 +18,6 @@ import java.util.Locale;
  * RM-08 : Intercepteur d'audit automatique (@AroundInvoke) pour les lectures et
  * modifications de Candidature et Bail dans la table journal_audit.
  */
-@Audited
-@Interceptor
-@Priority(Interceptor.Priority.APPLICATION)
 public class AuditInterceptor {
 
     @PersistenceContext(unitName = "immogestPU")
