@@ -267,6 +267,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .ig-catalog-results { container-type: inline-size; }
 .ig-property-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 4px 2px 12px; }
 .ig-property-list > li { display: flex; min-width: 0; }
+.ig-property-card-link { display: flex; width: 100%; min-width: 0; text-decoration: none; color: inherit; }
 .ig-property { display: grid; grid-template-rows: auto 1fr auto; gap: 16px; width: 100%; min-width: 0; padding: 16px; border: 1px solid var(--color-line); border-radius: 12px; background: transparent; transition: background-color 180ms var(--ig-ease), border-color 180ms var(--ig-ease); }
 .ig-property-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
 .ig-property-reference { font-family: var(--font-mono); font-size: 12px; color: var(--color-ink-muted); }
